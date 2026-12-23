@@ -134,7 +134,7 @@ Size _measure(String label, TextScaler text, double wrap) {
   return size;
 }
 
-/// Where the bubbles rest (ADR 49): the arc of [labels] around the + button's
+/// Where the bubbles rest: the arc of [labels] around the + button's
 /// center [plus], scaled by the width over 360 dp and pulled in until every
 /// caption stays on screen; a bubble rises clear of the ring under it; the
 /// whole rises until every caption clears [floor]. Then [subLabels] over the
@@ -1363,7 +1363,7 @@ class _Bubble extends StatelessWidget {
 
 /// The page dimmed and slightly blurred behind the menu, as far as [motion]
 /// has its scrim: the blur is [blurred], a still of the page blurred once as
-/// the menu opens at a quarter of the screen's pixels (ADR 19), so no frame
+/// the menu opens at a quarter of the screen's pixels, so no frame
 /// blurs the page again.
 class TrackScrim extends CustomPainter {
   TrackScrim(this.motion, this.blurred, this.color)

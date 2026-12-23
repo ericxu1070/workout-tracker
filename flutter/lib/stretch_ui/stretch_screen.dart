@@ -39,7 +39,7 @@ class StretchScreen extends StatefulWidget {
   final VoidCallback? onBack;
 
   /// Whether [defaultId] is the routine the user runs most rather than one
-  /// chosen in Settings (ADR 100).
+  /// chosen in Settings.
   final bool usual;
 
   @override

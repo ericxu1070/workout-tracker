@@ -7,7 +7,7 @@ import 'package:flutter/widgets.dart';
 import '../ui/theme.dart';
 
 /// Where a progress photo sits in the editor's [frameShape] outline, kept
-/// beside the photo and never written into it (ADR 107): [zoom] times the
+/// beside the photo and never written into it: [zoom] times the
 /// size that shows the whole photo, moved by [x] and [y], each from -1 to 1
 /// across the room that zoom leaves past the outline's edges.
 typedef Framing = ({double x, double y, double zoom});

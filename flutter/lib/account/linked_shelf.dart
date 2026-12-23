@@ -8,21 +8,21 @@ import '../food/gallery.dart';
 import '../log/time.dart';
 
 /// The file beside `categories.json` that holds the progress photos linked
-/// from the phone's gallery (ADR 106).
+/// from the phone's gallery.
 const linksFile = 'links.json';
 
 /// The folder beside `categories.json` that holds the copies of picked
 /// photos the app may not keep reading; a sub-folder, so the start-up move
-/// into the gallery (ADR 75) never takes them.
+/// into the gallery never takes them.
 const copiesFolder = 'copies';
 
 /// The folder beside `categories.json` that holds the app's own copy of
-/// each linked photo (ADR 106), a sub-folder for the same reason as
+/// each linked photo, a sub-folder for the same reason as
 /// [copiesFolder].
 const linkedFolder = 'linked';
 
 /// Whether the photo picked at [uri] is on this phone, so the app links to
-/// it instead of copying it (ADR 106): one from the Photo Picker's local
+/// it instead of copying it: one from the Photo Picker's local
 /// provider, or from the media documents provider of the picker Android
 /// falls back to. A photo only in the cloud is neither.
 bool onPhone(String uri) {
@@ -35,7 +35,7 @@ bool onPhone(String uri) {
 typedef _Link = ({String uri, String name, String folder});
 
 /// The progress photos on [inner], the gallery's, and those picked from the
-/// phone's gallery (ADR 106): a link to each one on this phone, listed in
+/// phone's gallery: a link to each one on this phone, listed in
 /// [file] and shown through the app's own copy in [shown], made from the
 /// photo when it is absent, and a copy in [copies] of each one the app may
 /// not keep reading, such as a photo only in the cloud. A link whose

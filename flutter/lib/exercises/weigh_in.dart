@@ -57,8 +57,7 @@ WeighInScale weighInScale(BodyWeight? last, Day today) {
 /// A new weigh-in when [id] is null, else an edit of that one, at stop
 /// [stop] of [scale], or the [typed] weight when the number was typed; no
 /// weight while the typed text is [unread]. A first weigh-in has no
-/// reference to start from, so it has no weight until one is typed
-/// (ADR 87).
+/// reference to start from, so it has no weight until one is typed.
 final class WeighInDraft {
   WeighInDraft(
     this.id,

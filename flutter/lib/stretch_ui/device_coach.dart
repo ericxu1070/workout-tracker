@@ -23,7 +23,7 @@ abstract interface class ClipPlayer {
 }
 
 /// The phone's [ClipPlayer]: one player at media volume, ducking music while
-/// a clip plays and giving the music back when it ends (ADR 69).
+/// a clip plays and giving the music back when it ends.
 final class AssetClips implements ClipPlayer {
   AssetClips() {
     _done = _player.processingStateStream
@@ -76,12 +76,12 @@ final class AssetClips implements ClipPlayer {
 
 /// The phone's [StretchCoach]: a light tap for each cue and a system click
 /// for a tone. With sound on, a phrase with a clip in the chosen recorded
-/// [voice] plays that clip ([coachLines], ADR 69); any other phrase, or a
+/// [voice] plays that clip ([coachLines]); any other phrase, or a
 /// clip that fails, is spoken by the on-device voice at media volume, ducking
 /// music. Once per app run that voice moves to Google's speech engine when
 /// it is installed, keeping the last words cued until the engine has started
 /// (and clicking for them meanwhile), and then picks the engine's best
-/// offline English voice ([pickVoice]) (ADR 48). With a recorded voice the
+/// offline English voice ([pickVoice]). With a recorded voice the
 /// engine starts on the first phrase without a clip.
 final class DeviceCoach implements StretchCoach {
   DeviceCoach({

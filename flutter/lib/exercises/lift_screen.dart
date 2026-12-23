@@ -64,7 +64,7 @@ class LiftScreen extends StatefulWidget {
   final VoidCallback onBack;
   final VoidCallback? onStrength;
 
-  /// Opens Your body, while it has not been asked (ADR 86).
+  /// Opens Your body, while it has not been asked.
   final VoidCallback? onBody;
   final VoidCallback? onNewSplit;
   final bool female;

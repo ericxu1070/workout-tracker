@@ -10,7 +10,7 @@ import android.widget.TextView
 import dev.gzclp.tracker.R
 
 /**
- * Picks the pass a gym pass widget shows (ADR 72), when the widget is placed and from the launcher's widget settings. With
+ * Picks the pass a gym pass widget shows, when the widget is placed and from the launcher's widget settings. With
  * one pass or none there is nothing to pick: the widget shows the first pass, and this closes at once.
  */
 class PassPickActivity : Activity() {

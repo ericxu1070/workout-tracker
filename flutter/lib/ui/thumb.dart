@@ -69,7 +69,7 @@ RRect thumbPill(
   return (nx, nv);
 }
 
-/// A segmented thumb's motion (ADR 21): moved by a drag, [x] follows on the
+/// A segmented thumb's motion: moved by a drag, [x] follows on the
 /// lightly underdamped [Motion.follow] spring and [stretch] chases its speed;
 /// moved by a tap, it glides on the critically damped [Motion.highlight]
 /// spring with no squash.

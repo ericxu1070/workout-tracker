@@ -35,8 +35,8 @@ enum PassFormat {
 
   bool fits(String number) => number.isNotEmpty && barcode.isValid(number);
 
-  /// [number]'s modules as a grid, what the home-screen widget paints
-  /// (ADR 56): [Modules.bits] holds `1` for black, row after row. A row of
+  /// [number]'s modules as a grid, what the home-screen widget paints:
+  /// [Modules.bits] holds `1` for black, row after row. A row of
   /// bars is one row; a block's module is [Modules.cell] modules high.
   Modules modules(String number) {
     final bars = [
@@ -92,13 +92,13 @@ const newPass = '';
 /// The id the single pass saved before there could be several keeps.
 const firstPass = '0';
 
-/// The gym passes, in the order the user put them, in [store] (ADR 72):
+/// The gym passes, in the order the user put them, in [store]:
 /// `passes` is a JSON list of `{id, gym, number, format}`, and `last` the id
-/// of the pass shown last. Before ADR 72 the one pass was the strings `gym`,
+/// of the pass shown last. At first the one pass was the strings `gym`,
 /// `number` and `format`; it reads as the first pass until the list is first
 /// written, which removes them. On Android the store is its own
-/// SharedPreferences file, [passFile], so a home-screen widget can read it
-/// (ADR 55). The passes are not log events and are never synced.
+/// SharedPreferences file, [passFile], so a home-screen widget can read it.
+/// The passes are not log events and are never synced.
 final class PassStore extends ChangeNotifier {
   PassStore(this.store);
 

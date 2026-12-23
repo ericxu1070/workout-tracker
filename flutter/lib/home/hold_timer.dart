@@ -17,7 +17,7 @@ import '../ui/theme.dart';
 /// Seconds one tap of the timer's minus or plus moves a hold.
 const holdStep = 5;
 
-/// Train at home's timer for a hold (ADR 54): [seconds] on a stepper, a
+/// Train at home's timer for a hold: [seconds] on a stepper, a
 /// side for a [oneSided] hold, until Start; then the stretch player's
 /// get-ready, hold, switch and second hold over one move, with its ring and
 /// its cues through [coach]. The end hands [onHeld] the whole seconds held

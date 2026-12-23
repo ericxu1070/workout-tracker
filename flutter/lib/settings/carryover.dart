@@ -101,7 +101,7 @@ Object? _typed(String? type, Object? tagged) => switch ((type, tagged)) {
 
 /// The older `gzclp` keys as the Kotlin `Prefs` reads them: the one-id theme
 /// at construction, the rest on a getter's first read. `save_to_gallery`
-/// goes, since every meal photo now lives in the gallery (ADR 75).
+/// goes, since every meal photo now lives in the gallery.
 Map<String, Object> _current(Map<String, Object> v) {
   final out = {...v}
     ..remove('theme')

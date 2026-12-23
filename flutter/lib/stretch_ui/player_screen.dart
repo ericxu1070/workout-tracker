@@ -18,7 +18,7 @@ import 'parts.dart';
 
 /// The guided player: the move under way, its countdown ring, the next move
 /// and the controls, run on frames, each frame's step capped at 250 ms so a
-/// stalled frame resumes rather than skips ahead (ADR 15). Leaving before
+/// stalled frame resumes rather than skips ahead. Leaving before
 /// the end hands [onLeave] the moves already held, if any; the end shows
 /// Routine done, whose Log routine hands [onFinish] the `stretch` line. The
 /// screen stays on until the routine ends or the page leaves.

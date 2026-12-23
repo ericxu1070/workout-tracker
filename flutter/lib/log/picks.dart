@@ -14,7 +14,7 @@ import 'stats.dart';
 import 'time.dart';
 
 /// The workouts and quick logs an exercise is in before the app says the
-/// user picks it often (ADR 100).
+/// user picks it often.
 const oftenLogged = 3;
 
 /// The finished workouts that ended with a slot swapped to one exercise
@@ -126,7 +126,7 @@ bool alike(Builtins b, String x, String y) {
 
 /// A first weight for [ex], which has no weight, from the user's
 /// lifts most like it ([alike]): each one's best e1RM in its latest workout
-/// becomes a load for [ex]'s reps (`docs/formulas.md` section 19), no
+/// becomes a load for [ex]'s reps, no
 /// heavier than the top weight lifted there. The lightest of them; null
 /// when none was logged, or for a bodyweight move or a hold.
 int? relatedWeight(AppState state, Exercise ex, Plates plates) {

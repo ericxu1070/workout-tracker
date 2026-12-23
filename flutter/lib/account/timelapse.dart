@@ -71,7 +71,7 @@ class TimelapseView extends StatefulWidget {
   final Future<void> Function(TimelapseVideo video)? save;
 
   /// Each photo's points; a photo with points moves to put them where
-  /// [reference]'s show (ADR 111).
+  /// [reference]'s show.
   final Anchors? Function(File photo)? anchors;
   final File? reference;
 

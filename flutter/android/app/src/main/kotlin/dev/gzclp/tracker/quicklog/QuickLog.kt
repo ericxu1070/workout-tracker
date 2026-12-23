@@ -18,10 +18,10 @@ import dev.gzclp.tracker.pass.PassWidgets
 import dev.gzclp.tracker.remind.Reminders
 
 /**
- * Log weight and Log food from outside the app (ADR 56): a quiet ongoing notification, while Settings' "Quick log in
+ * Log weight and Log food from outside the app: a quiet ongoing notification, while Settings' "Quick log in
  * notifications" is on, and a home-screen widget. Each only opens the app on that sheet; the Dart app writes the log.
  * With a gym pass saved, the notification's body and its Gym pass action open [PassActivity], the body over the lock
- * screen without an unlock (ADR 66).
+ * screen without an unlock.
  */
 object QuickLog {
     const val ACTION_FOOD = "dev.gzclp.tracker.LOG_FOOD"

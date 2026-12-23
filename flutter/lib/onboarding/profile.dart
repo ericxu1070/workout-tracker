@@ -12,8 +12,8 @@ import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 
-/// The questions that left the setup to be asked when they first matter
-/// (ADR 86): Your body at the first strength percentile, Body weight at the
+/// The questions that left the setup to be asked when they first matter:
+/// Your body at the first strength percentile, Body weight at the
 /// first weigh-in, Reminders from Home's card before the first one.
 enum ProfileItem {
   body('Your body'),
@@ -103,7 +103,7 @@ class ProfileCard extends StatelessWidget {
 
 /// Your body: the exercise figure, which wears what is chosen, gender,
 /// build and birth year, none chosen at first; Save writes them and answers
-/// Your body (ADR 87).
+/// Your body.
 class ProfileBodyPage extends StatefulWidget {
   const ProfileBodyPage({super.key, required this.model});
 

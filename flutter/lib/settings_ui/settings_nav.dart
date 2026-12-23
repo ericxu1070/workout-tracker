@@ -49,7 +49,7 @@ final class SettingsNav {
       allowed.value = await model.alarms.requestNotifications();
 
   /// Turns a reminder on or off, asking for notifications when it goes on;
-  /// either answers Reminders on Home's profile card (ADR 87).
+  /// either answers Reminders on Home's profile card.
   void reminder(void Function(Prefs, bool) set, bool on) {
     model.changeSettings((p) {
       set(p, on);

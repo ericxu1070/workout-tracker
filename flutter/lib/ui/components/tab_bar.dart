@@ -143,7 +143,7 @@ class Halo extends StatelessWidget {
 }
 
 /// The floating tab bar's pane: a shadowed capsule of blurred page under
-/// [Palette.bar], edged by a hairline (ADR 42).
+/// [Palette.bar], edged by a hairline.
 class GlassBar extends StatelessWidget {
   const GlassBar({super.key});
 
@@ -352,7 +352,7 @@ class TabBar extends StatelessWidget {
 /// A tab's screen running under the floating [TabBar], with a scroll edge
 /// fading what passes under the bar; the bar steps aside while the keyboard
 /// is up. Screens pad their bottom by [TabFrame.space]. A [Sheet] in the
-/// screen rises over the bar (ADR 23), and the Track menu's [TrackHold.layer]
+/// screen rises over the bar, and the Track menu's [TrackHold.layer]
 /// lies between the screen and the bar.
 class TabFrame extends StatelessWidget {
   const TabFrame({

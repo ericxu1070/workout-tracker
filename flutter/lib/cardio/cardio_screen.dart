@@ -1029,7 +1029,7 @@ class CardioStopSheet extends StatelessWidget {
 }
 
 /// [a]'s name, with how long the user's sessions of it usually last beside
-/// it once they have done it often enough to say ([usualSec], ADR 100).
+/// it once they have done it often enough to say ([usualSec]).
 Widget activityName(AppState state, Activity a) =>
     switch (usualSec(state, a.id)) {
       final sec? => BesideOrUnder(

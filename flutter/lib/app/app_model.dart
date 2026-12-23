@@ -24,7 +24,7 @@ import 'reminders.dart';
 import 'workout_bar.dart';
 
 /// A workout whose newest set, or its start before any set, is longer ago
-/// than this was left open (ADR 35): the longest rest the app times is
+/// than this was left open: the longest rest the app times is
 /// minutes, and an evening workout left open is caught before the morning.
 const stillLiftingAfterSec = 3 * 3600;
 
@@ -92,7 +92,7 @@ final class AppModel extends ChangeNotifier {
   }
 
   /// Appends [events], stamped [at] or now, and returns the lines written.
-  /// A call while another write is in flight writes nothing (ADR 34): its
+  /// A call while another write is in flight writes nothing: its
   /// events were built from the state that write is about to replace, so a
   /// second tap that lands before the first one's line is never a line.
   Future<List<Entry>> apply(List<Event> events, {Stamp? at}) async {
@@ -110,8 +110,8 @@ final class AppModel extends ChangeNotifier {
   Future<List<int>> bytes() =>
       _files.run(() async => await _log?.bytes() ?? _store.bytes);
 
-  /// Replaces the log with a backup's [text] as a folder restore does
-  /// (ADR 4), then merges and syncs, and returns the entries read. A log
+  /// Replaces the log with a backup's [text] as a folder restore does,
+  /// then merges and syncs, and returns the entries read. A log
   /// with no program is refused with [Refused] and changes nothing.
   Future<int> restoreText(String text) => _syncs.run(() async {
     final n = await _replace(javaUtf8(text));
@@ -135,7 +135,7 @@ final class AppModel extends ChangeNotifier {
 
   /// When the open workout was left open, its newest set's time or its start
   /// while it has none, unless [keepGoing] answered for it: Still lifting?
-  /// asks, and Finish workout ends it at this time (ADR 35).
+  /// asks, and Finish workout ends it at this time.
   Stamp? get stillLifting {
     final a = _state.active;
     if (a == null || a.id == _keptOpen) return null;
@@ -169,7 +169,7 @@ final class AppModel extends ChangeNotifier {
   bool restoreFailed = false;
 
   /// True while a restore reads the folder; nothing is saved, so a process
-  /// killed mid-read comes back with every button free (ADR 29).
+  /// killed mid-read comes back with every button free.
   bool restoring = false;
 
   Future<void> chooseFolder() async {

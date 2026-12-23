@@ -37,8 +37,7 @@ final class BackupStuck extends BackupResult {
   final int seq;
 }
 
-/// The log's copy on the server, as `supabase/README.md` "Back up" and
-/// "Restore" describe it.
+/// The log's copy on the server: backs it up and restores it.
 final class Backup {
   Backup(this._api, this._account);
 

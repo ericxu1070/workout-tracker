@@ -174,11 +174,11 @@ final class Prefs {
   set restLabel(String v) => _set(_p, 'rest_label', v);
 
   /// Whether a rest that runs out buzzes through the "Rest over"
-  /// notification. The Flutter app's own setting (ADR 88).
+  /// notification. The Flutter app's own setting.
   bool get restAlerts => _get(_p, 'rest_alerts', true);
   set restAlerts(bool v) => _set(_p, 'rest_alerts', v);
 
-  /// Whether the first rest already asked to allow notifications (ADR 88).
+  /// Whether the first rest already asked to allow notifications.
   bool get restAsked => _get(_p, 'rest_asked', false);
   set restAsked(bool v) => _set(_p, 'rest_asked', v);
 
@@ -218,21 +218,21 @@ final class Prefs {
   String get bodyBuild => _get(_p, 'body_build', 'athletic');
   set bodyBuild(String v) => _set(_p, 'body_build', v);
 
-  /// What the user trains for, a `BodyGoal` id; null until chosen (ADR 78).
+  /// What the user trains for, a `BodyGoal` id; null until chosen.
   String? get bodyGoal => switch (_get(_p, 'body_goal', '')) {
     '' => null,
     final g => g,
   };
   set bodyGoal(String? v) => _set(_p, 'body_goal', v ?? '');
 
-  /// The setup's level, a `Level` name; null until chosen (ADR 86).
+  /// The setup's level, a `Level` name; null until chosen.
   String? get level => switch (_get(_p, 'level', '')) {
     '' => null,
     final l => l,
   };
   set level(String? v) => _set(_p, 'level', v ?? '');
 
-  /// The setup's time a week, a `WeekTime` name; null until chosen (ADR 86).
+  /// The setup's time a week, a `WeekTime` name; null until chosen.
   String? get weekTime => switch (_get(_p, 'week_time', '')) {
     '' => null,
     final t => t,
@@ -247,7 +247,7 @@ final class Prefs {
   set place(String? v) => _set(_p, 'place', v ?? '');
 
   /// The setup's own log lines, written to the log only once the setup
-  /// ends (ADR 78); empty when there are none.
+  /// ends; empty when there are none.
   String get setupDraft => _get(_p, 'setup_draft', '');
   set setupDraft(String v) => _set(_p, 'setup_draft', v);
 
@@ -263,7 +263,7 @@ final class Prefs {
   };
   set setupLeft(String? v) => _set(_p, 'setup_left', v ?? '');
 
-  /// The lifts whose form a noob's workout has opened once (ADR 89).
+  /// The lifts whose form a noob's workout has opened once.
   Set<String> get formSeen => {
     for (final id in _get(_p, 'form_seen', '').split(','))
       if (id.isNotEmpty) id,
@@ -271,33 +271,32 @@ final class Prefs {
   set formSeen(Set<String> v) => _set(_p, 'form_seen', v.join(','));
 
   /// The day the setup ended, which Home's "First 30 days" card counts
-  /// from; null before it or once the card is put away (ADR 89).
+  /// from; null before it or once the card is put away.
   String? get firstMonth => switch (_get(_p, 'first_month', '')) {
     '' => null,
     final d => d,
   };
   set firstMonth(String? v) => _set(_p, 'first_month', v ?? '');
 
-  /// Whether Your body, which left the setup, was asked (ADR 86).
+  /// Whether Your body, which left the setup, was asked.
   bool get profileBody => _get(_p, 'profile_body', false);
   set profileBody(bool v) => _set(_p, 'profile_body', v);
 
-  /// Whether Reminders, which left the setup, was asked (ADR 86).
+  /// Whether Reminders, which left the setup, was asked.
   bool get profileReminders => _get(_p, 'profile_reminders', false);
   set profileReminders(bool v) => _set(_p, 'profile_reminders', v);
 
   /// Whether this version's setup ended here, so what left it is still to
-  /// ask; an install set up before it answered them there (ADR 86).
+  /// ask; an install set up before it answered them there.
   bool get profileDue => _get(_p, 'profile_due', false);
   set profileDue(bool v) => _set(_p, 'profile_due', v);
 
-  /// Whether Home's "Finish your profile" card was put away (ADR 86).
+  /// Whether Home's "Finish your profile" card was put away.
   bool get profileClosed => _get(_p, 'profile_closed', false);
   set profileClosed(bool v) => _set(_p, 'profile_closed', v);
 
   /// Whether Weigh-in and Meals start off, as on an install that began
-  /// with no log and no reminder set; an older install keeps them on
-  /// (ADR 87).
+  /// with no log and no reminder set; an older install keeps them on.
   bool get remindersStartOff => _get(_p, 'reminders_start_off', false);
 
   /// Marks a fresh install, whose reminders all start off, when no
@@ -390,7 +389,7 @@ final class Prefs {
   set stretchHaptics(bool v) => _set(_p, 'stretch_haptics', v);
 
   /// The stretch coach's voice. The Flutter app's own
-  /// setting: the Kotlin app has none (ADR 69).
+  /// setting: the Kotlin app has none.
   CoachVoice get coachVoice =>
       CoachVoice.of(_get(_p, 'coach_voice', CoachVoice.brian.name));
   set coachVoice(CoachVoice v) => _set(_p, 'coach_voice', v.name);
@@ -398,22 +397,21 @@ final class Prefs {
   String get stretchRoutine => _get(_p, 'stretch_routine', 'after_workout');
   set stretchRoutine(String v) => _set(_p, 'stretch_routine', v);
 
-  /// The routine chosen in Settings, null until one is (ADR 100).
+  /// The routine chosen in Settings, null until one is.
   String? get stretchRoutineChosen =>
       _get<String?>(_p, 'stretch_routine', null);
 
   /// Whether the app plays haptics at all. The Flutter app's own setting:
-  /// the Kotlin app has none (ADR 79).
+  /// the Kotlin app has none.
   bool get haptics => _get(_p, 'haptics', true);
   set haptics(bool v) => _set(_p, 'haptics', v);
 
   /// Whether the Quick log notification shows. The Flutter app's own
-  /// setting: the Kotlin app has none (ADR 56).
+  /// setting: the Kotlin app has none.
   bool get quickLog => _get(_p, 'quick_log', false);
   set quickLog(bool v) => _set(_p, 'quick_log', v);
 
-  /// The Past year card's view, by its name; the Flutter app's own setting
-  /// (ADR 63).
+  /// The Past year card's view, by its name; the Flutter app's own setting.
   String get yearView => _get(_p, 'year_view', 'lifting');
   set yearView(String v) => _set(_p, 'year_view', v);
 

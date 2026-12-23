@@ -85,11 +85,11 @@ class HomeScreen extends StatelessWidget {
   /// The "Finish setup" card for a setup left part way, while it shows.
   final Widget? setup;
 
-  /// The "First 30 days" card after the setup, while it shows (ADR 89).
+  /// The "First 30 days" card after the setup, while it shows.
   final Widget? firstMonth;
 
   /// Opens Upcoming, from its row under today's workout once the program
-  /// has started (ADR 112).
+  /// has started.
   final VoidCallback? onUpcoming;
 
   @override

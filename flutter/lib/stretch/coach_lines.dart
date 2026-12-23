@@ -1,5 +1,5 @@
 /// The voices the stretch coach can speak in: two recorded ElevenLabs voices,
-/// or the phone's own text-to-speech (ADR 69).
+/// or the phone's own text-to-speech.
 enum CoachVoice {
   brian('Brian'),
   lily('Lily'),
@@ -14,7 +14,7 @@ enum CoachVoice {
 }
 
 /// Every phrase the coach says, each with the text a recorded voice speaks
-/// for it. `tool/coach_lines.dart` hands this to `tools/render_coach_voice.py`.
+/// for it.
 const coachLines = <String, String>{
   'Start': 'Start.',
   'Switch': 'Switch.',

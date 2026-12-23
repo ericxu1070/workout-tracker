@@ -113,10 +113,10 @@ Future<void> main() async {
   );
 }
 
-/// Account's own things on the phone (ADR 55): [pass], the progress photos
+/// Account's own things on the phone: [pass], the progress photos
 /// in [gallery]'s [Gallery.body], a folder per category, those picked from
-/// the gallery linked or copied into [dir]'s `progress` folder (ADR 106),
-/// or without a gallery in [dir]'s `progress` folder (ADR 75), with their
+/// the gallery linked or copied into [dir]'s `progress` folder,
+/// or without a gallery in [dir]'s `progress` folder, with their
 /// categories' order in
 /// [dir]'s `progress` folder, the camera and picker, the in-app camera on
 /// Android, the scanner, the gallery, where a timelapse is encoded to an
@@ -235,7 +235,7 @@ const networkChannel = MethodChannel('dev.gzclp.tracker/network');
 /// over settings held in memory; without [foods], over [tempFoods].
 /// Celebrations play over every screen, and [coachOf] voices the stretch
 /// player. [loadPlayData], in a debug or playtest build only, offers the
-/// play history on the first setup step (ADR 84).
+/// play history on the first setup step.
 class Repsilon extends StatefulWidget {
   const Repsilon({
     super.key,
@@ -316,7 +316,7 @@ class _RepsilonState extends State<Repsilon>
 
   /// Builds Exercises hidden once its steps are first done, then paints it
   /// for one frame nearly transparent, so its first open has nothing left
-  /// to work out or draw for the first time (ADR 45).
+  /// to work out or draw for the first time.
   Future<void> _prepared() async {
     bool unbuilt() =>
         mounted &&
@@ -583,7 +583,7 @@ class _RepsilonState extends State<Repsilon>
       : 0;
 
   /// The workout bar's room and the fade over it, which the screens leave
-  /// clear so nothing ends under the fade (ADR 87).
+  /// clear so nothing ends under the fade.
   double _fadedRoom(BuildContext context) => switch (_barRoom(context)) {
     0 => 0,
     final room => room + Glass.scrollEdge,
@@ -614,7 +614,7 @@ class _RepsilonState extends State<Repsilon>
     );
   }
 
-  /// Home's "Finish your profile" card while any of it is open (ADR 86).
+  /// Home's "Finish your profile" card while any of it is open.
   Widget? _profile(BuildContext context) {
     final items = ProfileItem.open(model);
     if (items.isEmpty || model.prefs.profileClosed) return null;

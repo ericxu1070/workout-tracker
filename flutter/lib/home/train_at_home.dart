@@ -4,7 +4,7 @@ import '../log/muscles.dart';
 import '../log/recovery.dart';
 import '../log/time.dart';
 
-/// Days without training from which a muscle counts as untrained (ADR 54).
+/// Days without training from which a muscle counts as untrained.
 const untrainedAfter = 2;
 
 /// The muscles Train at home names, at most.
@@ -17,7 +17,7 @@ const homeGearException = 'single_leg_calf_raise';
 /// Each muscle's bodyweight moves for a few minutes at home, the most
 /// common first, with the sets and reps (seconds for a hold) each suggests.
 /// A muscle missing here has no move that needs only the floor, a wall or a
-/// chair (ADR 54).
+/// chair.
 const homeMoves = <Muscle, List<(String, int, int)>>{
   Muscle.chest: [('push_up', 3, 10), ('knee_push_up', 3, 10)],
   Muscle.shoulders: [('pike_push_up', 3, 8)],

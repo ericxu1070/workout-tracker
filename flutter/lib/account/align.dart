@@ -11,7 +11,7 @@ import 'progress_camera.dart' show progressAspect;
 import 'progress_photos.dart' show PhotoAlbum;
 
 /// Two points on a photo, each from 0 to 1 across its width and down its
-/// height, upright as it shows (ADR 111).
+/// height, upright as it shows.
 typedef Anchors = (Offset, Offset);
 
 /// A turn, a uniform scale and a shift: it takes a point p to

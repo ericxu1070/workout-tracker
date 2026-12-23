@@ -12,7 +12,7 @@ import '../log/time.dart';
 import '../settings_ui/body_goal.dart';
 import 'play_log.dart';
 
-/// The builds that offer the play history (ADR 84): the debug and playtest
+/// The builds that offer the play history: the debug and playtest
 /// builds, never `dev.gzclp.tracker` or `dev.gzclp.tracker.flutter`.
 const playDataPackages = {
   'dev.gzclp.tracker.debug',

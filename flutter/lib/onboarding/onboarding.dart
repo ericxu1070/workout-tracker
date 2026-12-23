@@ -22,7 +22,7 @@ import '../settings_ui/day_planner.dart';
 import '../settings_ui/program_builder.dart';
 import '../settings_ui/setup_screen.dart' show programLifts, typedFiveRms;
 
-/// The first-run setup's steps in the order they are asked (ADR 78, 86):
+/// The first-run setup's steps in the order they are asked:
 /// each is saved under its name ([saved]) so a setup killed part way
 /// resumes where it stood. Account, Goals and Program keep the Kotlin
 /// enum's names. Your plan ([program]) is the last: it starts the first
@@ -72,8 +72,7 @@ enum Level {
 }
 
 /// How much time a week the user has: a span of days of training, lifting
-/// or cardio, and a span of hours, neither shared with another option
-/// (`docs/formulas.md` section 28).
+/// or cardio, and a span of hours, neither shared with another option.
 enum WeekTime {
   less('Less', 2, 3, 60, 90),
   normal('Normal', 4, 4, 120, 180),
@@ -161,8 +160,8 @@ WeekPlan _mix(
   hard: hard,
 );
 
-/// The plan for [level], [aim] and [time] at [place] (`docs/formulas.md`
-/// sections 22, 28 and 30): its lifting and cardio days lie in [time]'s
+/// The plan for [level], [aim] and [time] at [place]:
+/// its lifting and cardio days lie in [time]'s
 /// days, and their minutes in [time]'s hours. Leaner adds cardio days; no
 /// goal is a health mix of lifting and hard cardio. A Noob starts on the
 /// Basic beginner routine or full body, a Hacker on 5/3/1; Stronger with
@@ -298,7 +297,7 @@ String otherProgram(Aim? aim, WeekPlan plan, [Place place = Place.gym]) => [
 
 /// How many times a week [program] at [perWeek] workouts trains each muscle
 /// group it trains: the workouts a week divided by its days, times the days
-/// that train the group (`docs/formulas.md` section 22).
+/// that train the group.
 Map<MuscleGroup, double> timesAWeek(
   AppState state,
   Program program,
@@ -343,12 +342,12 @@ String timesAWeekLine(AppState state, Program program, int perWeek) {
   };
 }
 
-/// The minutes a workout's warm-up takes (`docs/formulas.md` section 28).
+/// The minutes a workout's warm-up takes.
 const warmUpMin = 10;
 
 /// The minutes a workout of [program] takes on average: [warmUpMin], then
 /// each set's work (`Commands.topSetSec`) and the rest after it
-/// (`Commands.restSec`) (`docs/formulas.md` section 28).
+/// (`Commands.restSec`).
 int workoutMinutes(AppState state, Program program) {
   var sec = 0;
   for (final d in program.days) {
@@ -503,8 +502,8 @@ final class Onboarding extends ChangeNotifier {
   /// is done for good, a new one starts at the first step. Steps that
   /// left setup (Your body, Body weight, Reminders, Appearance) resume as
   /// done, those Your plan took in (Your days, Starting weights, Finish)
-  /// on Your plan (ADR 78, 86); any other name this version no longer has
-  /// restarts the setup (ADR 29). A step resumes at its first screen.
+  /// on Your plan; any other name this version no longer has
+  /// restarts the setup. A step resumes at its first screen.
   static OnboardingStep? resume(Prefs prefs, {required bool hasLog}) {
     final saved =
         prefs.onboarding ??
@@ -527,7 +526,7 @@ final class Onboarding extends ChangeNotifier {
 enum StepMark { shown, finished, skipped, back, left, discarded }
 
 /// One line per onboarding step shown, finished, skipped, gone back from or
-/// left, so drop-off by step can be read back (ADR 86). A finished step
+/// left, so drop-off by step can be read back. A finished step
 /// carries its answer's kind, a screen opened from a step its
 /// `screen` name and `sub` screen; never a weight or a body number. It
 /// lives in [file], beside the log and not in it: the Kotlin app reads any
@@ -591,7 +590,7 @@ final class StepLog {
   }
 }
 
-/// The setup's own log (ADR 78): the lines its answers would write, kept in
+/// The setup's own log: the lines its answers would write, kept in
 /// [Prefs.setupDraft] and written to the log only when the setup ends, with
 /// the starting weights and 5RMs typed so far.
 final class SetupDraft extends ChangeNotifier {

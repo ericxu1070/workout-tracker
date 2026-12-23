@@ -15,7 +15,7 @@ bool sheetCloses(double down, double speed) => down + speed * 0.499 > 0.5;
 /// third as much above open.
 double sheetBand(double pulled) => pulled < 0 ? pulled / 3 : pulled;
 
-/// A bottom sheet over a scrim (ADR 23), for a [Stack] over the whole screen;
+/// A bottom sheet over a scrim, for a [Stack] over the whole screen;
 /// in a tab's screen it rises over the tab bar, and leaves while that tab is
 /// out of sight.
 /// It rises in 300 ms and leaves in 200 ms; a finger drags it 1:1, and let go

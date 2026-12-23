@@ -27,16 +27,16 @@ import 'timelapse.dart';
 /// phone without a gallery the progress photos too.
 const progressFolder = 'progress';
 
-/// The file that names the progress photos' groups in their order (ADR
-/// 71); a photo's group is the folder it is in (ADR 75).
+/// The file that names the progress photos' groups in their order;
+/// a photo's group is the folder it is in.
 const categoriesFile = 'categories.json';
 
 /// The category every photo went into before groups were the user's to
-/// add (ADR 71); one that still has photos stays a group (ADR 80).
+/// add; one that still has photos stays a group.
 const firstCategory = 'Body';
 
 /// A group's chosen thumbnail, in the group's own folder; not a progress
-/// photo, as its name holds no time (ADR 80).
+/// photo, as its name holds no time.
 const thumbnailName = 'thumbnail.jpg';
 
 typedef PhotoGroup = ({int id, String name});
@@ -56,9 +56,9 @@ bool groupNameOk(List<PhotoGroup> groups, int? id, String name) =>
 /// The progress photos in [photos]: ungrouped, or sorted into groups the
 /// user names and orders, which [file] holds in order. Ungrouped photos sit
 /// in the top folder. A grouped photo is in its group's folder, named for
-/// it ([folderName], ADR 75), and a folder no group names becomes a group
+/// it ([folderName]), and a folder no group names becomes a group
 /// at the end, so a reinstall finds every one. A photo in the top folder
-/// that [file] names by file name keeps that group (ADR 71). A group's
+/// that [file] names by file name keeps that group. A group's
 /// thumbnail is the [thumbnailName] photo in its folder, else its newest
 /// photo. Each photo's [framing] is kept in [file] too, by file name.
 /// Nothing is written until [sync], which the page runs as it opens.
@@ -165,7 +165,7 @@ final class PhotoAlbum with ChangeNotifier {
 
   /// Lists [photos] again, then forgets the framings and groups of photos
   /// deleted outside the app, but only from a listing known complete: the
-  /// gallery's with full access, read and not empty (ADR 107).
+  /// gallery's with full access, read and not empty.
   Future<void> load() async {
     final shelf = photos.shelf;
     final full =
@@ -243,7 +243,7 @@ final class PhotoAlbum with ChangeNotifier {
   }
 
   /// The two points set on [photo] to align it in the timelapse, or null
-  /// when it shows as it is (ADR 111).
+  /// when it shows as it is.
   Anchors? anchors(File photo) => _anchors[_name(photo)];
 
   /// Keeps [to] as [photo]'s points, or with null leaves it unaligned; the
@@ -284,7 +284,7 @@ final class PhotoAlbum with ChangeNotifier {
     for (final s in of(group).reversed) s.file,
   ].where((f) => !missing(f)).firstOrNull;
 
-  /// Whether [photo] is a link to a photo in the phone's gallery (ADR 106).
+  /// Whether [photo] is a link to a photo in the phone's gallery.
   bool linked(File photo) =>
       photos.shelf is LinkedShelf &&
       (photos.shelf as LinkedShelf).linked(photo);
@@ -476,7 +476,7 @@ final class PhotoAlbum with ChangeNotifier {
 }
 
 /// The progress photos of [album], each named for its time (as meal photos
-/// are) in the phone's gallery (ADR 75), never in the log or a sync. They
+/// are) in the phone's gallery, never in the log or a sync. They
 /// start ungrouped; Add group, and Edit, add groups, which show as tiles,
 /// each with its thumbnail, and open to their own photos. Edit also
 /// renames, reorders and deletes them. The photos show newest first, each
@@ -615,7 +615,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   });
 
   /// The shot or the photos picked, each with the URI it was picked from;
-  /// with a gallery, through the system Photo Picker (ADR 106).
+  /// with a gallery, through the system Photo Picker.
   Future<List<({File file, String? uri})>?> _take(bool camera) async {
     try {
       if (camera) {

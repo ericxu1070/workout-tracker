@@ -20,7 +20,7 @@ const recoveredAt = 0.9;
 
 /// What one set taken to failure weighs against one stopped short of it:
 /// Refalo 2023's velocity loss after sets to failure over sets left at 3
-/// reps in reserve (ADR 60).
+/// reps in reserve.
 const failureFactor = 3.0;
 
 const bigHours = 24.0;

@@ -36,7 +36,7 @@ const playSplit = 'Upper lower 4x';
 /// The custom stretch routine the play history builds.
 const playRoutine = 'Hips and hamstrings';
 
-/// A made-up lifter's year up to [now] (ADR 84), as the lines the app
+/// A made-up lifter's year up to [now], as the lines the app
 /// writes: every tap goes through [Commands] on a [Store], so progression,
 /// a failed stage, a reset, a deload and a custom program's cycles come out
 /// as the app would write them. The first weeks hold the session shapes

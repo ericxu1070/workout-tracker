@@ -8,7 +8,7 @@ import '../log/time.dart';
 import 'exif.dart';
 import 'food_log.dart';
 
-/// The gallery folder every Repsilon photo lives under (ADR 75).
+/// The gallery folder every Repsilon photo lives under.
 const galleryRoot = 'Pictures/Repsilon';
 
 /// Meal photos' gallery folder.
@@ -50,7 +50,7 @@ enum GalleryAccess { full, partial, none }
 const releasePackages = {'dev.gzclp.tracker', 'dev.gzclp.tracker.flutter'};
 
 /// Where every other build keeps its photos, so a test build never lists,
-/// writes or moves the photos of the app in use (ADR 75).
+/// writes or moves the photos of the app in use.
 const playtestRoot = 'Pictures/Repsilon Playtest';
 
 /// The gallery folder the build [package] keeps its photos under.
@@ -251,8 +251,8 @@ String folderName(String category) {
 /// the app for the next start, and old `Pictures/Food` copies folded in.
 typedef Moved = ({int moved, int kept, int folded});
 
-/// Moves every photo the app kept in its own storage into the gallery
-/// (ADR 75): meals in [food] into [Gallery.meals], progress photos in
+/// Moves every photo the app kept in its own storage into the gallery:
+/// meals in [food] into [Gallery.meals], progress photos in
 /// [progress] into their category's folder under [Gallery.body], by the
 /// categories in [categories]. Each goes in as a copy in [scratch] with its
 /// name's time as its EXIF time when it has none ([Gallery.timedCopy]). An

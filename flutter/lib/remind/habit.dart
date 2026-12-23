@@ -1,4 +1,4 @@
-/// Reminder habits (ADR 14). A wall-clock time or date is a [DateTime] with
+/// Reminder habits. A wall-clock time or date is a [DateTime] with
 /// `isUtc` set, read as local time in whatever zone the caller converted to;
 /// nothing here reads the machine's zone.
 library;

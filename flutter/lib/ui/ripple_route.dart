@@ -7,7 +7,7 @@ import 'theme.dart';
 
 /// A page that opens as a circle growing from [center], in global
 /// coordinates, until it covers the screen, and shrinks back into it; the
-/// page under it stays still, and the open page is not clipped (ADR 49).
+/// page under it stays still, and the open page is not clipped.
 class RippleRoute<T> extends PageRouteBuilder<T> {
   RippleRoute({
     required this.center,

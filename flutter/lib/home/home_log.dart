@@ -11,7 +11,7 @@ import '../workout/format.dart';
 import 'hold_timer.dart';
 import 'train_at_home.dart';
 
-/// Train at home's Log sheet for [move] (ADR 54): the fields that fit it,
+/// Train at home's Log sheet for [move]: the fields that fit it,
 /// sets and reps, or seconds for a hold, each side's for a one-sided move,
 /// every one empty with its suggestion greyed in it. A field left empty logs
 /// its suggestion, the right side the left's; [onLog] gets the sets and
