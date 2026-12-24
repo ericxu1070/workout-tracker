@@ -35,11 +35,15 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
           'name': final String name,
           'folder': final String folder,
         }) {
-          _index[key] = (name: name, folder: folder);
+          (value['away'] == true ? _away : _index)[key] = (
+            name: name,
+            folder: folder,
+          );
         }
       }
     } on Object {
       _index.clear();
+      _away.clear();
       _file.renameSync(
         '${_file.path}.bad-${DateTime.now().millisecondsSinceEpoch}',
       );
@@ -55,7 +59,14 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
 
   /// The assets this shelf has shown, by URI.
   final _index = <String, _Kept>{};
+
+  /// The assets Photos stopped listing, as it does for one the user hides or
+  /// deletes there, so each is back on the shelf when Photos lists it again.
+  final _away = <String, _Kept>{};
   var _all = <GalleryItem>[];
+
+  /// The asset each photo went into, by the path it had in [app].
+  final _went = <String, String>{};
 
   /// The assets whose readable copy is on this phone, by URI.
   final _ready = <String>{};
@@ -71,7 +82,7 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
   var _again = false;
   Future<void> _last = Future.value();
 
-  /// Whether new photos go into Photos; null until it was first read.
+  /// Whether new photos go into Photos; null until Photos was first listed.
   bool? get inPhotos => _full;
 
   /// The [unseen] photos that need access to Photos to show.
@@ -152,19 +163,25 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
   }
 
   Future<void> _read() async {
-    _full = await gallery.access() == GalleryAccess.full;
     _listed = false;
-    if (_full != true) {
+    if (await gallery.access() != GalleryAccess.full) {
+      _full = false;
       _all = [];
       return;
     }
+    if (_full != true) _full = null;
     _all = await gallery.list(
       root,
       deep: deep,
       known: {
-        for (final MapEntry(:key, :value) in _index.entries) key: value.folder,
+        for (final MapEntry(:key, :value) in [
+          ..._away.entries,
+          ..._index.entries,
+        ])
+          key: value.folder,
       },
     );
+    _full = true;
     _listed = true;
     _ready
       ..clear()
@@ -175,6 +192,9 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
     if (_all.isEmpty) return;
     final now = {for (final i in _all) i.uri: (name: i.name, folder: i.folder)};
     if (mapEquals(now, _index)) return;
+    _away
+      ..addAll(_index)
+      ..removeWhere((uri, _) => now.containsKey(uri));
     _index
       ..clear()
       ..addAll(now);
@@ -188,6 +208,8 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
         jsonEncode({
           for (final MapEntry(:key, :value) in _index.entries)
             key: {'name': value.name, 'folder': value.folder},
+          for (final MapEntry(:key, :value) in _away.entries)
+            key: {'name': value.name, 'folder': value.folder, 'away': true},
         }),
         flush: true,
       )
@@ -264,6 +286,7 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
       return null;
     }
     _ready.add(item.uri);
+    _went[s.file.path] = item.uri;
     s.file.deleteSync();
     return back;
   }
@@ -298,23 +321,23 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
   }
 
   /// The files of [photos] in [app] and the assets behind them, a file's own
-  /// asset included while both hold it; [all] when every photo was found. A
-  /// path from before a photo moved into Photos is found by its name.
+  /// asset included while both hold it; [all] when every photo was found.
+  /// Another photo's asset is never among them, even one of the same name.
   Future<({List<File> own, Set<String> uris, bool all})> _behind(
     List<File> photos,
   ) async {
     final (own, uris) = (<File>[], <String>{});
     var all = true;
     for (final f in photos) {
-      final named = _all.where((i) => i.name == _name(f));
       if (_mine(f)) {
         own.add(f);
-        for (final i in named.toList()) {
+        for (final i in _all.where((i) => i.name == _name(f)).toList()) {
           if (!_ready.contains(i.uri)) await _download(i.uri);
           if (_twin(File(i.path), f)) uris.add(i.uri);
         }
-      } else if (named.where((i) => i.path == f.path).firstOrNull ??
-              named.firstOrNull
+      } else if (_all
+              .where((i) => i.path == f.path || i.uri == _went[f.path])
+              .firstOrNull
           case final i?) {
         uris.add(i.uri);
       } else {
@@ -324,8 +347,20 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
     return (own: own, uris: uris, all: all);
   }
 
+  /// Whether it is known which photos are in Photos, so an edit of a whole
+  /// group reaches all of them: lists Photos unless the last list stands.
+  /// False when that fails or takes over 10 s.
+  Future<bool> known() =>
+      _locked(() async {
+            if (!_listed) await _read();
+            return true;
+          })
+          .onError((_, _) => false)
+          .timeout(const Duration(seconds: 10), onTimeout: () => false);
+
   @override
   Future<bool> remove(List<File> photos) => _locked(() async {
+    if (!_listed) await _read();
     final (:own, :uris, :all) = await _behind(photos);
     if (!await gallery.delete([...uris])) return false;
     for (final f in own) {
@@ -344,6 +379,7 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
 
   @override
   Future<bool> move(List<File> photos, String folder) => _locked(() async {
+    if (!_listed) await _read();
     final (:own, :uris, :all) = await _behind(photos);
     if (!await gallery.move([...uris], _under(folder))) return false;
     await app.move(own, folder);

@@ -264,7 +264,7 @@ final class Pages {
           onPass: () =>
               kept.pass.passes.isEmpty ? editPass(context) : passes(context),
           photos: [
-            for (final m in kept.album.photos.meals())
+            for (final m in kept.album.shots)
               if (!kept.album.missing(m.file)) m,
           ],
           hiddenPhotos: kept.album.hidden(),

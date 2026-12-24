@@ -136,6 +136,13 @@ final class PhotoAlbum with ChangeNotifier {
 
   static String _key(String folder) => folder.toLowerCase();
 
+  /// Every progress photo on its own, oldest first, two of the same second
+  /// and name included.
+  List<Meal> get shots => [
+    for (final m in photos.meals())
+      for (final f in m.photos) Meal(f, m.at),
+  ];
+
   String _folderOf(Meal shot) => photos.folderOf(shot.file);
 
   /// Drops the "Body" every album had before groups (id 1) when it holds
@@ -153,7 +160,7 @@ final class PhotoAlbum with ChangeNotifier {
       changed = true;
     }
     final named = {for (final g in _groups) _key(folderName(g.name))};
-    for (final shot in photos.meals()) {
+    for (final shot in shots) {
       final f = _folderOf(shot);
       if (f.isNotEmpty && !named.contains(_key(f))) {
         _groups.add((id: _next, name: f));
@@ -163,6 +170,8 @@ final class PhotoAlbum with ChangeNotifier {
     }
     if (changed) _save();
   }
+
+  Future<bool> get _known async => await library?.known() ?? true;
 
   /// Whether [group] has photos the app cannot show now, so it can be
   /// neither renamed nor deleted whole.
@@ -232,7 +241,7 @@ final class PhotoAlbum with ChangeNotifier {
   List<Meal> of(int? group) {
     final key = _key(_folder(group));
     return [
-      for (final shot in photos.meals())
+      for (final shot in shots)
         if (_folderOf(shot) case final f
             when f.isEmpty
                 ? _looseGroup(shot) == group
@@ -388,6 +397,7 @@ final class PhotoAlbum with ChangeNotifier {
   /// Renames [id] and moves its photos and thumbnail into the new name's
   /// folder; false, with the old name kept, when they could not all move.
   Future<bool> rename(int id, String name) async {
+    if (!await _known) return false;
     final to = folderName(name);
     if (_folder(id) != to && _unseen(id)) return false;
     final moving = [
@@ -448,7 +458,7 @@ final class PhotoAlbum with ChangeNotifier {
   /// Deletes [id] with its photos and thumbnail; one whose photos could not
   /// all be deleted stays.
   Future<bool> delete(int id) async {
-    if (_unseen(id)) return false;
+    if (!await _known || _unseen(id)) return false;
     final shots = of(id);
     if (!await photos.deleteAll(shots) || !await clear(id)) return false;
     _groups.removeWhere((g) => g.id == id);
@@ -1224,12 +1234,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
         if (top) ...[
           const SizedBox(height: Space.sm),
           Txt(
-            switch (_album.library?.inPhotos) {
-              true =>
+            switch (_album.library) {
+              final l? when l.inPhotos != false =>
                 'Photos you take are in the Photos app, in the Body albums of '
                     'its ${widget.gallery!.root.split('/').last} folder, and '
                     'back up with it. Photos you choose stay where they are.',
-              false =>
+              _? =>
                 'New photos stay in this app, and deleting the app deletes '
                     'them. To keep them in the Photos app, allow all photos for '
                     'Repsilon in Settings.',
@@ -1275,7 +1285,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           if (_shots.isEmpty && hidden == 0 && (!top || groups.isEmpty))
             EmptyState('No ${name ?? 'progress'} photos yet'),
           if (widget.gallery case final g?
-              when hidden > 0 || top && _album.photos.meals().isEmpty)
+              when hidden > 0 || top && _album.shots.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Space.xxl),
               child: picker.GalleryAccessNote(
