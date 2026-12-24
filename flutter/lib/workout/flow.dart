@@ -447,6 +447,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     ]);
     if (written.isEmpty || !mounted) return;
     if (rest) _startRest(ex, i);
+    if (unloggedSets(_after(before, set)) == 0) _cancelRest();
     final warm = rest && await _warmDue();
     if (!mounted) return;
     final id = before.active?.id;
