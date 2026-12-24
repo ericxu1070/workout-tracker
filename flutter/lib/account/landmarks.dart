@@ -9,8 +9,8 @@ import 'align.dart' show Anchors;
 /// as it shows, and how sure the detector is, from 0 to 1.
 typedef Landmark = (Offset, double);
 
-/// Reads the body's landmarks on a photo, or with `face` the eyes, by name;
-/// empty when it shows no one.
+/// Reads the body's landmarks on a photo, or with `face` the eyes, by name,
+/// left being the person's own left; empty when it shows no one.
 typedef FindLandmarks = Future<Map<String, Landmark>> Function(
   File photo, {
   required bool face,
@@ -60,7 +60,7 @@ Anchors? anchorsFor(Fixed fixed, Map<String, Landmark> found) {
 
 const landmarksChannel = MethodChannel('dev.gzclp.tracker/landmarks');
 
-/// [FindLandmarks] by ML Kit on the phone (`Landmarks.kt`); a photo it
+/// [FindLandmarks] by the phone's own detector (`Landmarks.kt`); a photo it
 /// cannot read shows no one.
 Future<Map<String, Landmark>> findLandmarks(
   File photo, {

@@ -18,7 +18,8 @@ import java.io.File
 /**
  * ML Kit's bundled pose and face detectors for `lib/account/landmarks.dart`, on the phone. `find` reads the photo at `path` and
  * answers each landmark as `[x, y, confidence]`, from 0 to 1 across and down the photo upright, or an empty map when it shows no
- * one: the body's, or with `face` the largest face's eyes.
+ * one: the body's, or with `face` the largest face's eyes. Left is the person's own left; ML Kit's face detector names the eyes from
+ * the viewer's side.
  */
 object Landmarks {
     const val CHANNEL = "dev.gzclp.tracker/landmarks"
@@ -33,7 +34,7 @@ object Landmarks {
         "leftAnkle" to PoseLandmark.LEFT_ANKLE,
         "rightAnkle" to PoseLandmark.RIGHT_ANKLE,
     )
-    private val EYES = mapOf("leftEye" to FaceLandmark.LEFT_EYE, "rightEye" to FaceLandmark.RIGHT_EYE)
+    private val EYES = mapOf("leftEye" to FaceLandmark.RIGHT_EYE, "rightEye" to FaceLandmark.LEFT_EYE)
 
     private val poses by lazy {
         PoseDetection.getClient(PoseDetectorOptions.Builder().setDetectorMode(PoseDetectorOptions.SINGLE_IMAGE_MODE).build())
