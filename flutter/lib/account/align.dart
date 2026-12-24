@@ -155,6 +155,7 @@ class _AlignEditorState extends State<AlignEditor> {
   Fixed? _fixed;
   int? _placing;
   var _run = 0;
+  final _changed = <String>{};
 
   File get _file => widget.shots[_at].file;
 
@@ -177,12 +178,27 @@ class _AlignEditorState extends State<AlignEditor> {
   }
 
   void _go(int to, {bool keep = true}) {
-    final untouched =
-        _fixed != null && !_moved && widget.album.anchors(_file) == null;
-    widget.album.anchor(_file, keep && !untouched ? _points : null);
+    if (!keep) {
+      _changed.add(_file.path);
+      widget.album.anchor(_file, null);
+    } else {
+      _keep();
+    }
     if (to >= widget.shots.length) return widget.onClose();
     setState(() => _show(to));
     _read();
+  }
+
+  /// Whether the points showing are this photo's own. Once Keep fixed has
+  /// run on these photos, one without points has only stand-ins until the
+  /// user moves one; before that, leaving a photo confirms them.
+  bool get _set =>
+      _moved ||
+      widget.album.anchors(_file) != null ||
+      _fixed == null && !widget.shots.any((s) => widget.album.passed(s.file));
+
+  void _keep() {
+    if (_set) widget.album.anchor(_file, _points);
   }
 
   void _show(int i) {
@@ -203,15 +219,19 @@ class _AlignEditorState extends State<AlignEditor> {
     );
     _points = which == 1 ? (to, _points.$2) : (_points.$1, to);
     _moved = true;
+    _changed.add(_file.path);
   });
 
   int get _byHand =>
       widget.shots.where((s) => widget.album.setByHand(s.file)).length;
 
   /// Places [fixed]'s points on every photo, then shows the first one left
-  /// without any. A later pick, or leaving, drops one still running.
+  /// without any, or stays put when the user changed a photo meanwhile,
+  /// which keeps that change. A later pick, or leaving, drops one still
+  /// running.
   Future<void> _place(Fixed fixed, {bool replaceHand = false}) async {
     final run = ++_run;
+    _changed.clear();
     setState(() {
       _fixed = fixed;
       _placing = 0;
@@ -223,14 +243,14 @@ class _AlignEditorState extends State<AlignEditor> {
       found[shot.file] = anchorsFor(fixed, marks);
       setState(() => _placing = i + 1);
     }
-    if (_moved) widget.album.anchor(_file, _points);
-    widget.album.anchorAll(found, replaceHand: replaceHand);
+    if (_moved) _keep();
+    widget.album.anchorAll(found, replaceHand: replaceHand, changed: _changed);
     final left = widget.shots.indexWhere(
       (s) => widget.album.anchors(s.file) == null,
     );
     setState(() {
       _placing = null;
-      _show(left < 0 ? _at : left);
+      _show(left < 0 || _changed.isNotEmpty ? _at : left);
     });
     _read();
   }
@@ -238,8 +258,8 @@ class _AlignEditorState extends State<AlignEditor> {
   String? get _status {
     final all = widget.shots.length;
     if (_placing case final n?) return 'Placing points, $n of $all';
+    if (!_set) return 'No points, set by hand';
     if (_fixed == null) return null;
-    if (widget.album.anchors(_file) == null) return 'Not found, set by hand';
     final set = widget.shots.where((s) => widget.album.anchors(s.file) != null);
     return 'Points on ${set.length} of $all';
   }
@@ -362,11 +382,12 @@ class _AlignEditorState extends State<AlignEditor> {
           child: PillButton(
             'Align to this photo',
             () => setState(() {
-              widget.album.anchor(shot.file, _points);
+              _changed.add(shot.file.path);
+              _keep();
               _moved = false;
               widget.album.makeReference(widget.shots, shot.file);
             }),
-            enabled: ref?.path != shot.file.path,
+            enabled: _set && ref?.path != shot.file.path,
           ),
         ),
       ],

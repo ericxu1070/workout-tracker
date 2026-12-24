@@ -117,9 +117,13 @@ final class PhotoAlbum with ChangeNotifier {
       _found.addAll([
         for (final f in json['found'] as List<Object?>? ?? []) f! as String,
       ]);
+      _passed.addAll([
+        for (final f in json['passed'] as List<Object?>? ?? []) f! as String,
+      ]);
     } on Object {
       _anchors.clear();
       _found.clear();
+      _passed.clear();
       _references.clear();
     }
   }
@@ -134,6 +138,7 @@ final class PhotoAlbum with ChangeNotifier {
   final _anchors = <String, Anchors>{};
   final _references = <String>{};
   final _found = <String>{};
+  final _passed = <String>{};
   var _version = version;
   var _renaming = false;
 
@@ -189,13 +194,18 @@ final class PhotoAlbum with ChangeNotifier {
           if (f is File) _name(f),
     };
     int count() =>
-        _frames.length + _of.length + _anchors.length + _references.length;
+        _frames.length +
+        _of.length +
+        _anchors.length +
+        _references.length +
+        _passed.length;
     final before = count();
     _frames.removeWhere((k, _) => !keep.contains(k));
     _of.removeWhere((k, _) => !keep.contains(k));
     _anchors.removeWhere((k, _) => !keep.contains(k));
     _references.removeWhere((k) => !keep.contains(k));
     _found.removeWhere((k) => !keep.contains(k));
+    _passed.removeWhere((k) => !keep.contains(k));
     if (count() != before) _save();
   }
 
@@ -257,6 +267,9 @@ final class PhotoAlbum with ChangeNotifier {
   bool setByHand(File photo) =>
       _anchors.containsKey(_name(photo)) && !_found.contains(_name(photo));
 
+  /// Whether [anchorAll] has looked for [photo]'s points, found or not.
+  bool passed(File photo) => _passed.contains(_name(photo));
+
   /// Keeps [to] as [photo]'s points, set by hand unless they are the ones it
   /// has, or with null leaves it unaligned; the photo itself stays as it is.
   void anchor(File photo, Anchors? to) {
@@ -272,9 +285,16 @@ final class PhotoAlbum with ChangeNotifier {
 
   /// Keeps the points found on each photo of [found], and leaves one with
   /// none unaligned. A photo set by hand keeps its points unless
-  /// [replaceHand] and some were found.
-  void anchorAll(Map<File, Anchors?> found, {bool replaceHand = false}) {
+  /// [replaceHand] and some were found; one in [changed], by path, stays as
+  /// it is.
+  void anchorAll(
+    Map<File, Anchors?> found, {
+    bool replaceHand = false,
+    Set<String> changed = const {},
+  }) {
     for (final MapEntry(key: photo, value: to) in found.entries) {
+      _passed.add(_name(photo));
+      if (changed.contains(photo.path)) continue;
       if (setByHand(photo) && (!replaceHand || to == null)) continue;
       if (to == null) {
         _anchors.remove(_name(photo));
@@ -469,6 +489,7 @@ final class PhotoAlbum with ChangeNotifier {
       _anchors.remove(_name(f));
       _references.remove(_name(f));
       _found.remove(_name(f));
+      _passed.remove(_name(f));
     }
     _save();
   }
@@ -500,6 +521,7 @@ final class PhotoAlbum with ChangeNotifier {
           },
           'references': [..._references],
           'found': [..._found],
+          'passed': [..._passed],
         }),
         flush: true,
       );
