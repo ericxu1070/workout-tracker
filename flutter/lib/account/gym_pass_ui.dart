@@ -314,8 +314,8 @@ class _PassListScreenState extends State<PassListScreen> {
 }
 
 /// Adding or changing a gym pass: its name, and its barcode,
-/// scanned with [scan] (null where there is no scanner) or typed with its
-/// format picked. Save waits for a name and a number the format can draw.
+/// scanned with [scan] or typed with its format picked. Save waits for a
+/// name and a number the format can draw.
 class PassEditScreen extends StatefulWidget {
   const PassEditScreen({
     super.key,
@@ -327,7 +327,7 @@ class PassEditScreen extends StatefulWidget {
   });
 
   final GymPass? pass;
-  final Future<ScanResult> Function()? scan;
+  final Future<ScanResult> Function() scan;
   final ValueChanged<GymPass> onSave;
   final VoidCallback onRemove;
   final VoidCallback onBack;
@@ -343,7 +343,7 @@ class _PassEditScreenState extends State<PassEditScreen> {
   String? _problem;
 
   Future<void> _scan() async {
-    final r = await widget.scan!();
+    final r = await widget.scan();
     if (!mounted) return;
     setState(() {
       _problem = null;
@@ -393,10 +393,8 @@ class _PassEditScreenState extends State<PassEditScreen> {
           placeholder: 'Gym name',
         ),
         const GroupHeader('Barcode'),
-        if (widget.scan != null) ...[
-          PillButton('Scan barcode', _scan, glyph: Glyph.camera),
-          const SizedBox(height: Space.md),
-        ],
+        PillButton('Scan barcode', _scan, glyph: Glyph.camera),
+        const SizedBox(height: Space.md),
         NameField(
           _number,
           (v) => setState(() => _number = v),
