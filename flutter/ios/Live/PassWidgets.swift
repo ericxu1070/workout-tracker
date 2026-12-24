@@ -157,6 +157,7 @@ private struct PassBarcode: View {
             .frame(height: 20)
           Bars(image: bars)
             .clipShape(RoundedRectangle(cornerRadius: 6))
+            .privacySensitive()
             .accessibilityLabel("\(pass.gym) barcode")
         }
         .padding(.horizontal, 16)
