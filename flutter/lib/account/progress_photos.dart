@@ -426,7 +426,7 @@ final class PhotoAlbum with ChangeNotifier {
   /// all be deleted stays.
   Future<bool> delete(int id) async {
     final shots = of(id);
-    if (!await photos.deleteAll(shots) || !await clear(id)) return false;
+    if (!await photos.deleteAll(shots, also: chosen(id))) return false;
     _groups.removeWhere((g) => g.id == id);
     _forget(shots);
     return true;
@@ -589,9 +589,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
   Future<void> _saveName(({int? id, String name, List<Meal>? shots}) n) async {
     setState(() => _naming = null);
     if (n.id case final id?) {
-      if (!await _album.rename(id, n.name) && mounted) {
-        _say('Group not renamed: its photos could not move.', bad: true);
-      }
+      final done = await _album.rename(id, n.name);
+      if (!mounted) return;
+      _say(
+        done ? null : 'Group not renamed: its photos could not move.',
+        bad: true,
+      );
     } else {
       final made = _album.create(n.name);
       if (n.shots case final shots?) return _moveTo(shots, made.id);
@@ -605,7 +608,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     _forget();
     final done = await _album.delete(id);
     if (!mounted) return;
-    if (!done) _say('Group not deleted: its photos are still there.');
+    _say(done ? null : 'Group not deleted: its photos are still there.');
     setState(() => _shots = _list());
   }
 

@@ -298,13 +298,19 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
     return out;
   }
 
+  /// The photos of [photos] on [inner], neither links nor copies.
+  List<File> _inner(List<File> photos) => [
+    for (final f in photos)
+      if (_linkOf(f) == null && !_copied(f)) f,
+  ];
+
+  /// Deletes [photos], those on [inner] first: the phone may ask the user
+  /// about them, and a refusal leaves every link and copy as it was.
   @override
   Future<bool> remove(List<File> photos) async {
+    final others = _inner(photos);
+    if (others.isNotEmpty && !await inner.remove(others)) return false;
     final gone = [for (final f in photos) ?_linkOf(f)];
-    final rest = [
-      for (final f in photos)
-        if (_linkOf(f) == null) f,
-    ];
     if (gone.isNotEmpty) {
       _links = [
         for (final l in _links)
@@ -323,19 +329,15 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
         }
       }
     }
-    final copied = rest.where(_copied).toList();
-    final others = rest.where((f) => !_copied(f)).toList();
-    return await copies.remove(copied) &&
-        (others.isEmpty || await inner.remove(others));
+    return copies.remove(photos.where(_copied).toList());
   }
 
+  /// Moves [photos] in the order [remove] deletes them.
   @override
   Future<bool> move(List<File> photos, String folder) async {
+    final others = _inner(photos);
+    if (others.isNotEmpty && !await inner.move(others, folder)) return false;
     final moving = [for (final f in photos) ?_linkOf(f)];
-    final rest = [
-      for (final f in photos)
-        if (_linkOf(f) == null) f,
-    ];
     if (moving.isNotEmpty) {
       _links = [
         for (final l in _links)
@@ -343,10 +345,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
       ];
       _save();
     }
-    final copied = rest.where(_copied).toList();
-    final others = rest.where((f) => !_copied(f)).toList();
-    return await copies.move(copied, folder) &&
-        (others.isEmpty || await inner.move(others, folder));
+    return copies.move(photos.where(_copied).toList(), folder);
   }
 
   _Link _moved(_Link l, String folder) {
