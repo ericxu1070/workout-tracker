@@ -6,6 +6,7 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
   static let shared = Notices()
   static let rest = "rest"
   static let budget = 12
+  static let oldBudget = 15
   static let waterGapMin = 90
   static let logWeight = "dev.gzclp.tracker.LOG_WEIGHT"
   static let openWorkout = "dev.gzclp.tracker.OPEN_WORKOUT"
@@ -25,7 +26,7 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
   }
 
   static func slots(_ kind: String) -> [String] {
-    (0..<budget).map { "\(kind)-\($0)" }
+    (0..<oldBudget).map { "\(kind)-\($0)" }
   }
 
   static func components(_ time: String) -> DateComponents? {
