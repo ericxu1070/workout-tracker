@@ -18,6 +18,7 @@
 		CAC35817EA6F78C80896E367 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D370C5A51701DE54A413FBD1 /* Pods_Runner.framework */; };
 		F4B0A10000000000000000B1 /* Channels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A1 /* Channels.swift */; };
 		F4B0A10000000000000000B2 /* Notices.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A2 /* Notices.swift */; };
+		F4B0A10000000000000000B3 /* Screen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A3 /* Screen.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -55,6 +56,7 @@
 		DBC8D9A75F4C96C2E424BA50 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
 		F4B0A10000000000000000A1 /* Channels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Channels.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000000A2 /* Notices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notices.swift; sourceTree = "<group>"; };
+		F4B0A10000000000000000A3 /* Screen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -132,6 +134,7 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				F4B0A10000000000000000A2 /* Notices.swift */,
+				F4B0A10000000000000000A3 /* Screen.swift */,
 				F4B0A10000000000000000A1 /* Channels.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -281,6 +284,7 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				F4B0A10000000000000000B2 /* Notices.swift in Sources */,
+				F4B0A10000000000000000B3 /* Screen.swift in Sources */,
 				F4B0A10000000000000000B1 /* Channels.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
