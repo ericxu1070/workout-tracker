@@ -93,15 +93,22 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
   /// Whether [photo] is in Photos, so iOS asks the user before it is deleted.
   bool holds(File photo) => _assetOf(photo) != null;
 
-  GalleryItem? _assetOf(File photo) => _all
-      .where((i) => i.path == photo.path || i.uri == _went[photo.path])
-      .firstOrNull;
+  GalleryItem? _assetOf(File photo) {
+    final uri = _went[app.now(photo).path];
+    return _all.where((i) => i.path == photo.path || i.uri == uri).firstOrNull;
+  }
 
-  /// [photo] where it is now: in Photos once its file in [app] is gone.
-  File current(File photo) => switch (_assetOf(photo)) {
-    final i? when !photo.existsSync() => File(i.path),
-    _ => photo,
-  };
+  /// [photo] where it is now: where it moved to in [app], and in Photos once
+  /// its file in [app] is gone.
+  File current(File photo) {
+    if (photo.existsSync()) return photo;
+    final own = app.now(photo);
+    if (own.existsSync()) return own;
+    return switch (_assetOf(photo)) {
+      final i? => File(i.path),
+      null => photo,
+    };
+  }
 
   /// Runs [run] while no photo moves, so every path it reads stays.
   Future<T> still<T>(Future<T> Function() run) => _locked(run);
@@ -116,16 +123,18 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
   @override
   List<Shelved> get items {
     final own = app.items;
-    final named = {for (final s in own) _name(s.file): s.file};
+    final named = <String, List<File>>{};
+    for (final s in own) {
+      (named[_name(s.file)] ??= []).add(s.file);
+    }
     return [
       ...own,
       for (final i in _all)
         if (_ready.contains(i.uri))
           if (File(i.path) case final f
-              when !switch (named[i.name]) {
-                final own? => _went[own.path] == i.uri || _twin(f, own),
-                null => false,
-              })
+              when !(named[i.name] ?? const []).any(
+                (own) => _went[own.path] == i.uri || _twin(f, own),
+              ))
             (file: f, folder: _folder(i.folder)),
     ];
   }
@@ -270,7 +279,8 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
   static const _batch = 24;
 
   /// Deletes [moved] from [app] and tells the listeners at once, so no page
-  /// is left with the path of a deleted file. One no longer in Photos stays.
+  /// is left with the path of a deleted file. A file stays unless Photos still
+  /// has its photo, with the bytes the file has now.
   Future<void> _drop(List<File> moved) async {
     if (moved.isEmpty) return;
     try {
@@ -278,10 +288,11 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
         if (await gallery.access() != GalleryAccess.full) return;
         final there = [
           for (final f in moved)
-            if (_assetOf(f) case final i? when await gallery.open(i.uri)) f,
+            if (_assetOf(f) case final i? when await gallery.open(i.uri))
+              (own: f, back: File(i.path)),
         ];
-        for (final f in there) {
-          if (f.existsSync()) f.deleteSync();
+        for (final (:own, :back) in there) {
+          if (_twin(back, own)) app.drop(own);
         }
       });
     } on Object {
@@ -338,6 +349,7 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
   @override
   Future<File> put(File photo, String name, String folder, Stamp at) async {
     final own = await app.put(photo, name, folder, at);
+    _went.remove(own.path);
     if (mealTime(name) == null) return own;
     try {
       final before = _full;
@@ -346,7 +358,8 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
       final stored =
           _locked(() async {
             final back = await _store((file: own, folder: folder));
-            if (back != null) own.deleteSync();
+            if (back == null || !_twin(back, own)) return null;
+            app.drop(own);
             return back;
           }).whenComplete(() {
             if (late) notifyListeners();
@@ -373,7 +386,8 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
   ) async {
     final (own, uris) = (<File>[], <String>{});
     var all = true;
-    for (final f in photos) {
+    for (final path in {for (final f in photos) current(f).path}) {
+      final f = File(path);
       if (_mine(f)) {
         own.add(f);
         for (final i in _all.where((i) => i.name == _name(f)).toList()) {
@@ -405,9 +419,11 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
     if (!_listed) await _read();
     final (:own, :uris, :all) = await _behind(photos);
     if (!await gallery.delete([...uris])) return false;
-    for (final f in own) {
-      f.deleteSync();
-    }
+    await app.remove(own);
+    _went.removeWhere((path, uri) {
+      if (uris.contains(uri)) app.forget(File(path));
+      return uris.contains(uri);
+    });
     if (uris.isNotEmpty) {
       _all = [
         for (final i in _all)
@@ -419,12 +435,20 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
     return all;
   });
 
+  /// Also false, with nothing moved, when another photo of the same name is in
+  /// the way.
   @override
   Future<bool> move(List<File> photos, String folder) => _locked(() async {
     if (!_listed) await _read();
     final (:own, :uris, :all) = await _behind(photos);
+    if (!app.fits(own, folder)) return false;
     if (!await gallery.move([...uris], _under(folder))) return false;
-    await app.move(own, folder);
+    if (!await app.move(own, folder)) return false;
+    for (final f in own) {
+      final uri = _went.remove(f.path);
+      final to = app.now(f).path;
+      uri == null ? _went.remove(to) : _went[to] = uri;
+    }
     if (uris.isNotEmpty) await _read();
     return all;
   });

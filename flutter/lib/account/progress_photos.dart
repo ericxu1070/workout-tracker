@@ -341,7 +341,7 @@ final class PhotoAlbum with ChangeNotifier {
   /// [pick] keeps it.
   Future<void> choose(int group, File photo, Stamp at, {String? uri}) async {
     if (!await clear(group)) throw StateError('The old thumbnail stayed');
-    final tmp = photos.shelf.scratch(thumbnailName);
+    final tmp = photos.shelf.scratch('$group-$thumbnailName');
     try {
       await photos.writer.write(photo, tmp, at);
       if ((photos.shelf, uri) case (final LinkedShelf shelf, final uri?)) {
@@ -380,17 +380,18 @@ final class PhotoAlbum with ChangeNotifier {
   Future<void> pick(int? group, File photo, String uri, Stamp at) async {
     final shelf = photos.shelf;
     if (shelf is! LinkedShelf) return add(group, photo, at);
-    final t = photos.free(at);
-    final name = FoodLog.name(t);
-    final tmp = shelf.scratch(name);
-    try {
-      await photos.writer.write(photo, tmp, t);
-      await shelf.keep(tmp, name, _folder(group), uri, t);
-      if (photo.existsSync()) photo.deleteSync();
-    } finally {
-      if (tmp.existsSync()) tmp.deleteSync();
-      await photos.load();
-    }
+    await photos.claim(at, (t) async {
+      final name = FoodLog.name(t);
+      final tmp = shelf.scratch(name);
+      try {
+        await photos.writer.write(photo, tmp, t);
+        await shelf.keep(tmp, name, _folder(group), uri, t);
+        if (photo.existsSync()) photo.deleteSync();
+      } finally {
+        if (tmp.existsSync()) tmp.deleteSync();
+        await photos.load();
+      }
+    });
   }
 
   /// A new group named [name], last in the order.

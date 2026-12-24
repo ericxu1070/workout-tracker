@@ -251,24 +251,18 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
     if (now() == null) return false;
     if (!opens) return _gone.add(l.uri);
     final changed = _gone.remove(l.uri);
-    final out = _shown(now()!);
-    if (out.existsSync()) return changed;
-    out.parent.createSync(recursive: true);
+    if (_shown(now()!).existsSync()) return changed;
+    final part = File('${_shown(l).path}.copy.part')
+      ..parent.createSync(recursive: true);
     try {
-      await gallery.copy(l.uri, out);
+      await gallery.copy(l.uri, part);
     } on Object {
       return changed;
     }
-    final to = switch (now()) {
-      final k? => _shown(k),
-      null => null,
-    };
-    if (to != null && to.path != out.path && !to.existsSync()) {
-      to.parent.createSync(recursive: true);
-      out.renameSync(to.path);
-    } else if (to?.path != out.path &&
-        _links.every((k) => _shown(k).path != out.path)) {
-      out.deleteSync();
+    if (now() case final k? when !_shown(k).existsSync()) {
+      part.renameSync((_shown(k)..parent.createSync(recursive: true)).path);
+    } else {
+      part.deleteSync();
     }
     return true;
   }
@@ -296,6 +290,9 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
     }
     final l = (uri: uri, name: name, folder: folder);
     final out = _shown(l)..parent.createSync(recursive: true);
+    if (out.existsSync() || linked(out)) {
+      throw StateError('$name is there already');
+    }
     photo
       ..copySync(out.path)
       ..deleteSync();
@@ -315,8 +312,9 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
   @override
   Future<bool> remove(List<File> photos) async {
     final others = _inner(photos);
+    final linked = [for (final f in photos) ?_linkOf(f)];
     if (others.isNotEmpty && !await inner.remove(others)) return false;
-    final gone = [for (final f in photos) ?_linkOf(f)];
+    final gone = linked.where(_links.contains).toList();
     if (gone.isNotEmpty) {
       _links = [
         for (final l in _links)
@@ -325,6 +323,8 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
       _save();
       for (final l in gone) {
         if (_shown(l) case final f when f.existsSync()) f.deleteSync();
+      }
+      for (final l in gone) {
         if (l.uri.isNotEmpty && _links.every((k) => k.uri != l.uri)) {
           _gone.remove(l.uri);
           try {
@@ -335,15 +335,21 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
         }
       }
     }
-    return copies.remove(photos.where(_copied).toList());
+    return await copies.remove(photos.where(_copied).toList()) &&
+        gone.length == linked.length;
   }
 
-  /// Moves [photos] in the order [remove] deletes them.
+  /// Moves [photos] in the order [remove] deletes them, or none when a link
+  /// or a copy would take another photo's place.
   @override
   Future<bool> move(List<File> photos, String folder) async {
     final others = _inner(photos);
-    if (others.isNotEmpty && !await inner.move(others, folder)) return false;
+    final copied = photos.where(_copied).toList();
     final moving = [for (final f in photos) ?_linkOf(f)];
+    bool fit() => copies.fits(copied, folder) && _fits(moving, folder);
+    if (!fit()) return false;
+    if (others.isNotEmpty && !await inner.move(others, folder)) return false;
+    if (!fit()) return false;
     if (moving.isNotEmpty) {
       _links = [
         for (final l in _links)
@@ -351,11 +357,27 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
       ];
       _save();
     }
-    return copies.move(photos.where(_copied).toList(), folder);
+    return copies.move(copied, folder);
   }
 
+  bool _fits(List<_Link> moving, String folder) {
+    final to = {for (final l in moving) l.name};
+    return to.length == moving.length &&
+        moving.every((l) {
+          final (from, out) = (_shown(l), _shown(_in(l, folder)));
+          return _links.contains(l) &&
+              (from.path == out.path || !linked(out)) &&
+              (!out.existsSync() ||
+                  from.existsSync() &&
+                      FileSystemEntity.identicalSync(from.path, out.path));
+        });
+  }
+
+  _Link _in(_Link l, String folder) =>
+      (uri: l.uri, name: l.name, folder: folder);
+
   _Link _moved(_Link l, String folder) {
-    final to = (uri: l.uri, name: l.name, folder: folder);
+    final to = _in(l, folder);
     if (_shown(l) case final f when f.existsSync()) {
       final out = _shown(to)..parent.createSync(recursive: true);
       f.renameSync(out.path);

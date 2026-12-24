@@ -100,11 +100,62 @@ abstract interface class PhotoShelf {
 }
 
 /// Photos in a folder of the app's own storage, one sub-folder each for
-/// the named folders.
+/// the named folders. While the app runs, a move never gives a photo the path
+/// another one had, so a path a page or a batch still holds cannot lead to
+/// the wrong photo.
 final class DirShelf implements PhotoShelf {
   DirShelf(this.dir);
 
   final Directory dir;
+
+  /// The photo each path last held, and the last path of each photo the user
+  /// has not deleted.
+  final _held = <String, Object>{};
+  final _at = <Object, String>{};
+
+  void _hold(String path, Object photo) {
+    final before = _held[path];
+    if (before != photo && _at[before] == path) _at.remove(before);
+    _held[path] = photo;
+    _at[photo] = path;
+  }
+
+  /// Where the photo that was at [photo]'s path is now, or [photo].
+  File now(File photo) => switch (_at[_held[photo.path]]) {
+    final path? => File(path),
+    null => photo,
+  };
+
+  String _to(File photo, String folder) =>
+      '${_in(folder).path}/${_name(photo)}';
+
+  /// Whether [photos] can all move into [folder] without any taking the path
+  /// of another photo, there now or, when named for its time, before.
+  bool fits(List<File> photos, String folder) {
+    final to = {for (final f in photos) _to(f, folder)};
+    return to.length == photos.length &&
+        photos.every((f) {
+          final path = _to(f, folder);
+          final before = _held[path];
+          return f.existsSync() &&
+              (!File(path).existsSync() ||
+                  FileSystemEntity.identicalSync(f.path, path)) &&
+              (before == null ||
+                  before == _held[f.path] ||
+                  mealTime(_name(f)) == null);
+        });
+  }
+
+  /// Deletes the file of [photo], which lives on elsewhere, so its path stays
+  /// its own.
+  void drop(File photo) {
+    photo.deleteSync();
+    if (!_held.containsKey(photo.path)) _hold(photo.path, Object());
+  }
+
+  /// Ends [photo], which the user deleted. Its paths stay its own until a
+  /// new photo of its name is added.
+  void forget(File photo) => _at.remove(_held[photo.path] ??= Object());
 
   @override
   List<Shelved> get items => [
@@ -134,8 +185,15 @@ final class DirShelf implements PhotoShelf {
 
   @override
   Future<File> put(File photo, String name, String folder, Stamp at) async {
-    final to = _in(folder)..createSync(recursive: true);
-    return photo.renameSync('${to.path}/$name');
+    final to = File('${_in(folder).path}/$name');
+    if (to.existsSync()) throw StateError('$name is there already');
+    to.parent.createSync(recursive: true);
+    final out = photo.renameSync(to.path);
+    _held.removeWhere(
+      (path, photo) => path.endsWith('/$name') && !_at.containsKey(photo),
+    );
+    _hold(out.path, Object());
+    return out;
   }
 
   @override
@@ -144,6 +202,7 @@ final class DirShelf implements PhotoShelf {
     for (final f in photos) {
       if (f.existsSync()) {
         f.deleteSync();
+        forget(f);
       } else {
         all = false;
       }
@@ -153,9 +212,11 @@ final class DirShelf implements PhotoShelf {
 
   @override
   Future<bool> move(List<File> photos, String folder) async {
-    final to = _in(folder)..createSync(recursive: true);
+    if (!fits(photos, folder)) return false;
+    _in(folder).createSync(recursive: true);
     for (final f in photos) {
-      f.renameSync('${to.path}/${_name(f)}');
+      final out = f.renameSync(_to(f, folder));
+      _hold(out.path, _held[f.path] ??= Object());
     }
     return true;
   }
@@ -218,9 +279,24 @@ final class FoodLog extends ChangeNotifier {
     return true;
   }
 
-  /// [at], or the first second after it that no meal holds.
+  /// The seconds of the photos being saved now.
+  final _saving = <int>{};
+
+  /// Runs [save] with the second [free] gives, which no other save then gets.
+  Future<T> claim<T>(Stamp at, Future<T> Function(Stamp at) save) async {
+    final t = free(at);
+    _saving.add(t.epochSecond);
+    try {
+      return await save(t);
+    } finally {
+      _saving.remove(t.epochSecond);
+    }
+  }
+
+  /// [at], or the first second after it that no meal holds or is being saved
+  /// at.
   Stamp free(Stamp at) {
-    final taken = {for (final t in times) t.epochSecond};
+    final taken = {for (final t in times) t.epochSecond, ..._saving};
     var t = at;
     while (taken.contains(t.epochSecond)) {
       t = t.plusSeconds(1);
@@ -232,16 +308,17 @@ final class FoodLog extends ChangeNotifier {
   /// another meal holds that second, then deletes the sources.
   Future<Meal> add(List<File> photos, Stamp at, [String folder = '']) async {
     if (photos.isEmpty) throw ArgumentError('A meal needs a photo');
-    final t = free(at);
-    Meal? meal;
-    try {
-      for (final (i, photo) in photos.indexed) {
-        meal = await _save(photo, t, i + 1, meal, folder);
+    return claim(at, (t) async {
+      Meal? meal;
+      try {
+        for (final (i, photo) in photos.indexed) {
+          meal = await _save(photo, t, i + 1, meal, folder);
+        }
+      } finally {
+        notifyListeners();
       }
-    } finally {
-      notifyListeners();
-    }
-    return meal!;
+      return meal!;
+    });
   }
 
   Future<Meal> _save(
