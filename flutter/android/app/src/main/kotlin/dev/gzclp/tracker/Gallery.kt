@@ -79,25 +79,33 @@ object Gallery {
         }
     }
 
-    /** Moves [uris] into [folder] and returns those it may not move without the user's consent. */
-    fun move(context: Context, uris: List<Uri>, folder: String): List<Uri> = uris.filter { uri ->
-        needsConsent(context, uri) {
+    /**
+     * Those of [uris] still in the gallery when this app did not write every one of them, else none: the user is asked once, about
+     * all of them, before any changes.
+     */
+    fun toAsk(context: Context, uris: List<Uri>): List<Uri> {
+        val there = uris.mapNotNull { uri -> read(context, uri)?.let { uri to (it["owned"] == true) } }
+        return if (there.all { it.second }) emptyList() else there.map { it.first }
+    }
+
+    /** Moves [uris] into [folder], true when every one moved or is gone from the gallery. */
+    fun move(context: Context, uris: List<Uri>, folder: String): Boolean = uris.map { uri ->
+        changed(context, uri) {
             context.contentResolver.update(uri, ContentValues().apply { put(MediaColumns.RELATIVE_PATH, "$folder/") }, null, null)
         }
-    }
+    }.all { it }
 
-    /** Deletes [uris] and returns those it may not delete without the user's consent. */
-    fun delete(context: Context, uris: List<Uri>): List<Uri> = uris.filter { uri ->
-        needsConsent(context, uri) { context.contentResolver.delete(uri, null, null) }
-    }
+    /** Deletes [uris], true when every one is gone from the gallery. */
+    fun delete(context: Context, uris: List<Uri>): Boolean = uris.map { uri ->
+        changed(context, uri) { context.contentResolver.delete(uri, null, null) }
+    }.all { it }
 
-    /** Runs [change] on [uri]: true when it needs the user's consent, false when done or the photo is already gone from the gallery. */
-    private fun needsConsent(context: Context, uri: Uri, change: () -> Unit) = try {
+    /** Runs [change] on [uri]: false when the app may not, true when done or the photo is already gone from the gallery. */
+    private fun changed(context: Context, uri: Uri, change: () -> Unit) = try {
         change()
-        false
+        true
     } catch (e: SecurityException) {
-        val id = arrayOf("${ContentUris.parseId(uri)}")
-        context.contentResolver.query(Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaColumns._ID), "${MediaColumns._ID} = ?", id, null)?.use { it.moveToFirst() } == true
+        read(context, uri) == null
     }
 
     /** The system's request to the user to let this app delete, or with [write] change, [uris] it did not write. */
