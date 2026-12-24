@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../engine/plates.dart';
 import '../engine/programs.dart';
+import '../home/week_numbers.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/rhythm.dart';
@@ -62,7 +63,8 @@ class UsualDays extends StatelessWidget {
 }
 
 /// The way into [UpcomingScreen] under the day's exercises: the workout
-/// after the one shown, and its likely day.
+/// after the one shown, which is the next one once today's is done, and its
+/// likely day.
 class UpcomingRow extends StatelessWidget {
   const UpcomingRow({
     super.key,
@@ -78,8 +80,11 @@ class UpcomingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final then = Commands.upcoming(state, 2).last.$1.title;
-    final when = likelyDays(state, today, 2).last;
+    final shown = state.active == null && state.workoutsOn(today).isNotEmpty
+        ? 0
+        : 1;
+    final then = Commands.upcoming(state, shown + 1).last.$1.title;
+    final when = likelyDays(state, today, shown + 1).last;
     return Group(
       children: [
         GroupRow(
