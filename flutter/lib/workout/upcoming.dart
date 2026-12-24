@@ -166,26 +166,34 @@ class UpcomingScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Txt(ex.name, TextStyles.body, maxLines: 1),
-                            ),
-                            const SizedBox(width: Space.sm),
-                            Txt(ex.scheme.display, body, color: p.fg2),
-                            const SizedBox(width: Space.md),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(minWidth: 64),
-                              child: Txt(
-                                ex.weight == null
-                                    ? 'No weight yet'
-                                    : lb(ex.weight!),
-                                body,
-                                color: ex.weight == null ? p.fg2 : p.fg,
-                                align: TextAlign.end,
+                        BesideOrUnder(
+                          lead: Txt(ex.name, TextStyles.body),
+                          trail: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const SizedBox(width: Space.sm),
+                              Txt(ex.scheme.display, body, color: p.fg2),
+                              const SizedBox(width: Space.md),
+                              Flexible(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 64,
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: AlignmentDirectional.centerEnd,
+                                    child: Txt(
+                                      ex.weight == null
+                                          ? 'No weight yet'
+                                          : targetText(ex.weight!),
+                                      body,
+                                      color: ex.weight == null ? p.fg2 : p.fg,
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                         if (state.strengthSuggestion(ex, model) case final w?
                             when state.shouldSuggest(ex, w))
@@ -217,7 +225,7 @@ class UpcomingScreen extends StatelessWidget {
                             [
                               list.first.name,
                               if (plates.prescribe(list.first).weight
-                                  case final w?)
+                                  case final w? when w > 0)
                                 lb(w),
                             ].join(' '),
                             TextStyles.tabularOf(TextStyles.footnote),
