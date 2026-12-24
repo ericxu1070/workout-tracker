@@ -173,7 +173,7 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
   func open(_ links: Set<UIOpenURLContext>) {
     guard let name = links.lazy.compactMap({ AppLink.action($0.url) }).first else { return }
     let parts = name.split(separator: ":", maxSplits: 1).map(String.init)
-    if parts.count == 2 { UserDefaults.standard.set(parts[1], forKey: "last") }
+    if parts.count == 2 { UserDefaults.standard.set(parts[1], forKey: "repsilon_pass.last") }
     action = "dev.gzclp.tracker.\(parts[0])"
     channel?.invokeMethod("action", arguments: nil)
   }
