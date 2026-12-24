@@ -42,7 +42,6 @@ import 'onboarding/onboarding_screen.dart';
 import 'onboarding/profile.dart';
 import 'platform/alarms.dart';
 import 'platform/fake_alarms.dart';
-import 'platform/features.dart';
 import 'platform/home_widgets.dart';
 import 'platform/screen.dart';
 import 'settings/prefs.dart';
@@ -57,6 +56,8 @@ import 'ui/theme.dart';
 import 'water/water_screen.dart' show Apply;
 import 'workout/top_sets.dart' show TopSetsSheet;
 import 'workout/pickers.dart' show QuickLogSheet, quickLogged;
+
+final _phone = Platform.isAndroid || Platform.isIOS;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -90,7 +91,7 @@ Future<void> main() async {
   final model = await startApp(
     stores: stores,
     dir: dir,
-    alarms: android || Platform.isIOS ? const ChannelAlarms() : FakeAlarms(),
+    alarms: _phone ? const ChannelAlarms() : FakeAlarms(),
     folder: android ? const ChannelSyncFolder() : null,
     food: foods.food,
   );
@@ -119,9 +120,9 @@ Future<void> main() async {
 /// the gallery linked or copied into [dir]'s `progress` folder,
 /// or without a gallery in [dir]'s `progress` folder, with their
 /// categories' order in
-/// [dir]'s `progress` folder, the camera and picker, the in-app camera on
-/// Android, the scanner, the gallery, where a timelapse is encoded to an
-/// mp4 (`Timelapse.kt`), and the screen's brightness.
+/// [dir]'s `progress` folder, the camera and picker, the in-app camera, the
+/// scanner, the gallery, where a timelapse is encoded to an mp4
+/// (`Timelapse.kt`, `Timelapse.swift`), and the screen's brightness.
 AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
     (
       pass: pass,
@@ -138,7 +139,7 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
                   shown: Directory('${dir.path}/$progressFolder/$linkedFolder'),
                   file: File('${dir.path}/$progressFolder/$linksFile'),
                 ),
-          Platform.isAndroid
+          _phone
               ? const ShrinkPhotoWriter(filesChannel)
               : const CopyPhotoWriter(),
         ),
@@ -147,7 +148,7 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
       gallery: gallery,
       photos: PickerPhotos(),
       scan: Scanner.scan,
-      saveVideo: hasGallerySave
+      saveVideo: _phone
           ? (v) => filesChannel.invokeMethod<String>('saveTimelapse', {
               'photos': [for (final f in v.photos) f.path],
               'dates': v.dates,
@@ -159,7 +160,7 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
               ],
             })
           : null,
-      lens: Platform.isAndroid ? PluginLens() : null,
+      lens: _phone ? PluginLens() : null,
       findLandmarks: findLandmarks,
       brighten: brighten,
     );
@@ -172,8 +173,7 @@ Directory get _scratch => Directory('${Directory.systemTemp.path}/gallery');
 
 /// The food page on the phone (`AppModel.kt`): meal photos in [gallery]'s
 /// [Gallery.meals], or without one in [dir]'s `food` folder, the camera and
-/// picker, the in-app camera on Android, the model's
-/// guesses after the food
+/// picker, the in-app camera, the model's guesses after the food
 /// memory's, which a confirmed photo teaches, and Open Food Facts. The model
 /// loads the first time a photo needs it.
 FoodKit deviceFoods(Directory dir, Gallery? gallery) {
@@ -185,16 +185,14 @@ FoodKit deviceFoods(Directory dir, Gallery? gallery) {
       gallery == null
           ? DirShelf(Directory('${dir.path}/food'))
           : GalleryShelf(gallery, gallery.meals, _scratch),
-      Platform.isAndroid
-          ? const ShrinkPhotoWriter(filesChannel)
-          : const CopyPhotoWriter(),
+      _phone ? const ShrinkPhotoWriter(filesChannel) : const CopyPhotoWriter(),
     ),
     gallery: gallery,
     photos: PickerPhotos(),
     guesses: (photo) async =>
         await (await loaded())?.guesses(photo, memory) ?? const [],
     lookup: (barcode) => OpenFoodFacts.lookup(barcode, appVersion),
-    lens: Platform.isAndroid ? PluginLens() : null,
+    lens: _phone ? PluginLens() : null,
     learn: (photo, est) async {
       final look = await (await loaded())?.embed(photo);
       if (look == null) return;

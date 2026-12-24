@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -68,6 +69,25 @@ Offset onFrame(Size box, Size image, Offset p) {
 Offset onPhoto(Size box, Size image, Offset at) {
   final r = cover(box, image);
   return Offset((at.dx - r.left) / r.width, (at.dy - r.top) / r.height);
+}
+
+final _frame = (Offset.zero & alignFrame).inflate(1e-6);
+
+/// Whether the point [p] of a photo of [image]'s size shows in the
+/// [alignFrame], not in what it crops off.
+bool inFrame(Size image, Offset p) =>
+    _frame.contains(onFrame(alignFrame, image, p));
+
+/// [p], or when a photo of [image]'s size has it cropped off, the nearest
+/// point that shows.
+Offset intoFrame(Size image, Offset p) {
+  if (inFrame(image, p)) return p;
+  final at = onFrame(alignFrame, image, p);
+  return onPhoto(
+    alignFrame,
+    image,
+    Offset(at.dx.clamp(0, alignFrame.width), at.dy.clamp(0, alignFrame.height)),
+  );
 }
 
 /// How a photo of [image]'s size with [points] moves in the [alignFrame]
@@ -170,11 +190,17 @@ class _AlignEditorState extends State<AlignEditor> {
 
   void _read() {
     final file = _file;
-    _size = knownSize(file);
+    _sized(knownSize(file));
     if (_size != null) return;
     photoSize(file).then((s) {
-      if (mounted && file.path == _file.path) setState(() => _size = s);
+      if (mounted && file.path == _file.path) setState(() => _sized(s));
     }, onError: (_) {});
+  }
+
+  void _sized(Size? s) {
+    _size = s;
+    if (s == null) return;
+    _points = (intoFrame(s, _points.$1), intoFrame(s, _points.$2));
   }
 
   void _go(int to, {bool keep = true}) {
@@ -191,13 +217,17 @@ class _AlignEditorState extends State<AlignEditor> {
 
   /// Whether the points showing are this photo's own. Once Keep fixed has
   /// run on these photos, one without points has only stand-ins until the
-  /// user moves one; before that, leaving a photo confirms them.
+  /// user moves one; before that, leaving a photo that shows them confirms
+  /// them.
   bool get _set =>
       _moved ||
       widget.album.anchors(_file) != null ||
-      _fixed == null && !widget.shots.any((s) => widget.album.passed(s.file));
+      _size != null &&
+          _fixed == null &&
+          !widget.shots.any((s) => widget.album.passed(s.file));
 
   void _keep() {
+    if (!_moved && widget.album.anchors(_file) != null) return;
     if (_set) widget.album.anchor(_file, _points);
   }
 
@@ -225,6 +255,10 @@ class _AlignEditorState extends State<AlignEditor> {
   int get _byHand =>
       widget.shots.where((s) => widget.album.setByHand(s.file)).length;
 
+  FutureOr<Size?> _sizeOf(File photo) =>
+      knownSize(photo) ??
+      photoSize(photo).then<Size?>((s) => s, onError: (_) => null);
+
   /// Places [fixed]'s points on every photo, then shows the first one left
   /// without any, or stays put when the user changed a photo meanwhile,
   /// which keeps that change. A later pick, or leaving, drops one still
@@ -239,8 +273,13 @@ class _AlignEditorState extends State<AlignEditor> {
     final found = <File, Anchors?>{};
     for (final (i, shot) in widget.shots.indexed) {
       final marks = await widget.find!(shot.file, face: fixed == Fixed.face);
+      final points = anchorsFor(fixed, marks);
+      final size = points == null ? null : await _sizeOf(shot.file);
       if (!mounted || run != _run) return;
-      found[shot.file] = anchorsFor(fixed, marks);
+      found[shot.file] =
+          size != null && inFrame(size, points!.$1) && inFrame(size, points.$2)
+          ? points
+          : null;
       setState(() => _placing = i + 1);
     }
     if (_moved) _keep();
@@ -260,7 +299,9 @@ class _AlignEditorState extends State<AlignEditor> {
     if (_placing case final n?) return 'Placing points, $n of $all';
     if (!_set) return 'No points, set by hand';
     if (_fixed == null) return null;
-    final set = widget.shots.where((s) => widget.album.anchors(s.file) != null);
+    final set = widget.shots.where(
+      (s) => s.file.path == _file.path || widget.album.anchors(s.file) != null,
+    );
     return 'Points on ${set.length} of $all';
   }
 
@@ -382,7 +423,6 @@ class _AlignEditorState extends State<AlignEditor> {
           child: PillButton(
             'Align to this photo',
             () => setState(() {
-              _changed.add(shot.file.path);
               _keep();
               _moved = false;
               widget.album.makeReference(widget.shots, shot.file);
@@ -488,12 +528,33 @@ class _Marker extends StatelessWidget {
   }
 }
 
-/// Follows a finger from the first touch, ahead of the page's own scroll.
-class _Grip extends StatelessWidget {
+/// Follows a finger ahead of the page's own scroll, once it has moved far
+/// enough not to be a touch.
+class _Grip extends StatefulWidget {
   const _Grip({required this.onMove, required this.child});
 
   final ValueChanged<Offset> onMove;
   final Widget child;
+
+  @override
+  State<_Grip> createState() => _GripState();
+}
+
+class _GripState extends State<_Grip> {
+  var _from = Offset.zero;
+  var _dragging = false;
+
+  void _moved(PointerMoveEvent e) {
+    if (_dragging) return widget.onMove(e.localDelta);
+    final slop = computeHitSlop(
+      e.kind,
+      MediaQuery.maybeGestureSettingsOf(context),
+    );
+    final moved = e.position - _from;
+    if (moved.distance <= slop) return;
+    _dragging = true;
+    widget.onMove(moved);
+  }
 
   @override
   Widget build(BuildContext context) => RawGestureDetector(
@@ -507,8 +568,12 @@ class _Grip extends StatelessWidget {
     },
     child: Listener(
       behavior: HitTestBehavior.opaque,
-      onPointerMove: (e) => onMove(e.localDelta),
-      child: child,
+      onPointerDown: (e) {
+        _from = e.position;
+        _dragging = false;
+      },
+      onPointerMove: _moved,
+      child: widget.child,
     ),
   );
 }
