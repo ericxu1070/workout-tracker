@@ -636,7 +636,7 @@ class _RepsilonState extends State<Repsilon>
     if (at == null) return null;
     return FirstMonthCard(
       at,
-      perWeek: model.state.program.workoutsAWeek,
+      perWeek: model.state.workoutsAWeek,
       onClose: () => model.changeSettings((p) => p.firstMonth = null),
     );
   }
