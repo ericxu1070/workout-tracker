@@ -395,6 +395,7 @@ class _NameFieldState extends State<NameField> {
                       backgroundCursorColor: p.fg3,
                       maxLines: 1,
                       textCapitalization: TextCapitalization.sentences,
+                      keyboardAppearance: p.brightness,
                       inputFormatters: [
                         LengthLimitingTextInputFormatter(widget.max),
                       ],

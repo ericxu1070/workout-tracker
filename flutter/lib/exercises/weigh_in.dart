@@ -381,6 +381,7 @@ class _WeighInNumberState extends State<WeighInNumber> {
                   decimal: true,
                 ),
                 textInputAction: TextInputAction.done,
+                keyboardAppearance: p.brightness,
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
                   LengthLimitingTextInputFormatter(6),
