@@ -247,7 +247,7 @@ class _NumberFieldState extends State<NumberField> {
                               const EdgeInsets.all(20) +
                               EdgeInsets.only(bottom: BottomRoom.of(context)),
                           onChanged: widget.onChanged,
-                          onTapUpOutside:
+                          onTapOutside:
                               defaultTargetPlatform == TargetPlatform.iOS
                               ? (_) => _focus.unfocus()
                               : null,

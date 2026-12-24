@@ -590,6 +590,7 @@ class _LoggedState extends State<_Logged> {
       1.0;
 
   void _saveFactor() {
+    if (!_editingFactor) return;
     final pct = int.tryParse(_factorInput);
     if (pct != null && pct > 0) {
       widget.onSaveMeta(
