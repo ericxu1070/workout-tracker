@@ -6,6 +6,9 @@ import '../log/builtins.dart';
 
 String lb(int w) => '$w lb';
 
+/// The weight a lift is set to: "225 lb", or "Body weight" with none added.
+String targetText(int w) => w == 0 ? 'Body weight' : lb(w);
+
 /// A set's load and reps, "225 lb × 5"; the reps alone, "20" or "57 s",
 /// when it held no weight.
 String loadTimes(int weight, String reps) =>
