@@ -80,7 +80,8 @@ String? _fieldTooltip(String value, String label) =>
 
 /// A number in a filled field, right-aligned, [width] wide or as wide as its
 /// text needs; [mark] (L or R) sits at its start. Losing focus calls
-/// [onCommit].
+/// [onCommit], and so does leaving the app, which may end it. On iOS, whose
+/// number pad has no Done key, a tap outside lets go of the field.
 class NumberField extends StatefulWidget {
   const NumberField(
     this.value,
@@ -127,11 +128,17 @@ class _NumberFieldState extends State<NumberField> {
   FocusNode? _own;
   FocusNode get _focus => widget.focus ?? (_own ??= FocusNode());
   bool _focused = false;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
     _focus.addListener(_changed);
+    _lifecycle = AppLifecycleListener(
+      onInactive: () {
+        if (_focused) _focus.unfocus();
+      },
+    );
   }
 
   void _changed() {
@@ -151,6 +158,7 @@ class _NumberFieldState extends State<NumberField> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _focus.removeListener(_changed);
     _own?.dispose();
     _text.dispose();
@@ -179,64 +187,74 @@ class _NumberFieldState extends State<NumberField> {
           excluding: !widget.enabled,
           child: Opacity(
             opacity: widget.enabled ? 1 : Motion.disabledOpacity,
-            child: GestureDetector(
-              onTap: widget.enabled ? _focus.requestFocus : null,
-              child: Container(
-                width: math.max(widget.width, need),
-                constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
-                padding: const EdgeInsets.symmetric(horizontal: Space.md),
-                decoration: BoxDecoration(
-                  color: widget.fill ?? p.fill,
-                  borderRadius: BorderRadius.circular(Radii.md),
-                ),
-                child: Stack(
-                  alignment: AlignmentDirectional.centerEnd,
-                  children: [
-                    if (widget.mark case final m?)
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: ExcludeSemantics(
-                          child: Txt(
-                            m,
-                            TextStyles.footnote,
-                            color: p.fg2,
-                            maxLines: 1,
+            child: TextFieldTapRegion(
+              child: GestureDetector(
+                onTap: widget.enabled ? _focus.requestFocus : null,
+                child: Container(
+                  width: math.max(widget.width, need),
+                  constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
+                  padding: const EdgeInsets.symmetric(horizontal: Space.md),
+                  decoration: BoxDecoration(
+                    color: widget.fill ?? p.fill,
+                    borderRadius: BorderRadius.circular(Radii.md),
+                  ),
+                  child: Stack(
+                    alignment: AlignmentDirectional.centerEnd,
+                    children: [
+                      if (widget.mark case final m?)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: ExcludeSemantics(
+                            child: Txt(
+                              m,
+                              TextStyles.footnote,
+                              color: p.fg2,
+                              maxLines: 1,
+                            ),
                           ),
                         ),
-                      ),
-                    if (widget.value.isEmpty)
-                      ExcludeSemantics(
-                        child: Txt(
-                          widget.placeholder,
-                          style,
-                          color: p.fg3,
+                      if (widget.value.isEmpty)
+                        ExcludeSemantics(
+                          child: Txt(
+                            widget.placeholder,
+                            style,
+                            color: p.fg3,
+                            maxLines: 1,
+                            align: TextAlign.end,
+                          ),
+                        ),
+                      Padding(
+                        padding: EdgeInsetsDirectional.only(start: mark),
+                        child: EditableText(
+                          controller: _text,
+                          focusNode: _focus,
+                          readOnly: !widget.enabled,
+                          autofocus: widget.autofocus,
+                          style: style.copyWith(color: widget.color ?? p.fg),
+                          textAlign: TextAlign.end,
+                          textHeightBehavior: TextStyles.trim,
+                          cursorColor: p.accent,
+                          backgroundCursorColor: p.fg3,
                           maxLines: 1,
-                          align: TextAlign.end,
+                          keyboardType: TextInputType.numberWithOptions(
+                            decimal: widget.decimal,
+                          ),
+                          textInputAction: widget.last
+                              ? TextInputAction.done
+                              : TextInputAction.next,
+                          keyboardAppearance: p.brightness,
+                          scrollPadding:
+                              const EdgeInsets.all(20) +
+                              EdgeInsets.only(bottom: BottomRoom.of(context)),
+                          onChanged: widget.onChanged,
+                          onTapOutside:
+                              defaultTargetPlatform == TargetPlatform.iOS
+                              ? (_) => _focus.unfocus()
+                              : null,
                         ),
                       ),
-                    Padding(
-                      padding: EdgeInsetsDirectional.only(start: mark),
-                      child: EditableText(
-                        controller: _text,
-                        focusNode: _focus,
-                        readOnly: !widget.enabled,
-                        autofocus: widget.autofocus,
-                        style: style.copyWith(color: widget.color ?? p.fg),
-                        textAlign: TextAlign.end,
-                        textHeightBehavior: TextStyles.trim,
-                        cursorColor: p.accent,
-                        backgroundCursorColor: p.fg3,
-                        maxLines: 1,
-                        keyboardType: TextInputType.numberWithOptions(
-                          decimal: widget.decimal,
-                        ),
-                        textInputAction: widget.last
-                            ? TextInputAction.done
-                            : TextInputAction.next,
-                        onChanged: widget.onChanged,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -328,6 +346,7 @@ class _SearchFieldState extends State<SearchField> {
                           backgroundCursorColor: p.fg3,
                           maxLines: 1,
                           textInputAction: TextInputAction.search,
+                          keyboardAppearance: p.brightness,
                           onChanged: widget.onChanged,
                           onTapOutside: (_) => _focus.unfocus(),
                         ),
