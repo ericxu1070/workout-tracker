@@ -40,8 +40,12 @@ enum Fixed {
 /// Below this a landmark is a guess, and the photo is left to the user.
 const sureEnough = 0.8;
 
+/// Points closer than this turn a slip of the detector into a wild scale, as
+/// the eyes do from the side.
+const farEnough = 0.02;
+
 /// The two points that hold [fixed] still, or null when a landmark they
-/// need is missing, unsure or off the photo.
+/// need is missing, unsure or off the photo, or they all but meet.
 Anchors? anchorsFor(Fixed fixed, Map<String, Landmark> found) {
   Offset? middle((String, String) pair) {
     final a = found[pair.$1];
@@ -55,6 +59,7 @@ Anchors? anchorsFor(Fixed fixed, Map<String, Landmark> found) {
   final first = middle(fixed.first);
   final second = middle(fixed.second);
   if (first == null || second == null) return null;
+  if ((first - second).distance < farEnough) return null;
   return (first, second);
 }
 
