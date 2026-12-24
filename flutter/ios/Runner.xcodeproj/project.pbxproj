@@ -19,6 +19,7 @@
 		F4B0A10000000000000000B1 /* Channels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A1 /* Channels.swift */; };
 		F4B0A10000000000000000B2 /* Notices.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A2 /* Notices.swift */; };
 		F4B0A10000000000000000B3 /* Screen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A3 /* Screen.swift */; };
+		F4B0A10000000000000000B4 /* BarcodeScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A4 /* BarcodeScanner.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -57,6 +58,7 @@
 		F4B0A10000000000000000A1 /* Channels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Channels.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000000A2 /* Notices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notices.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000000A3 /* Screen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen.swift; sourceTree = "<group>"; };
+		F4B0A10000000000000000A4 /* BarcodeScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeScanner.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -135,6 +137,7 @@
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				F4B0A10000000000000000A2 /* Notices.swift */,
 				F4B0A10000000000000000A3 /* Screen.swift */,
+				F4B0A10000000000000000A4 /* BarcodeScanner.swift */,
 				F4B0A10000000000000000A1 /* Channels.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
@@ -285,6 +288,7 @@
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				F4B0A10000000000000000B2 /* Notices.swift in Sources */,
 				F4B0A10000000000000000B3 /* Screen.swift in Sources */,
+				F4B0A10000000000000000B4 /* BarcodeScanner.swift in Sources */,
 				F4B0A10000000000000000B1 /* Channels.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

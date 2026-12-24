@@ -27,7 +27,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>The camera takes a photo of a meal to log it.</string>
+	<string>The camera takes meal and progress photos, and reads the barcodes of food and gym passes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>A photo you pick is logged as a meal.</string>
 	<key>UIApplicationSceneManifest</key>
