@@ -39,6 +39,8 @@ final class Channels {
 
     FlutterMethodChannel(name: "dev.gzclp.tracker/files", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in
+        if call.method == "packageName" { return result(Bundle.main.bundleIdentifier) }
+        if PhotoLibrary.shared.handle(call, result) { return }
         guard call.method == "filesDir" else { return result(FlutterMethodNotImplemented) }
         do {
           let path = try Channels.filesDir().path

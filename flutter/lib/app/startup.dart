@@ -68,7 +68,7 @@ Future<AppModel> startApp({
     folder: folder,
     clock: clock,
     offsetOf: offsetOf,
-    meals: [for (final m in food?.meals() ?? const <Meal>[]) m.at],
+    meals: food?.times ?? const [],
   );
   await model.open();
   return model;

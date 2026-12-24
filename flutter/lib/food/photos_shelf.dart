@@ -1,0 +1,349 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+
+import '../log/streak.dart';
+import '../log/time.dart';
+import 'food_log.dart';
+import 'gallery.dart';
+
+typedef _Kept = ({String name, String folder});
+
+String _name(File f) => f.uri.pathSegments.last;
+
+bool _same(File a, File b) =>
+    a.lengthSync() == b.lengthSync() &&
+    listEquals(a.readAsBytesSync(), b.readAsBytesSync());
+
+/// A [PhotoShelf] in the iPhone's Photos library: the albums of [root], and
+/// with [deep] an album per folder under it. Every photo is written to
+/// [app] first, and its file there is deleted only once the asset made from
+/// it exports the same bytes under the same name, so a stop at any point
+/// leaves the photo in [app], in Photos or in both, and the next try goes on
+/// from there. Without full access to Photos, [app] is the shelf. Each
+/// asset is kept in [app]'s `photos.json` by its identifier, so it stays on
+/// the shelf when the user renames or deletes its album.
+final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
+  PhotosShelf(this.gallery, this.root, this.app, {this.deep = false}) {
+    if (!_file.existsSync()) return;
+    try {
+      final json = jsonDecode(_file.readAsStringSync()) as Map<String, Object?>;
+      for (final MapEntry(:key, :value) in json.entries) {
+        if (value case {
+          'name': final String name,
+          'folder': final String folder,
+        }) {
+          _index[key] = (name: name, folder: folder);
+        }
+      }
+    } on Object {
+      _index.clear();
+      _file.renameSync(
+        '${_file.path}.bad-${DateTime.now().millisecondsSinceEpoch}',
+      );
+    }
+  }
+
+  final Gallery gallery;
+  final String root;
+  final DirShelf app;
+  final bool deep;
+
+  late final _file = File('${app.dir.path}/photos.json');
+
+  /// The assets this shelf has shown, by URI.
+  final _index = <String, _Kept>{};
+  var _all = <GalleryItem>[];
+
+  /// The assets whose readable copy is on this phone, by URI.
+  final _ready = <String>{};
+
+  /// Names Photos holds with other bytes: both stay, and neither is touched.
+  final _conflicts = <String>{};
+
+  bool? _full;
+
+  /// Whether [_all] is every asset, so a name it lacks can be inserted.
+  var _listed = false;
+  var _settling = false;
+  var _again = false;
+  Future<void> _last = Future.value();
+
+  /// Whether new photos go into Photos; null until it was first read.
+  bool? get inPhotos => _full;
+
+  /// Whether [photo] is in Photos, so iOS asks the user before it is deleted.
+  bool holds(File photo) => _all.any((i) => i.path == photo.path);
+
+  String _folder(String folder) =>
+      folder == root ? '' : folder.substring(root.length + 1);
+
+  String _under(String folder) => folder.isEmpty ? root : '$root/$folder';
+
+  bool _mine(File f) => f.path.startsWith('${app.dir.path}/') && f.existsSync();
+
+  @override
+  List<Shelved> get items {
+    final own = app.items;
+    final named = {for (final s in own) _name(s.file): s.file};
+    return [
+      ...own,
+      for (final i in _all)
+        if (_ready.contains(i.uri))
+          if (File(i.path) case final f
+              when !(named[i.name] != null && _twin(f, named[i.name]!)))
+            (file: f, folder: _folder(i.folder)),
+    ];
+  }
+
+  bool _twin(File a, File b) {
+    try {
+      return _same(a, b);
+    } on FileSystemException {
+      return false;
+    }
+  }
+
+  @override
+  List<({String name, String folder})> get unseen {
+    final own = {for (final s in app.items) _name(s.file)};
+    return [
+      for (final (:name, :folder)
+          in _full == true
+              ? [
+                  for (final i in _all)
+                    if (!_ready.contains(i.uri))
+                      (name: i.name, folder: i.folder),
+                ]
+              : _index.values)
+        if (!own.contains(name)) (name: name, folder: _folder(folder)),
+    ];
+  }
+
+  Future<T> _locked<T>(Future<T> Function() run) {
+    final next = _last.then((_) => run());
+    _last = next.then((_) {}, onError: (_) {});
+    return next;
+  }
+
+  /// Lists Photos again, for at most 3 s, then moves what [app] still holds
+  /// and downloads what only iCloud has, both on their own.
+  @override
+  Future<void> refresh() async {
+    var late = false;
+    await _locked(_read)
+        .then((_) {}, onError: (_) {})
+        .whenComplete(() {
+          if (late) notifyListeners();
+          _settle();
+        })
+        .timeout(
+          const Duration(seconds: 3),
+          onTimeout: () {
+            late = true;
+          },
+        );
+  }
+
+  Future<void> _read() async {
+    _full = await gallery.access() == GalleryAccess.full;
+    _listed = false;
+    if (_full != true) {
+      _all = [];
+      return;
+    }
+    _all = await gallery.list(
+      root,
+      deep: deep,
+      known: {
+        for (final MapEntry(:key, :value) in _index.entries) key: value.folder,
+      },
+    );
+    _listed = true;
+    _ready
+      ..clear()
+      ..addAll([
+        for (final i in _all)
+          if (File(i.path).existsSync()) i.uri,
+      ]);
+    if (_all.isEmpty) return;
+    final now = {for (final i in _all) i.uri: (name: i.name, folder: i.folder)};
+    if (mapEquals(now, _index)) return;
+    _index
+      ..clear()
+      ..addAll(now);
+    _save();
+  }
+
+  void _save() {
+    app.dir.createSync(recursive: true);
+    File('${_file.path}.tmp')
+      ..writeAsStringSync(
+        jsonEncode({
+          for (final MapEntry(:key, :value) in _index.entries)
+            key: {'name': value.name, 'folder': value.folder},
+        }),
+        flush: true,
+      )
+      ..renameSync(_file.path);
+  }
+
+  void _settle() {
+    _again = true;
+    if (_settling) return;
+    _settling = true;
+    unawaited(_work().whenComplete(() => _settling = false));
+  }
+
+  Future<void> _work() async {
+    while (_again) {
+      _again = false;
+      var moved = false;
+      for (final s in app.items) {
+        final name = _name(s.file);
+        if (_full != true) break;
+        if (mealTime(name) == null || _conflicts.contains(name)) continue;
+        try {
+          moved |= await _locked(() => _store(s)) != null;
+        } on Object {
+          continue;
+        }
+      }
+      if (moved) notifyListeners();
+      final waiting = [
+        for (final i in _all)
+          if (!_ready.contains(i.uri)) i.uri,
+      ];
+      for (var i = 0; i < waiting.length; i += 8) {
+        await Future.wait(waiting.skip(i).take(8).map(_download));
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> _download(String uri) async {
+    try {
+      await gallery.fetch(uri);
+      _ready.add(uri);
+    } on Object {
+      return;
+    }
+  }
+
+  /// Moves [s] from [app] into Photos and returns its readable copy, or null
+  /// with the file still in [app].
+  Future<File?> _store(Shelved s) async {
+    final name = _name(s.file);
+    if (!s.file.existsSync()) return null;
+    GalleryItem? named() => _all.where((i) => i.name == name).firstOrNull;
+    if (named() == null && !_listed) await _read();
+    if (_full != true) return null;
+    var item = named();
+    if (item == null) {
+      _listed = false;
+      item = await gallery.insert(
+        s.file,
+        name,
+        _under(s.folder),
+        mealTime(name)!,
+      );
+      _all = [..._all, item];
+      _index[item.uri] = (name: item.name, folder: item.folder);
+      _listed = true;
+      _save();
+    }
+    final back = await gallery.fetch(item.uri);
+    if (_name(back) != name || !_same(back, s.file)) {
+      _conflicts.add(name);
+      return null;
+    }
+    _ready.add(item.uri);
+    s.file.deleteSync();
+    return back;
+  }
+
+  @override
+  File scratch(String name) => app.scratch(name);
+
+  @override
+  Future<File> put(File photo, String name, String folder, Stamp at) async {
+    final own = await app.put(photo, name, folder, at);
+    if (mealTime(name) == null) return own;
+    try {
+      final before = _full;
+      if (await gallery.ask(settings: false) != GalleryAccess.full) return own;
+      var late = false;
+      final stored = _locked(() => _store((file: own, folder: folder)))
+          .whenComplete(() {
+            if (late) notifyListeners();
+            if (before != true) _settle();
+          });
+      return await stored.timeout(
+            const Duration(seconds: 10),
+            onTimeout: () {
+              late = true;
+              return null;
+            },
+          ) ??
+          own;
+    } on Object {
+      return own;
+    }
+  }
+
+  /// The files of [photos] in [app] and the assets behind them, a file's own
+  /// asset included while both hold it; [all] when every photo was found. A
+  /// path from before a photo moved into Photos is found by its name.
+  Future<({List<File> own, Set<String> uris, bool all})> _behind(
+    List<File> photos,
+  ) async {
+    final (own, uris) = (<File>[], <String>{});
+    var all = true;
+    for (final f in photos) {
+      final named = _all.where((i) => i.name == _name(f));
+      if (_mine(f)) {
+        own.add(f);
+        for (final i in named.toList()) {
+          if (!_ready.contains(i.uri)) await _download(i.uri);
+          if (_twin(File(i.path), f)) uris.add(i.uri);
+        }
+      } else if (named.where((i) => i.path == f.path).firstOrNull ??
+              named.firstOrNull
+          case final i?) {
+        uris.add(i.uri);
+      } else {
+        all = false;
+      }
+    }
+    return (own: own, uris: uris, all: all);
+  }
+
+  @override
+  Future<bool> remove(List<File> photos) => _locked(() async {
+    final (:own, :uris, :all) = await _behind(photos);
+    if (!await gallery.delete([...uris])) return false;
+    for (final f in own) {
+      f.deleteSync();
+    }
+    if (uris.isNotEmpty) {
+      _all = [
+        for (final i in _all)
+          if (!uris.contains(i.uri)) i,
+      ];
+      _index.removeWhere((uri, _) => uris.contains(uri));
+      _save();
+    }
+    return all;
+  });
+
+  @override
+  Future<bool> move(List<File> photos, String folder) => _locked(() async {
+    final (:own, :uris, :all) = await _behind(photos);
+    if (!await gallery.move([...uris], _under(folder))) return false;
+    await app.move(own, folder);
+    if (uris.isNotEmpty) await _read();
+    return all;
+  });
+}

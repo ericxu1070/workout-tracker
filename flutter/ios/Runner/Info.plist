@@ -29,7 +29,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>The camera takes a photo of a meal to log it.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>A photo you pick is logged as a meal.</string>
+	<string>Repsilon keeps your meal and progress photos in its own albums in Photos, and shows them from there.</string>
+	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

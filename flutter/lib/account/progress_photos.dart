@@ -7,7 +7,8 @@ import 'package:flutter/widgets.dart';
 
 import '../food/food_log.dart';
 import '../food/gallery.dart'
-    show Gallery, GalleryAccess, bodyFolder, folderName;
+    show Gallery, GalleryAccess, GalleryShelf, bodyFolder, folderName;
+import '../food/photos_shelf.dart';
 import '../food_ui/meal_sheet.dart' show MealPhoto;
 import '../food_ui/photos.dart' as picker;
 import '../log/time.dart';
@@ -144,7 +145,7 @@ final class PhotoAlbum with ChangeNotifier {
   void sync() {
     if (_renaming) return;
     var changed = !file.existsSync();
-    if (_version < version) {
+    if (_version < version && photos.shelf.unseen.isEmpty) {
       _groups.removeWhere(
         (g) => g == (id: 1, name: firstCategory) && of(g.id).isEmpty,
       );
@@ -163,6 +164,19 @@ final class PhotoAlbum with ChangeNotifier {
     if (changed) _save();
   }
 
+  /// Whether [group] has photos the app cannot show now, so it can be
+  /// neither renamed nor deleted whole.
+  bool _unseen(int group) {
+    final key = _key(_folder(group));
+    return photos.shelf.unseen.any((u) => _key(u.folder) == key);
+  }
+
+  /// The Photos library behind the album on iOS, or null.
+  PhotosShelf? get library => switch (photos.shelf) {
+    LinkedShelf(:final PhotosShelf inner) => inner,
+    _ => null,
+  };
+
   /// Lists [photos] again, then forgets the framings and groups of photos
   /// deleted outside the app, but only from a listing known complete: the
   /// gallery's with full access, read and not empty.
@@ -170,6 +184,7 @@ final class PhotoAlbum with ChangeNotifier {
     final shelf = photos.shelf;
     final full =
         shelf is LinkedShelf &&
+        shelf.inner is GalleryShelf &&
         await shelf.gallery.access().then(
           (a) => a == GalleryAccess.full,
           onError: (_) => false,
@@ -367,6 +382,7 @@ final class PhotoAlbum with ChangeNotifier {
   /// folder; false, with the old name kept, when they could not all move.
   Future<bool> rename(int id, String name) async {
     final to = folderName(name);
+    if (_folder(id) != to && _unseen(id)) return false;
     final moving = [
       for (final s in of(id))
         if (_folderOf(s) != to) ...s.photos,
@@ -425,6 +441,7 @@ final class PhotoAlbum with ChangeNotifier {
   /// Deletes [id] with its photos and thumbnail; one whose photos could not
   /// all be deleted stays.
   Future<bool> delete(int id) async {
+    if (_unseen(id)) return false;
     final shots = of(id);
     if (!await photos.deleteAll(shots) || !await clear(id)) return false;
     _groups.removeWhere((g) => g.id == id);
@@ -750,6 +767,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   void _delete(List<Meal> shots) {
     _forget();
+    if (_album.library case final l?
+        when shots.every((s) => s.photos.every(l.holds))) {
+      setState(() => _selected = null);
+      return unawaited(_album.remove(shots));
+    }
     _undoTimer = Timer(const Duration(seconds: 8), _forget);
     setState(() {
       _deleted = shots;
@@ -1188,10 +1210,22 @@ class _ProgressScreenState extends State<ProgressScreen> {
         if (top) ...[
           const SizedBox(height: Space.sm),
           Txt(
-            'Photos you take are in your gallery under '
-            '${widget.gallery?.body ?? bodyFolder} and back up with it. '
-            'Photos you choose stay where they are; the app\'s copy is not '
-            'backed up and goes when the app is uninstalled.',
+            switch (_album.library?.inPhotos) {
+              true =>
+                'Photos you take are in the Photos app, in the Body albums of '
+                    'its ${widget.gallery!.root.split('/').last} folder, and '
+                    'back up with it. Photos you choose stay where they are.',
+              false =>
+                'New photos stay in this app, and deleting the app deletes '
+                    'them. To keep them in the Photos app, allow all photos for '
+                    'Repsilon in Settings.',
+              null =>
+                'Photos you take are in your gallery under '
+                    '${widget.gallery?.body ?? bodyFolder} and back up with '
+                    'it. Photos you choose stay where they are; the app\'s '
+                    'copy is not backed up and goes when the app is '
+                    'uninstalled.',
+            },
             TextStyles.footnote,
             color: p.fg2,
           ),
@@ -1224,16 +1258,22 @@ class _ProgressScreenState extends State<ProgressScreen> {
             ),
             const SizedBox(height: Space.lg),
           ],
-          if (_shots.isEmpty) ...[
-            if (!top || groups.isEmpty)
-              EmptyState('No ${name ?? 'progress'} photos yet'),
-            if (widget.gallery case final g?
-                when top && _album.photos.meals().isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: Space.xxl),
-                child: picker.GalleryAccessNote(g, onChanged: _album.load),
+          if (_shots.isEmpty && (!top || groups.isEmpty))
+            EmptyState('No ${name ?? 'progress'} photos yet'),
+          if (widget.gallery case final g?
+              when top &&
+                  (_album.photos.meals().isEmpty ||
+                      _album.library?.inPhotos == false &&
+                          _album.photos.shelf.unseen.isNotEmpty))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.xxl),
+              child: picker.GalleryAccessNote(
+                g,
+                hidden: _album.photos.shelf.unseen.length,
+                onChanged: _album.load,
               ),
-          ] else ...[
+            ),
+          if (_shots.isNotEmpty) ...[
             if (!busy && _shots.length >= 2) ...[
               PillButton(
                 'Play timelapse',

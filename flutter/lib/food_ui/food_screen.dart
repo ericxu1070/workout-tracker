@@ -376,16 +376,16 @@ class _FoodScreenState extends State<FoodScreen> {
     if (!identical(_sheet, s)) return;
     setState(() => _sheet = null);
     final meal = _fresh(s.meal);
-    _forget(meal.photos);
-    await widget.food.delete(meal);
+    final gone = await widget.food.delete(meal);
+    if (gone || !Platform.isIOS) _forget(meal.photos);
     if (mounted) _refresh(_error);
   }
 
   Future<void> _removePhoto(_MealOpen s, File photo) async {
     if (!identical(_sheet, s)) return;
     _open(_MealOpen(s.meal, s.today));
-    _forget([photo]);
-    await widget.food.removePhoto(s.meal, photo);
+    final gone = await widget.food.removePhoto(s.meal, photo);
+    if (gone || !Platform.isIOS) _forget([photo]);
     if (mounted) _refresh(_error);
   }
 
@@ -395,7 +395,10 @@ class _FoodScreenState extends State<FoodScreen> {
       for (final m in _meals)
         for (final f in m.photos) photoName(f),
     };
-    return widget.state.foodEstimates.keys.any(
+    return [
+      ...widget.state.foodEstimates.keys,
+      for (final u in widget.food.shelf.unseen) u.name,
+    ].any(
       (n) => switch (FoodLog.parse(n)) {
         final at? => foodDay(at) == day && !listed.contains(n),
         null => false,
@@ -523,6 +526,7 @@ class _FoodScreenState extends State<FoodScreen> {
             access: switch (widget.gallery) {
               final g? when _missing(day) => GalleryAccessNote(
                 g,
+                hidden: widget.food.shelf.unseen.length,
                 onChanged: widget.food.load,
               ),
               _ => null,

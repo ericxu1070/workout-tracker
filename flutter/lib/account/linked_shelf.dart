@@ -24,10 +24,12 @@ const linkedFolder = 'linked';
 /// Whether the photo picked at [uri] is on this phone, so the app links to
 /// it instead of copying it: one from the Photo Picker's local
 /// provider, or from the media documents provider of the picker Android
-/// falls back to. A photo only in the cloud is neither.
+/// falls back to, or on iOS one in the Photos library. A photo only in the
+/// cloud on Android is none of these.
 bool onPhone(String uri) {
   final u = Uri.parse(uri);
-  return u.host == 'com.android.providers.media.documents' ||
+  return u.scheme == 'ph' ||
+      u.host == 'com.android.providers.media.documents' ||
       u.host == 'media' &&
           u.pathSegments.contains('com.android.providers.media.photopicker');
 }
@@ -51,6 +53,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
     required this.shown,
     required this.file,
   }) {
+    if (inner case final Listenable l) l.addListener(notifyListeners);
     if (!file.existsSync()) {
       _sweeps = _kept().isEmpty;
       _restore();
@@ -203,6 +206,9 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
     ...copies.items,
     for (final l in _links) (file: _shown(l), folder: l.folder),
   ];
+
+  @override
+  List<({String name, String folder})> get unseen => inner.unseen;
 
   @override
   Future<void> refresh() async {

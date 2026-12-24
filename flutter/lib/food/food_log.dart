@@ -72,10 +72,15 @@ abstract interface class MealPhotoWriter {
 typedef Shelved = ({File file, String folder});
 
 /// Where a [FoodLog]'s photos live: the phone's gallery on Android
-/// (`gallery.dart`), a folder in the app's storage elsewhere.
+/// (`gallery.dart`), the Photos library on iOS (`photos_shelf.dart`), a
+/// folder in the app's storage elsewhere.
 abstract interface class PhotoShelf {
   /// The photos as last read, every folder's.
   List<Shelved> get items;
+
+  /// The photos known to be in the gallery that [items] lacks, because the
+  /// app may not read them now or they are still in iCloud.
+  List<({String name, String folder})> get unseen;
 
   /// Reads the photos again.
   Future<void> refresh();
@@ -111,6 +116,9 @@ final class DirShelf implements PhotoShelf {
           for (final f in e.listSync().whereType<File>())
             (file: f, folder: e.path.substring(dir.path.length + 1)),
   ];
+
+  @override
+  List<({String name, String folder})> get unseen => const [];
 
   @override
   Future<void> refresh() async {}
@@ -183,6 +191,16 @@ final class FoodLog extends ChangeNotifier {
     ], (m) => m.at);
   }
 
+  /// When each meal was, those whose photos are [PhotoShelf.unseen]
+  /// included.
+  List<Stamp> get times => sortedBy<Stamp, Stamp>(
+    {
+      for (final m in meals()) m.at,
+      for (final u in shelf.unseen) ?parse(u.name),
+    }.toList(),
+    (t) => t,
+  );
+
   /// The folder [photo] is in.
   String folderOf(File photo) =>
       shelf.items.where((s) => s.file.path == photo.path).firstOrNull?.folder ??
@@ -202,7 +220,7 @@ final class FoodLog extends ChangeNotifier {
 
   /// [at], or the first second after it that no meal holds.
   Stamp free(Stamp at) {
-    final taken = {for (final m in meals()) m.at.epochSecond};
+    final taken = {for (final t in times) t.epochSecond};
     var t = at;
     while (taken.contains(t.epochSecond)) {
       t = t.plusSeconds(1);

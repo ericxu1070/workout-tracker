@@ -638,7 +638,7 @@ final class Pages {
           lens: kit.lens,
           learn: kit.learn,
           forget: kit.forget,
-          onMeals: (meals) => model.meals = [for (final m in meals) m.at],
+          onMeals: (_) => model.meals = kit.food.times,
           scanNoticeSeen: prefs.scanNoticeSeen,
           onScanNoticeSeen: () =>
               model.changeSettings((p) => p.scanNoticeSeen = true),
