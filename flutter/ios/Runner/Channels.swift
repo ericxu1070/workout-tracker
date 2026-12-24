@@ -13,6 +13,19 @@ final class Channels {
       for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
   }
 
+  static func answer(_ result: @escaping FlutterResult, _ work: @escaping () async throws -> String) {
+    Task.detached {
+      let value: Any
+      do {
+        value = try await work()
+      } catch {
+        value = FlutterError(
+          code: (error as? PhotoError)?.code ?? "files", message: error.localizedDescription, details: nil)
+      }
+      DispatchQueue.main.async { result(value) }
+    }
+  }
+
   static func top() -> UIViewController? {
     let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
       .flatMap { $0.windows }
@@ -39,12 +52,32 @@ final class Channels {
 
     FlutterMethodChannel(name: "dev.gzclp.tracker/files", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in
-        guard call.method == "filesDir" else { return result(FlutterMethodNotImplemented) }
-        do {
-          let path = try Channels.filesDir().path
-          result(path)
-        } catch {
-          result(FlutterError(code: "files", message: error.localizedDescription, details: nil))
+        let args = call.arguments as? [String: Any] ?? [:]
+        switch call.method {
+        case "filesDir":
+          Channels.answer(result) { try Channels.filesDir().path }
+        case "shrinkPhoto":
+          guard let source = args["source"] as? String, let out = args["out"] as? String else {
+            return result(Notices.bad(call))
+          }
+          Channels.answer(result) {
+            try ShrinkPhoto.write(
+              source: URL(fileURLWithPath: source), out: URL(fileURLWithPath: out),
+              taken: args["taken"] as? String, offset: args["offset"] as? String)
+            return out
+          }
+        case "saveTimelapse":
+          guard let photos = args["photos"] as? [String], let dates = args["dates"] as? [String],
+            let slotMs = args["slotMs"] as? Int, let fade = args["fade"] as? Bool
+          else { return result(Notices.bad(call)) }
+          let aligns = args["aligns"] as? [Any] ?? photos.map { _ in NSNull() }
+          Channels.answer(result) {
+            try await Timelapse.save(
+              photos: photos.map { URL(fileURLWithPath: $0) }, dates: dates, slotMs: slotMs, fade: fade,
+              aligns: aligns.map { Timelapse.align($0 as? [Double]) })
+          }
+        default:
+          result(FlutterMethodNotImplemented)
         }
       }
 
@@ -74,6 +107,20 @@ final class Channels {
         top.present(sheet, animated: true)
         result(nil)
       }
+
+    FlutterMethodChannel(name: "dev.gzclp.tracker/links", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in
+        guard call.method == "open", let text = call.arguments as? String,
+          text.hasPrefix("https://"), let url = URL(string: text)
+        else { return result(FlutterMethodNotImplemented) }
+        UIApplication.shared.open(url) { opened in result(opened) }
+      }
+
+    FlutterMethodChannel(name: "dev.gzclp.tracker/screen", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in Screen.shared.handle(call, result) }
+
+    FlutterMethodChannel(name: "dev.gzclp.tracker/barcode", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in BarcodeScanner.handle(call, result) }
 
     let available = FlutterMethodChannel(name: "dev.gzclp.tracker/network", binaryMessenger: messenger)
     network.pathUpdateHandler = { path in

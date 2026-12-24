@@ -115,7 +115,7 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
     _down.value = sheetBand(_pulled ?? _down.value);
     _pulled = null;
     final speed = d.velocity.pixelsPerSecond.dy / _height;
-    final closes = sheetCloses(_down.value, speed);
+    final closes = !widget.visible || sheetCloses(_down.value, speed);
     final to = closes ? 1.0 : 0.0;
     if (Motion.on(context)) {
       _down.animateWith(
@@ -124,6 +124,7 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
           _down.value,
           to,
           closes ? speed : landingSpeed(Motion.sheetSettle, _down.value, speed),
+          snapToEnd: true,
         ),
       );
     } else {
@@ -131,7 +132,11 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
     }
     if (closes) {
       _leaving = true;
+      if (!widget.visible) return;
       widget.onDismiss();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.visible) _open();
+      });
     }
   }
 
