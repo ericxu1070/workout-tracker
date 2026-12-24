@@ -813,10 +813,6 @@ final class Pages {
         coach: coach,
         now: model.now,
         onBack: () => Navigator.of(context).pop(),
-        onFinish: (logged) {
-          model.apply([logged]);
-          Navigator.of(context).pop();
-        },
         onLeave: (logged) => model.apply([logged]),
       ),
     );
