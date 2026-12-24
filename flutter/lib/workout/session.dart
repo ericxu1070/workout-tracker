@@ -1201,11 +1201,15 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                 children: [
                   SizedBox(
                     width: cols.set,
-                    child: Txt(
-                      w.amrap ? '${w.index}+' : '${w.index}',
-                      TextStyles.tabularOf(TextStyles.headline),
-                      color: w.current ? p.fg : p.fg2,
-                      maxLines: 1,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Txt(
+                        w.amrap ? '${w.index}+' : '${w.index}',
+                        TextStyles.tabularOf(TextStyles.headline),
+                        color: w.current ? p.fg : p.fg2,
+                        maxLines: 1,
+                      ),
                     ),
                   ),
                   NumberField(
