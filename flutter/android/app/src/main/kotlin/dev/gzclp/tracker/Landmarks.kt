@@ -61,6 +61,8 @@ object Landmarks {
             result.success(if (call.argument<Boolean>("face") == true) eyes(image) else body(image))
         } catch (e: Exception) {
             result.error(e.javaClass.simpleName, e.message, null)
+        } catch (e: OutOfMemoryError) {
+            result.success(emptyMap<String, List<Double>>())
         }
     }
 

@@ -6,6 +6,7 @@ final class Channels {
   static let shared = Channels()
 
   private let network = NWPathMonitor()
+  private let notices = DispatchQueue(label: "dev.gzclp.tracker.notices")
 
   static func filesDir() throws -> URL {
     try FileManager.default.url(
@@ -23,8 +24,18 @@ final class Channels {
   }
 
   func register(_ messenger: FlutterBinaryMessenger) {
-    FlutterMethodChannel(name: "dev.gzclp.tracker/alarms", binaryMessenger: messenger)
-      .setMethodCallHandler { call, result in Notices.shared.handle(call, result) }
+    let alarms = FlutterMethodChannel(name: "dev.gzclp.tracker/alarms", binaryMessenger: messenger)
+    alarms.setMethodCallHandler { call, result in
+      switch call.method {
+      case "openNotificationSettings", "takeAction":
+        Notices.shared.handle(call, result)
+      default:
+        self.notices.async {
+          Notices.shared.handle(call) { value in DispatchQueue.main.async { result(value) } }
+        }
+      }
+    }
+    Notices.shared.channel = alarms
 
     FlutterMethodChannel(name: "dev.gzclp.tracker/files", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in

@@ -554,6 +554,9 @@ class _RepsilonState extends State<Repsilon>
     networkChannel.setMethodCallHandler((call) async {
       if (call.method == 'available') account.networkReturned();
     });
+    alarmsChannel.setMethodCallHandler((call) async {
+      if (call.method == 'action') await _takeAction();
+    });
     account.refresh();
     _milestone();
   }
@@ -566,6 +569,7 @@ class _RepsilonState extends State<Repsilon>
   @override
   void dispose() {
     networkChannel.setMethodCallHandler(null);
+    alarmsChannel.setMethodCallHandler(null);
     ExercisesAhead.prepared.removeListener(_prepared);
     model.appended = null;
     model
