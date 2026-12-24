@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
@@ -241,11 +242,125 @@ class _AlignEditorState extends State<AlignEditor> {
     final shot = widget.shots[_at];
     final ref = widget.album.reference(widget.shots);
     final last = _at == widget.shots.length - 1;
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
     Widget photo(File f) => Image.file(
       f,
       fit: BoxFit.cover,
       gaplessPlayback: true,
       excludeFromSemantics: true,
+    );
+    final image = Padding(
+      padding: const EdgeInsets.all(Space.lg),
+      child: Center(
+        child: AspectRatio(
+          aspectRatio: progressAspect,
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final box = c.biggest;
+              final size = _size;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: Semantics(
+                      label: 'Progress photo, ${widget.dateOf(shot)}',
+                      image: true,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(Radii.lg),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            photo(shot.file),
+                            if (ref != null && ref.path != shot.file.path)
+                              Opacity(opacity: 0.5, child: photo(ref)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (size != null)
+                    for (final which in [1, 2])
+                      _Marker(
+                        which,
+                        box,
+                        size,
+                        which == 1 ? _points.$1 : _points.$2,
+                        (to) => _move(which, to),
+                      ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    final page = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+          child: NavRow(onBack: widget.onClose),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+          child: FitTxt('Align', TextStyles.largeTitle),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Space.lg, Space.xs, Space.lg, 0),
+          child: Txt(
+            '${widget.dateOf(shot)}, ${_at + 1} of ${widget.shots.length}'
+            '${ref?.path == shot.file.path ? ', the reference' : ''}',
+            TextStyles.tabularOf(TextStyles.footnote),
+            color: p.fg2,
+          ),
+        ),
+        if (widget.find != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.lg, Space.sm, Space.lg, 0),
+            child: Wrap(
+              spacing: Space.md,
+              runSpacing: Space.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Dropdown<Fixed?>(
+                  label: 'Keep fixed',
+                  text: _fixed?.label ?? 'Keep fixed',
+                  options: [for (final f in Fixed.values) (f, f.label)],
+                  selected: _fixed,
+                  onPick: (f) => _place(f!),
+                  active: _fixed != null,
+                ),
+                if (_status case final s?)
+                  Semantics(
+                    liveRegion: _placing == null,
+                    child: Txt(
+                      s,
+                      TextStyles.tabularOf(TextStyles.footnote),
+                      color: p.fg2,
+                    ),
+                  ),
+                if (_fixed case final f? when _placing == null && _byHand > 0)
+                  SmallPill(
+                    'Replace $_byHand set by hand',
+                    () => _place(f, replaceHand: true),
+                  ),
+              ],
+            ),
+          ),
+        large ? image : Expanded(child: image),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+          child: PillButton(
+            'Align to this photo',
+            () => setState(() {
+              widget.album.anchor(shot.file, _points);
+              _moved = false;
+              widget.album.makeReference(widget.shots, shot.file);
+            }),
+            enabled: ref?.path != shot.file.path,
+          ),
+        ),
+      ],
     );
     return ColoredBox(
       color: p.bg,
@@ -254,130 +369,7 @@ class _AlignEditorState extends State<AlignEditor> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.lg),
-              child: NavRow(onBack: widget.onClose),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.lg),
-              child: FitTxt('Align', TextStyles.largeTitle),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.lg,
-                Space.xs,
-                Space.lg,
-                0,
-              ),
-              child: Txt(
-                '${widget.dateOf(shot)}, ${_at + 1} of ${widget.shots.length}'
-                '${ref?.path == shot.file.path ? ', the reference' : ''}',
-                TextStyles.tabularOf(TextStyles.footnote),
-                color: p.fg2,
-              ),
-            ),
-            if (widget.find != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  Space.lg,
-                  Space.sm,
-                  Space.lg,
-                  0,
-                ),
-                child: Wrap(
-                  spacing: Space.md,
-                  runSpacing: Space.sm,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Dropdown<Fixed?>(
-                      label: 'Keep fixed',
-                      text: _fixed?.label ?? 'Keep fixed',
-                      options: [for (final f in Fixed.values) (f, f.label)],
-                      selected: _fixed,
-                      onPick: (f) => _place(f!),
-                      active: _fixed != null,
-                    ),
-                    if (_status case final s?)
-                      Semantics(
-                        liveRegion: _placing == null,
-                        child: Txt(
-                          s,
-                          TextStyles.tabularOf(TextStyles.footnote),
-                          color: p.fg2,
-                        ),
-                      ),
-                    if (_fixed case final f?
-                        when _placing == null && _byHand > 0)
-                      SmallPill(
-                        'Replace $_byHand set by hand',
-                        () => _place(f, replaceHand: true),
-                      ),
-                  ],
-                ),
-              ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(Space.lg),
-                child: Center(
-                  child: AspectRatio(
-                    aspectRatio: progressAspect,
-                    child: LayoutBuilder(
-                      builder: (context, c) {
-                        final box = c.biggest;
-                        final size = _size;
-                        return Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Positioned.fill(
-                              child: Semantics(
-                                label: 'Progress photo, ${widget.dateOf(shot)}',
-                                image: true,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(Radii.lg),
-                                  child: Stack(
-                                    fit: StackFit.expand,
-                                    children: [
-                                      photo(shot.file),
-                                      if (ref != null &&
-                                          ref.path != shot.file.path)
-                                        Opacity(
-                                          opacity: 0.5,
-                                          child: photo(ref),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (size != null)
-                              for (final which in [1, 2])
-                                _Marker(
-                                  which,
-                                  box,
-                                  size,
-                                  which == 1 ? _points.$1 : _points.$2,
-                                  (to) => _move(which, to),
-                                ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.lg),
-              child: PillButton(
-                'Align to this photo',
-                () => setState(() {
-                  widget.album.anchor(shot.file, _points);
-                  _moved = false;
-                  widget.album.makeReference(widget.shots, shot.file);
-                }),
-                enabled: ref?.path != shot.file.path,
-              ),
-            ),
+            Expanded(child: large ? SingleChildScrollView(child: page) : page),
             BottomBar(
               children: [
                 PillButton('Back', () => _go(_at - 1), enabled: _at > 0),
@@ -449,9 +441,8 @@ class _Marker extends StatelessWidget {
             CustomSemanticsAction(label: 'Move Point $which right'): () =>
                 _by(Offset(step, 0)),
         },
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onPanUpdate: (d) => _by(d.delta),
+        child: _Grip(
+          onMove: _by,
           child: Center(
             child: Container(
               width: dot,
@@ -476,4 +467,29 @@ class _Marker extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Follows a finger from the first touch, ahead of the page's own scroll.
+class _Grip extends StatelessWidget {
+  const _Grip({required this.onMove, required this.child});
+
+  final ValueChanged<Offset> onMove;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => RawGestureDetector(
+    behavior: HitTestBehavior.opaque,
+    gestures: {
+      EagerGestureRecognizer:
+          GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
+            EagerGestureRecognizer.new,
+            (_) {},
+          ),
+    },
+    child: Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerMove: (e) => onMove(e.localDelta),
+      child: child,
+    ),
+  );
 }
