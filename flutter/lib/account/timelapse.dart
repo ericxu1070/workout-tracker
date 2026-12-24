@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../food/food_log.dart';
@@ -142,7 +143,7 @@ class _TimelapseViewState extends State<TimelapseView>
       _saving = true;
       _note = null;
     });
-    var bad = false;
+    String? bad;
     try {
       await widget.save!((
         photos: [for (final s in widget.shots) s.file],
@@ -151,14 +152,16 @@ class _TimelapseViewState extends State<TimelapseView>
         fade: _fade,
         aligns: await _aligns(),
       ));
-    } on Object {
-      bad = true;
+    } on Object catch (e) {
+      bad = e is PlatformException && e.code == 'not_allowed'
+          ? "Video not saved. Allow Photos in the phone's settings."
+          : 'Video not saved.';
     }
     if (!mounted) return;
     setState(() {
       _saving = false;
-      _noteBad = bad;
-      _note = bad ? 'Video not saved.' : 'Saved to the gallery.';
+      _noteBad = bad != null;
+      _note = bad ?? 'Saved to the gallery.';
     });
   }
 
