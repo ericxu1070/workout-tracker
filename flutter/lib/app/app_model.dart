@@ -234,7 +234,7 @@ final class AppModel extends ChangeNotifier {
     if (prefs.folderUri case final uri? when _folder != null) {
       folderName = await _folder.name(uri);
     }
-    await resumed();
+    unawaited(resumed());
   }
 
   /// The app came to the front: time has passed since the reminders were set.

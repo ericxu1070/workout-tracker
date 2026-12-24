@@ -12,6 +12,7 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
   static let openWorkout = "dev.gzclp.tracker.OPEN_WORKOUT"
   static let kinds = ["WEIGH_IN", "MEAL", "STRETCH", "WATER", "WORKOUT"]
 
+  var channel: FlutterMethodChannel?
   private var action: String?
 
   static func restRequest(end: Date, label: String, now: Date = Date()) -> UNNotificationRequest {
@@ -86,7 +87,6 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
   func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     let args = call.arguments as? [String: Any] ?? [:]
     let center = UNUserNotificationCenter.current()
-    let main: (Any?) -> Void = { value in DispatchQueue.main.async { result(value) } }
     switch call.method {
     case "startRest":
       guard let end = args["end"] as? NSNumber, let label = args["label"] as? String else {
@@ -104,7 +104,7 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
           center.removePendingNotificationRequests(withIdentifiers: [Notices.rest])
           center.removeDeliveredNotifications(withIdentifiers: [Notices.rest])
         }
-        main(nil)
+        result(nil)
       }
     case "scheduleReminder":
       guard let kind = args["kind"] as? String, Notices.kinds.contains(kind),
@@ -129,10 +129,10 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
       result(nil)
     case "notificationsAllowed":
       center.getNotificationSettings { settings in
-        main(Notices.allowed(settings.authorizationStatus))
+        result(Notices.allowed(settings.authorizationStatus))
       }
     case "requestNotifications":
-      center.requestAuthorization(options: [.alert, .sound]) { granted, _ in main(granted) }
+      center.requestAuthorization(options: [.alert, .sound]) { granted, _ in result(granted) }
     case "openNotificationSettings":
       let name: String
       if #available(iOS 16.0, *) {
@@ -178,6 +178,7 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
       } else if id.hasPrefix("WEIGH_IN-") {
         self.action = Notices.logWeight
       }
+      if self.action != nil { self.channel?.invokeMethod("action", arguments: nil) }
       completionHandler()
     }
   }
