@@ -18,10 +18,9 @@ import 'parts.dart';
 
 /// The guided player: the move under way, its countdown ring, the next move
 /// and the controls, run on frames, each frame's step capped at 250 ms so a
-/// stalled frame resumes rather than skips ahead. Leaving before
-/// the end hands [onLeave] the moves already held, if any; the end shows
-/// Routine done, whose Log routine hands [onFinish] the `stretch` line. The
-/// screen stays on until the routine ends or the page leaves.
+/// stalled frame resumes rather than skips ahead. However the page is left,
+/// before the end or from Routine done, it hands [onLeave] the moves held, if
+/// any, once. The screen stays on until the routine ends or the page leaves.
 class StretchPlayerScreen extends StatefulWidget {
   const StretchPlayerScreen({
     super.key,
@@ -29,7 +28,6 @@ class StretchPlayerScreen extends StatefulWidget {
     required this.coach,
     required this.now,
     required this.onBack,
-    required this.onFinish,
     required this.onLeave,
   });
 
@@ -37,7 +35,6 @@ class StretchPlayerScreen extends StatefulWidget {
   final StretchCoach coach;
   final Stamp Function() now;
   final VoidCallback onBack;
-  final ValueChanged<StretchLogged> onFinish;
   final ValueChanged<StretchLogged> onLeave;
 
   @override
@@ -51,6 +48,7 @@ class _StretchPlayerScreenState extends State<StretchPlayerScreen>
   Duration? _last;
   var _carryUs = 0;
   final _keep = KeepOn();
+  bool _left = false;
 
   @override
   void initState() {
@@ -112,10 +110,10 @@ class _StretchPlayerScreenState extends State<StretchPlayerScreen>
   }
 
   void _leave() {
-    if (!_player.isFinished) {
-      final e = _player.createLoggedEvent(at: widget.now());
-      if (e.moves.isNotEmpty) widget.onLeave(e);
-    }
+    if (_left) return;
+    _left = true;
+    final e = _player.createLoggedEvent(at: widget.now());
+    if (e.moves.isNotEmpty) widget.onLeave(e);
     widget.onBack();
   }
 
@@ -140,19 +138,13 @@ class _StretchPlayerScreenState extends State<StretchPlayerScreen>
       bottom: BottomBar(
         children: [
           if (held == 0)
-            PillButton('Close', widget.onBack, onSurface: true)
+            PillButton('Close', _leave, onSurface: true)
           else
-            PillButton(
-              'Log routine',
-              () =>
-                  widget.onFinish(_player.createLoggedEvent(at: widget.now())),
-              primary: true,
-              writes: true,
-            ),
+            PillButton('Log routine', _leave, primary: true, writes: true),
         ],
       ),
       children: [
-        NavRow(onBack: widget.onBack),
+        NavRow(onBack: _leave),
         PageTitle('Routine done'),
         const SizedBox(height: Space.xs),
         Txt(

@@ -5,4 +5,5 @@
     <color name="widget_fg2">@android:color/system_neutral2_200</color>
     <color name="widget_accent">@android:color/system_accent1_200</color>
     <color name="widget_button">@android:color/system_accent2_800</color>
+    <bool name="pass_light">false</bool>
 </resources>
