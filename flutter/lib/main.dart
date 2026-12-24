@@ -160,7 +160,7 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
             })
           : null,
       lens: Platform.isAndroid ? PluginLens() : null,
-      findLandmarks: Platform.isAndroid ? findLandmarks : null,
+      findLandmarks: findLandmarks,
       brighten: brighten,
     );
 

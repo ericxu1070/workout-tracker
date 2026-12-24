@@ -37,8 +37,9 @@ enum Fixed {
   static const _ankles = ('leftAnkle', 'rightAnkle');
 }
 
-/// Below this a landmark is a guess, and the photo is left to the user.
-const sureEnough = 0.8;
+/// Below this a landmark is a guess, and the photo is left to the user. Vision
+/// on iOS is less sure than ML Kit of a landmark it has right.
+final sureEnough = Platform.isIOS ? 0.4 : 0.8;
 
 /// Points closer than this turn a slip of the detector into a wild scale, as
 /// the eyes do from the side.
@@ -65,8 +66,8 @@ Anchors? anchorsFor(Fixed fixed, Map<String, Landmark> found) {
 
 const landmarksChannel = MethodChannel('dev.gzclp.tracker/landmarks');
 
-/// [FindLandmarks] by the phone's own detector (`Landmarks.kt`); a photo it
-/// cannot read shows no one.
+/// [FindLandmarks] on the phone, by ML Kit (`Landmarks.kt`) or on iOS by
+/// Vision (`Landmarks.swift`); a photo it cannot read shows no one.
 Future<Map<String, Landmark>> findLandmarks(
   File photo, {
   required bool face,
