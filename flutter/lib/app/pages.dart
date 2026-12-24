@@ -321,9 +321,7 @@ final class Pages {
         final editing = kept.pass.passes.where((p) => p.id == id).firstOrNull;
         return PassEditScreen(
           pass: editing,
-          scan: hasBarcodeScanner
-              ? () => kept.scan([for (final f in PassFormat.values) f.name])
-              : null,
+          scan: () => kept.scan([for (final f in PassFormat.values) f.name]),
           onSave: (p) {
             kept.pass.save(p);
             back();

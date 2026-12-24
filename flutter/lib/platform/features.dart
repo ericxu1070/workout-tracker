@@ -8,9 +8,6 @@ bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
 /// to write, so an iPhone keeps its own log and syncs only by the backup.
 bool get hasSyncFolder => !_ios;
 
-/// Whether Scan barcode shows. The scanner is Play services' own screen.
-bool get hasBarcodeScanner => !_ios;
-
 /// Whether a progress photo can be saved to the gallery, through
 /// `Files.kt`'s MediaStore copy.
 bool get hasGallerySave => !_ios;
