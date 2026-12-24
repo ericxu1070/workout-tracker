@@ -96,7 +96,9 @@ private struct Elapsed: View {
       .monospacedDigit()
       .foregroundColor(context.attributes.kind == .workout ? Shade.fg2 : Shade.accent)
       .multilineTextAlignment(.trailing)
-      .frame(maxWidth: 100, alignment: .trailing)
+      .lineLimit(1)
+      .minimumScaleFactor(0.5)
+      .frame(maxWidth: 160, alignment: .trailing)
   }
 }
 
