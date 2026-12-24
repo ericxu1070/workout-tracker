@@ -239,10 +239,18 @@ final class AppModel extends ChangeNotifier {
 
   /// The app came to the front: time has passed since the reminders were set.
   Future<void> resumed() async {
-    await alarms.syncCardio(_state.cardioActive);
-    await _syncWorkout();
-    await syncQuickLog();
-    await _remind();
+    for (final sync in [
+      () => alarms.syncCardio(_state.cardioActive),
+      _syncWorkout,
+      syncQuickLog,
+      _remind,
+    ]) {
+      try {
+        await sync();
+      } on Exception catch (e) {
+        debugPrint('A notice was not set: $e');
+      }
+    }
     unawaited(syncLater());
   }
 

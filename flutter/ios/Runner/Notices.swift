@@ -5,10 +5,11 @@ import UserNotifications
 final class Notices: NSObject, UNUserNotificationCenterDelegate {
   static let shared = Notices()
   static let rest = "rest"
-  static let budget = 15
+  static let budget = 12
   static let waterGapMin = 90
   static let logWeight = "dev.gzclp.tracker.LOG_WEIGHT"
-  static let kinds = ["WEIGH_IN", "MEAL", "STRETCH", "WATER"]
+  static let openWorkout = "dev.gzclp.tracker.OPEN_WORKOUT"
+  static let kinds = ["WEIGH_IN", "MEAL", "STRETCH", "WATER", "WORKOUT"]
 
   private var action: String?
 
@@ -45,6 +46,8 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
       return ("No stretch today", "Start a stretch routine.")
     case "WATER":
       return ("Over 500 ml behind on water", "Drink a cup and log it.")
+    case "WORKOUT":
+      return ("Workout today", "Start today's workout.")
     default:
       return nil
     }
@@ -115,6 +118,12 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
       guard let kind = args["kind"] as? String else { return result(Notices.bad(call)) }
       center.removeDeliveredNotifications(withIdentifiers: Notices.slots(kind))
       result(nil)
+    case "syncWorkout":
+      if args["title"] == nil {
+        center.removePendingNotificationRequests(withIdentifiers: [Notices.rest])
+        center.removeDeliveredNotifications(withIdentifiers: [Notices.rest])
+      }
+      result(nil)
     case "syncCardio", "syncQuickLog":
       result(nil)
     case "notificationsAllowed":
@@ -161,9 +170,13 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
     _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
     withCompletionHandler completionHandler: @escaping () -> Void
   ) {
-    let tapped = response.notification.request.identifier.hasPrefix("WEIGH_IN-")
+    let id = response.notification.request.identifier
     DispatchQueue.main.async {
-      if tapped { self.action = Notices.logWeight }
+      if id == Notices.rest {
+        self.action = Notices.openWorkout
+      } else if id.hasPrefix("WEIGH_IN-") {
+        self.action = Notices.logWeight
+      }
       completionHandler()
     }
   }
