@@ -20,7 +20,6 @@ import '../log/kotlin.dart';
 import '../log/streak.dart';
 import '../log/time.dart';
 import '../log/water.dart';
-import '../platform/features.dart';
 import '../remind/habit.dart' show dayStartHour;
 import '../ui/components.dart';
 import '../ui/format.dart';
@@ -889,45 +888,42 @@ class FoodPage extends StatelessWidget {
             ),
           ],
         ),
-        if (hasBarcodeScanner || scanned.isNotEmpty) ...[
-          const GroupHeader('Packaged food'),
-          Group(
-            children: [
-              for (final (i, (t, e)) in scanned.indexed)
-                GroupRow(
-                  first: i == 0,
-                  onTap: () => onOpenScan(e),
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Txt(e.label, TextStyles.body),
-                          Txt(
-                            [
-                              Fmt.time(t),
-                              ?e.brand,
-                              '${e.kcalLow} kcal',
-                            ].join(' · '),
-                            footnote,
-                            color: p.fg2,
-                          ),
-                        ],
-                      ),
+        const GroupHeader('Packaged food'),
+        Group(
+          children: [
+            for (final (i, (t, e)) in scanned.indexed)
+              GroupRow(
+                first: i == 0,
+                onTap: () => onOpenScan(e),
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Txt(e.label, TextStyles.body),
+                        Txt(
+                          [
+                            Fmt.time(t),
+                            ?e.brand,
+                            '${e.kcalLow} kcal',
+                          ].join(' · '),
+                          footnote,
+                          color: p.fg2,
+                        ),
+                      ],
                     ),
-                    GlyphIcon(Glyph.chevronRight, color: p.fg3, size: 20),
-                  ],
-                ),
-              if (hasBarcodeScanner)
-                AddRow(
-                  'Scan barcode',
-                  onScan,
-                  first: scanned.isEmpty,
-                  glyph: Glyph.barcode,
-                ),
-            ],
-          ),
-        ],
+                  ),
+                  GlyphIcon(Glyph.chevronRight, color: p.fg3, size: 20),
+                ],
+              ),
+            AddRow(
+              'Scan barcode',
+              onScan,
+              first: scanned.isEmpty,
+              glyph: Glyph.barcode,
+            ),
+          ],
+        ),
         if (hidden > 0)
           GroupHeader(
             hidden == 1 ? '1 meal needs access' : '$hidden meals need access',
