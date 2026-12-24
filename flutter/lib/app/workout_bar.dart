@@ -72,7 +72,12 @@ WorkoutBarText? workoutBarText(AppState state, Prefs prefs, Stamp now) {
             next.ex,
             next.key.setIndex,
             hold: state.builtins.hold(next.ex.id),
-            weight: predictWeight(state, next.ex, next.key.setIndex),
+            weight: predictWeight(
+              state,
+              next.ex,
+              next.key.setIndex,
+              efforts: prefs.efforts(a.id),
+            ),
           ),
     next: next?.ex.name ?? a.day.title,
     elapsed: Fmt.minutes(Stamp.secondsBetween(a.startedAt, now)),
