@@ -123,9 +123,25 @@ final class PhotoLibrary: NSObject {
     return found
   }
 
+  /// The album [title] of the folder [root], or else the one the app shows as the same group, compared as
+  /// `PhotoAlbum._key` does in Dart.
+  private func album(_ root: String, _ title: String) -> PHAssetCollection? {
+    func group(_ title: String) -> [String]? {
+      guard let at = title.range(of: ": ") else { return nil }
+      let name = title[at.upperBound...]
+        .replacingOccurrences(of: #"^[\s.]+"#, with: "", options: .regularExpression)
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+        .replacingOccurrences(of: #"[\\/:*?"<>|\x00-\x1f]"#, with: "-", options: .regularExpression)
+      return [String(title[..<at.lowerBound]), name.isEmpty ? "-" : name.lowercased()]
+    }
+    let all = albums(root)
+    return all.first { $0.localizedTitle == title }
+      ?? group(title).flatMap { same in all.first { group($0.localizedTitle ?? "") == same } }
+  }
+
   /// Adds [assets] to the album [title] of the folder [root], making either when it is missing; only inside a change block.
   private func add(_ assets: [PHObject], _ root: String, _ title: String) {
-    if let album = albums(root).first(where: { $0.localizedTitle == title }) {
+    if let album = album(root, title) {
       PHAssetCollectionChangeRequest(for: album)?.addAssets(assets as NSArray)
       return
     }
@@ -261,7 +277,8 @@ final class PhotoLibrary: NSObject {
     let moving = assets(uris)
     if moving.isEmpty { return true }
     try library.shared().performChangesAndWait {
-      for album in self.albums(root) where album.localizedTitle != title {
+      let to = self.album(root, title)
+      for album in self.albums(root) where album != to {
         PHAssetCollectionChangeRequest(for: album)?.removeAssets(moving as NSArray)
       }
       self.add(moving, root, title)

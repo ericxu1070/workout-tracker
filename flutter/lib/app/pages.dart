@@ -639,7 +639,6 @@ final class Pages {
           lens: kit.lens,
           learn: kit.learn,
           forget: kit.forget,
-          onMeals: (_) => model.meals = kit.food.times,
           scanNoticeSeen: prefs.scanNoticeSeen,
           onScanNoticeSeen: () =>
               model.changeSettings((p) => p.scanNoticeSeen = true),

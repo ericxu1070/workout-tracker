@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import '../food/food_log.dart';
 import '../log/time.dart';
 import '../platform/alarms.dart';
@@ -70,6 +72,10 @@ Future<AppModel> startApp({
     offsetOf: offsetOf,
     meals: food?.times ?? const [],
   );
+  food?.addListener(() {
+    final times = food.times;
+    if (!listEquals(times, model.meals)) model.meals = times;
+  });
   await model.open();
   return model;
 }

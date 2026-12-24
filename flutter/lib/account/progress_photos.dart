@@ -134,7 +134,11 @@ final class PhotoAlbum with ChangeNotifier {
 
   static String _name(File f) => f.uri.pathSegments.last;
 
-  static String _key(String folder) => folder.toLowerCase();
+  /// What [folder] is compared by. An album renamed in Photos can have a name
+  /// [folderName] would change, and still belongs to the group shown for it.
+  static String _key(String folder) => folder.isEmpty
+      ? ''
+      : folderName(folder.replaceFirst(RegExp(r'^[\s.]+'), '')).toLowerCase();
 
   /// Every progress photo on its own, oldest first, two of the same second
   /// and name included.
@@ -684,6 +688,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   Future<void> _saveName(({int? id, String name, List<Meal>? shots}) n) async {
     setState(() => _naming = null);
     if (n.id case final id?) {
+      await _forget();
       final done = await _album.rename(id, n.name);
       if (!mounted) return;
       _say(
@@ -836,13 +841,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
       _moving = false;
       _selected = null;
     });
-    if (!await _album.moveTo(shots, group) && mounted) {
-      _say(
-        shots.length == 1 ? 'Photo not moved.' : 'Photos not moved.',
-        bad: true,
-      );
-    }
-    if (mounted) _changed();
+    final done = await _album.moveTo(shots, group);
+    if (!mounted) return;
+    final note = shots.length == 1 ? 'Photo not moved.' : 'Photos not moved.';
+    _say(done ? null : note, bad: true);
+    _changed();
   }
 
   void _delete(List<Meal> shots) {
@@ -878,13 +881,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   /// Deletes the photo the undo bar holds back.
-  void _forget() {
+  Future<void> _forget() async {
     _undoTimer?.cancel();
     final shots = _deleted;
     if (shots == null) return;
     _deleted = null;
     _kept?.removeWhere(shots.contains);
-    unawaited(_album.remove(shots));
+    await _album.remove(shots);
   }
 
   void _view(Meal shot) {

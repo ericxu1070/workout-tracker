@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 
 import '../account/progress_camera.dart' show Lens;
@@ -106,7 +105,6 @@ class FoodScreen extends StatefulWidget {
     this.lens,
     this.learn,
     this.forget,
-    this.onMeals,
     this.photoTime = takenAt,
     this.scan = Scanner.scan,
     this.scanNoticeSeen = false,
@@ -145,8 +143,6 @@ class FoodScreen extends StatefulWidget {
   /// Drops deleted photos from the food memory.
   final void Function(List<String> photos)? forget;
 
-  /// The meals after a save or a delete, for the meal reminder.
-  final ValueChanged<List<Meal>>? onMeals;
   final Future<Stamp?> Function(File photo) photoTime;
   final Future<ScanResult> Function() scan;
   final bool scanNoticeSeen;
@@ -259,13 +255,10 @@ class _FoodScreenState extends State<FoodScreen> {
   }
 
   void _refresh(String? error) {
-    final meals = widget.food.meals();
-    final changed = !listEquals(meals, _meals);
     setState(() {
-      _meals = meals;
+      _meals = widget.food.meals();
       _error = error;
     });
-    if (changed) widget.onMeals?.call(meals);
   }
 
   Future<void> _save(Future<void> Function() run) async {
