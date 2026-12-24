@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import '../food/food_log.dart';
 import '../ui/components.dart';
 import '../ui/theme.dart';
+import 'landmarks.dart';
 import 'progress_camera.dart' show progressAspect;
 import 'progress_photos.dart' show PhotoAlbum;
 
@@ -119,7 +120,10 @@ const startAnchors = (Offset(0.5, 0.35), Offset(0.5, 0.65));
 /// Steps through [shots], oldest first, for the user to set two points on
 /// each, with the reference photo as a ghost over it: Next and Back keep
 /// the points, Skip leaves the photo unaligned, Done keeps them and closes,
-/// and "Align to this photo" makes the photo the reference.
+/// and "Align to this photo" makes the photo the reference. With [find],
+/// Keep fixed places both points on every photo it is sure of, all but
+/// those the user set, which Replace takes too, and leaves the rest to the
+/// user.
 class AlignEditor extends StatefulWidget {
   const AlignEditor({
     super.key,
@@ -127,6 +131,7 @@ class AlignEditor extends StatefulWidget {
     required this.shots,
     required this.dateOf,
     required this.onClose,
+    this.find,
   });
 
   final PhotoAlbum album;
@@ -135,6 +140,7 @@ class AlignEditor extends StatefulWidget {
   final List<Meal> shots;
   final String Function(Meal shot) dateOf;
   final VoidCallback onClose;
+  final FindLandmarks? find;
 
   @override
   State<AlignEditor> createState() => _AlignEditorState();
@@ -144,6 +150,10 @@ class _AlignEditorState extends State<AlignEditor> {
   var _at = 0;
   late Anchors _points = _start(0, startAnchors);
   Size? _size;
+  var _moved = false;
+  Fixed? _fixed;
+  int? _placing;
+  var _run = 0;
 
   File get _file => widget.shots[_at].file;
 
@@ -168,16 +178,59 @@ class _AlignEditorState extends State<AlignEditor> {
   void _go(int to, {bool keep = true}) {
     widget.album.anchor(_file, keep ? _points : null);
     if (to >= widget.shots.length) return widget.onClose();
+    setState(() => _show(to));
+    _read();
+  }
+
+  void _show(int i) {
+    _at = i;
+    _points = _start(i, _points);
+    _moved = false;
+  }
+
+  void _move(int which, Offset to) => setState(() {
+    _points = which == 1 ? (to, _points.$2) : (_points.$1, to);
+    _moved = true;
+  });
+
+  int get _byHand =>
+      widget.shots.where((s) => widget.album.setByHand(s.file)).length;
+
+  /// Places [fixed]'s points on every photo, then shows the first one left
+  /// without any. A later pick, or leaving, drops one still running.
+  Future<void> _place(Fixed fixed, {bool replaceHand = false}) async {
+    final run = ++_run;
     setState(() {
-      _at = to;
-      _points = _start(to, _points);
+      _fixed = fixed;
+      _placing = 0;
+    });
+    final found = <File, Anchors?>{};
+    for (final (i, shot) in widget.shots.indexed) {
+      final marks = await widget.find!(shot.file, face: fixed == Fixed.face);
+      if (!mounted || run != _run) return;
+      found[shot.file] = anchorsFor(fixed, marks);
+      setState(() => _placing = i + 1);
+    }
+    if (_moved) widget.album.anchor(_file, _points);
+    widget.album.anchorAll(found, replaceHand: replaceHand);
+    final left = widget.shots.indexWhere(
+      (s) => widget.album.anchors(s.file) == null,
+    );
+    setState(() {
+      _placing = null;
+      _show(left < 0 ? _at : left);
     });
     _read();
   }
 
-  void _move(int which, Offset to) => setState(
-    () => _points = which == 1 ? (to, _points.$2) : (_points.$1, to),
-  );
+  String? get _status {
+    final all = widget.shots.length;
+    if (_placing case final n?) return 'Placing points, $n of $all';
+    if (_fixed == null) return null;
+    if (widget.album.anchors(_file) == null) return 'Set by hand: not found';
+    final set = widget.shots.where((s) => widget.album.anchors(s.file) != null);
+    return 'Points on ${set.length} of $all';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -221,6 +274,45 @@ class _AlignEditorState extends State<AlignEditor> {
                 color: p.fg2,
               ),
             ),
+            if (widget.find != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.lg,
+                  Space.sm,
+                  Space.lg,
+                  0,
+                ),
+                child: Wrap(
+                  spacing: Space.md,
+                  runSpacing: Space.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Dropdown<Fixed?>(
+                      label: 'Keep fixed',
+                      text: _fixed?.label ?? 'Keep fixed',
+                      options: [for (final f in Fixed.values) (f, f.label)],
+                      selected: _fixed,
+                      onPick: (f) => _place(f!),
+                      active: _fixed != null,
+                    ),
+                    if (_status case final s?)
+                      Semantics(
+                        liveRegion: _placing == null,
+                        child: Txt(
+                          s,
+                          TextStyles.tabularOf(TextStyles.footnote),
+                          color: p.fg2,
+                        ),
+                      ),
+                    if (_fixed case final f?
+                        when _placing == null && _byHand > 0)
+                      SmallPill(
+                        'Replace $_byHand set by hand',
+                        () => _place(f, replaceHand: true),
+                      ),
+                  ],
+                ),
+              ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(Space.lg),
@@ -278,6 +370,7 @@ class _AlignEditorState extends State<AlignEditor> {
                 'Align to this photo',
                 () => setState(() {
                   widget.album.anchor(shot.file, _points);
+                  _moved = false;
                   widget.album.makeReference(widget.shots, shot.file);
                 }),
                 enabled: ref?.path != shot.file.path,

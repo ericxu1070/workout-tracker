@@ -19,6 +19,7 @@ import '../ui/theme.dart';
 import 'account_tab.dart' show LatestPhoto, TileOutline;
 import 'align.dart';
 import 'framing.dart';
+import 'landmarks.dart';
 import 'linked_shelf.dart';
 import 'progress_camera.dart';
 import 'timelapse.dart';
@@ -113,8 +114,12 @@ final class PhotoAlbum with ChangeNotifier {
         for (final r in json['references'] as List<Object?>? ?? [])
           r! as String,
       ]);
+      _found.addAll([
+        for (final f in json['found'] as List<Object?>? ?? []) f! as String,
+      ]);
     } on Object {
       _anchors.clear();
+      _found.clear();
       _references.clear();
     }
   }
@@ -128,6 +133,7 @@ final class PhotoAlbum with ChangeNotifier {
   final _frames = <String, Framing>{};
   final _anchors = <String, Anchors>{};
   final _references = <String>{};
+  final _found = <String>{};
   var _version = version;
   var _renaming = false;
 
@@ -189,6 +195,7 @@ final class PhotoAlbum with ChangeNotifier {
     _of.removeWhere((k, _) => !keep.contains(k));
     _anchors.removeWhere((k, _) => !keep.contains(k));
     _references.removeWhere((k) => !keep.contains(k));
+    _found.removeWhere((k) => !keep.contains(k));
     if (count() != before) _save();
   }
 
@@ -246,13 +253,36 @@ final class PhotoAlbum with ChangeNotifier {
   /// when it shows as it is.
   Anchors? anchors(File photo) => _anchors[_name(photo)];
 
-  /// Keeps [to] as [photo]'s points, or with null leaves it unaligned; the
-  /// photo itself stays as it is.
+  /// Whether the user set [photo]'s points.
+  bool setByHand(File photo) =>
+      _anchors.containsKey(_name(photo)) && !_found.contains(_name(photo));
+
+  /// Keeps [to] as [photo]'s points, set by hand unless they are the ones it
+  /// has, or with null leaves it unaligned; the photo itself stays as it is.
   void anchor(File photo, Anchors? to) {
+    if (to != null && to == anchors(photo)) return;
+    _found.remove(_name(photo));
     if (to == null) {
       _anchors.remove(_name(photo));
     } else {
       _anchors[_name(photo)] = to;
+    }
+    _save();
+  }
+
+  /// Keeps the points found on each photo of [found], and leaves one with
+  /// none unaligned. A photo set by hand keeps its points unless
+  /// [replaceHand] and some were found.
+  void anchorAll(Map<File, Anchors?> found, {bool replaceHand = false}) {
+    for (final MapEntry(key: photo, value: to) in found.entries) {
+      if (setByHand(photo) && (!replaceHand || to == null)) continue;
+      if (to == null) {
+        _anchors.remove(_name(photo));
+        _found.remove(_name(photo));
+      } else {
+        _anchors[_name(photo)] = to;
+        _found.add(_name(photo));
+      }
     }
     _save();
   }
@@ -438,6 +468,7 @@ final class PhotoAlbum with ChangeNotifier {
       _of.remove(_name(f));
       _anchors.remove(_name(f));
       _references.remove(_name(f));
+      _found.remove(_name(f));
     }
     _save();
   }
@@ -468,6 +499,7 @@ final class PhotoAlbum with ChangeNotifier {
               key: [a.dx, a.dy, b.dx, b.dy],
           },
           'references': [..._references],
+          'found': [..._found],
         }),
         flush: true,
       );
@@ -496,6 +528,7 @@ class ProgressScreen extends StatefulWidget {
     this.gallery,
     this.saveVideo,
     this.lens,
+    this.findLandmarks,
     this.takenAt = picker.takenAt,
   });
 
@@ -508,6 +541,9 @@ class ProgressScreen extends StatefulWidget {
   /// Null where the phone has no gallery to save to.
   final Future<void> Function(TimelapseVideo video)? saveVideo;
   final Lens? lens;
+
+  /// Null where the phone cannot place the timelapse's points itself.
+  final FindLandmarks? findLandmarks;
   final Future<Stamp?> Function(File photo) takenAt;
 
   @override
@@ -923,6 +959,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   shots: _lapse,
                   dateOf: (s) => Fmt.shortDate(s.at.date, today),
                   onClose: _back,
+                  find: widget.findLandmarks,
                 ),
               ),
           ],

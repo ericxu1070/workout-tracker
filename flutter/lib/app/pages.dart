@@ -9,6 +9,7 @@ import '../account/account_tab.dart';
 import '../account/account_ui.dart';
 import '../account/gym_pass.dart';
 import '../account/gym_pass_ui.dart';
+import '../account/landmarks.dart';
 import '../account/lifts.dart';
 import '../account/progress_camera.dart';
 import '../account/progress_photos.dart';
@@ -111,6 +112,7 @@ FoodKit tempFoods() => (
 /// live in the app), the camera and picker, the in-app camera that
 /// lines a progress photo up with the last (null where there is none), the
 /// scanner, the gallery a timelapse is saved to (null where there is none),
+/// what places a timelapse photo's points (null where there is none),
 /// and the screen held bright while the pass shows.
 typedef AccountKit = ({
   PassStore pass,
@@ -120,6 +122,7 @@ typedef AccountKit = ({
   Future<ScanResult> Function(List<String> formats) scan,
   Future<void> Function(TimelapseVideo video)? saveVideo,
   Lens? lens,
+  FindLandmarks? findLandmarks,
   Future<void> Function(bool on) brighten,
 });
 
@@ -140,6 +143,7 @@ AccountKit tempAccountKit() => (
   scan: Scanner.scan,
   saveVideo: null,
   lens: null,
+  findLandmarks: null,
   brighten: (_) async {},
 );
 
@@ -342,6 +346,7 @@ final class Pages {
       now: model.now,
       saveVideo: kept.saveVideo,
       lens: kept.lens,
+      findLandmarks: kept.findLandmarks,
       onBack: () => Navigator.of(context).maybePop(),
     ),
   );
