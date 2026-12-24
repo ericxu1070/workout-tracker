@@ -1399,12 +1399,24 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     ? 2
                     : 3;
                 final w = (c.maxWidth - Space.sm * (columns - 1)) / columns;
+                final named = <String, int>{};
+                Key key(File f) {
+                  final name = f.uri.pathSegments.last;
+                  final nth = named.update(
+                    name,
+                    (n) => n + 1,
+                    ifAbsent: () => 0,
+                  );
+                  return ValueKey((name, nth));
+                }
+
                 return Wrap(
                   spacing: Space.sm,
                   runSpacing: Space.md,
                   children: [
                     for (final shot in _shots)
                       SizedBox(
+                        key: key(shot.file),
                         width: w,
                         child: _Tile(
                           shot,
@@ -1474,6 +1486,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     _note = null;
                   }),
                   itemBuilder: (context, i) => Padding(
+                    key: ValueKey(_shots[i].file.uri.pathSegments.last),
                     padding: const EdgeInsets.symmetric(horizontal: Space.lg),
                     child: Center(
                       child: MealPhoto(

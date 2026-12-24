@@ -965,7 +965,13 @@ class FoodPage extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        MealPhoto(m.file, m.at, width: 72, height: 72),
+                        MealPhoto(
+                          key: ValueKey(m.at),
+                          m.file,
+                          m.at,
+                          width: 72,
+                          height: 72,
+                        ),
                         Expanded(
                           child: Padding(
                             padding: const EdgeInsetsDirectional.only(
