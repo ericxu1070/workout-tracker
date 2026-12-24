@@ -83,7 +83,7 @@ class _DaysScreenState extends State<DaysScreen> {
                           names: [for (final e in exercises) e.name],
                           keys: ids,
                           trailing: (i) => switch (exercises[i].weight) {
-                            final w? => lb(w),
+                            final w? => targetText(w),
                             null => null,
                           },
                           onRemove: (i) => model.apply(
@@ -110,7 +110,7 @@ class _DaysScreenState extends State<DaysScreen> {
                                 trail: Txt(
                                   ex.weight == null
                                       ? 'No weight yet'
-                                      : lb(ex.weight!),
+                                      : targetText(ex.weight!),
                                   TextStyles.tabularOf(TextStyles.body),
                                   color: p.fg2,
                                 ),
@@ -488,7 +488,9 @@ class _SplitDayScreenState extends State<SplitDayScreen> {
                               children: [
                                 Txt(ex.name, TextStyles.body),
                                 Txt(
-                                  weight == null ? 'No weight yet' : lb(weight),
+                                  weight == null
+                                      ? 'No weight yet'
+                                      : targetText(weight),
                                   TextStyles.tabularOf(TextStyles.footnote),
                                   color: p.fg2,
                                 ),
