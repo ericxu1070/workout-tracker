@@ -70,6 +70,25 @@ Offset onPhoto(Size box, Size image, Offset at) {
   return Offset((at.dx - r.left) / r.width, (at.dy - r.top) / r.height);
 }
 
+final _frame = (Offset.zero & alignFrame).inflate(1e-6);
+
+/// Whether the point [p] of a photo of [image]'s size shows in the
+/// [alignFrame], not in what it crops off.
+bool inFrame(Size image, Offset p) =>
+    _frame.contains(onFrame(alignFrame, image, p));
+
+/// [p], or when a photo of [image]'s size has it cropped off, the nearest
+/// point that shows.
+Offset intoFrame(Size image, Offset p) {
+  if (inFrame(image, p)) return p;
+  final at = onFrame(alignFrame, image, p);
+  return onPhoto(
+    alignFrame,
+    image,
+    Offset(at.dx.clamp(0, alignFrame.width), at.dy.clamp(0, alignFrame.height)),
+  );
+}
+
 /// How a photo of [image]'s size with [points] moves in the [alignFrame]
 /// so they land where the reference's [ref] show; null when its points all
 /// but meet.
@@ -170,11 +189,17 @@ class _AlignEditorState extends State<AlignEditor> {
 
   void _read() {
     final file = _file;
-    _size = knownSize(file);
+    _sized(knownSize(file));
     if (_size != null) return;
     photoSize(file).then((s) {
-      if (mounted && file.path == _file.path) setState(() => _size = s);
+      if (mounted && file.path == _file.path) setState(() => _sized(s));
     }, onError: (_) {});
+  }
+
+  void _sized(Size? s) {
+    _size = s;
+    if (s == null) return;
+    _points = (intoFrame(s, _points.$1), intoFrame(s, _points.$2));
   }
 
   void _go(int to, {bool keep = true}) {
@@ -191,13 +216,17 @@ class _AlignEditorState extends State<AlignEditor> {
 
   /// Whether the points showing are this photo's own. Once Keep fixed has
   /// run on these photos, one without points has only stand-ins until the
-  /// user moves one; before that, leaving a photo confirms them.
+  /// user moves one; before that, leaving a photo that shows them confirms
+  /// them.
   bool get _set =>
       _moved ||
       widget.album.anchors(_file) != null ||
-      _fixed == null && !widget.shots.any((s) => widget.album.passed(s.file));
+      _size != null &&
+          _fixed == null &&
+          !widget.shots.any((s) => widget.album.passed(s.file));
 
   void _keep() {
+    if (!_moved && widget.album.anchors(_file) != null) return;
     if (_set) widget.album.anchor(_file, _points);
   }
 
@@ -239,8 +268,16 @@ class _AlignEditorState extends State<AlignEditor> {
     final found = <File, Anchors?>{};
     for (final (i, shot) in widget.shots.indexed) {
       final marks = await widget.find!(shot.file, face: fixed == Fixed.face);
+      final points = anchorsFor(fixed, marks);
+      final size = points == null
+          ? null
+          : await photoSize(shot.file)
+                .then<Size?>((s) => s, onError: (_) => null);
       if (!mounted || run != _run) return;
-      found[shot.file] = anchorsFor(fixed, marks);
+      found[shot.file] =
+          size != null && inFrame(size, points!.$1) && inFrame(size, points.$2)
+          ? points
+          : null;
       setState(() => _placing = i + 1);
     }
     if (_moved) _keep();
