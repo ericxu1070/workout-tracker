@@ -87,22 +87,21 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * Deletes [uris], or with a [folder] moves them there, then replies true when every one is done. Those an earlier install wrote
-     * wait for the user's consent in the system's own sheet; while one sheet is open another change fails.
+     * Deletes [uris], or with a [folder] moves them there, then replies true when every one is done. When an earlier install wrote
+     * any of them, nothing changes before the user agrees in the system's own sheet; while one sheet is open another change fails.
      */
     private fun changeGallery(uris: List<Uri>, folder: String?, result: MethodChannel.Result) {
         fun run() = if (folder == null) Gallery.delete(applicationContext, uris) else Gallery.move(applicationContext, uris, folder)
-        val left = try {
-            run()
+        val ask = try {
+            Gallery.toAsk(applicationContext, uris).ifEmpty { return result.success(run()) }
         } catch (e: Exception) {
             return result.error(e.javaClass.simpleName, e.message, null)
         }
-        if (left.isEmpty()) return result.success(true)
         runOnUiThread {
             if (consent != null) return@runOnUiThread result.success(false)
-            consent = result to { folder == null || Gallery.move(applicationContext, left, folder).isEmpty() }
+            consent = result to ::run
             try {
-                startIntentSenderForResult(Gallery.consent(applicationContext, left, folder != null).intentSender, GALLERY_CONSENT, null, 0, 0, 0)
+                startIntentSenderForResult(Gallery.consent(applicationContext, ask, folder != null).intentSender, GALLERY_CONSENT, null, 0, 0, 0)
             } catch (e: Exception) {
                 consent = null
                 result.error(e.javaClass.simpleName, e.message, null)

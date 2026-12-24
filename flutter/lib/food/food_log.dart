@@ -203,7 +203,7 @@ final class DirShelf implements PhotoShelf {
       if (f.existsSync()) {
         f.deleteSync();
         forget(f);
-      } else {
+      } else if (now(f).existsSync()) {
         all = false;
       }
     }
@@ -348,9 +348,9 @@ final class FoodLog extends ChangeNotifier {
   /// Deletes every photo of [meal].
   Future<bool> delete(Meal meal) => _remove(meal.photos);
 
-  /// Deletes every photo of [meals].
-  Future<bool> deleteAll(List<Meal> meals) =>
-      _remove([for (final m in meals) ...m.photos]);
+  /// Deletes every photo of [meals], and [also].
+  Future<bool> deleteAll(List<Meal> meals, {File? also}) =>
+      _remove([for (final m in meals) ...m.photos, ?also]);
 
   Future<bool> _remove(List<File> photos) async {
     try {

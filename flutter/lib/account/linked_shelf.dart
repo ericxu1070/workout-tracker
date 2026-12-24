@@ -311,7 +311,10 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
   /// about them, and a refusal leaves every link and copy as it was.
   @override
   Future<bool> remove(List<File> photos) async {
-    final others = _inner(photos);
+    final others = [
+      for (final f in _inner(photos))
+        if (!f.path.startsWith('${shown.path}/')) f,
+    ];
     final linked = [for (final f in photos) ?_linkOf(f)];
     if (others.isNotEmpty && !await inner.remove(others)) return false;
     final gone = linked.where(_links.contains).toList();
@@ -335,8 +338,12 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
         }
       }
     }
-    return await copies.remove(photos.where(_copied).toList()) &&
-        gone.length == linked.length;
+    final moved = linked.any(
+      (l) =>
+          !gone.contains(l) &&
+          _links.any((k) => k.uri == l.uri && k.name == l.name),
+    );
+    return await copies.remove(photos.where(_copied).toList()) && !moved;
   }
 
   /// Moves [photos] in the order [remove] deletes them, or none when a link
