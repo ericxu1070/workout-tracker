@@ -37,7 +37,12 @@ object Landmarks {
     private val EYES = mapOf("leftEye" to FaceLandmark.RIGHT_EYE, "rightEye" to FaceLandmark.LEFT_EYE)
 
     private val poses by lazy {
-        PoseDetection.getClient(PoseDetectorOptions.Builder().setDetectorMode(PoseDetectorOptions.SINGLE_IMAGE_MODE).build())
+        PoseDetection.getClient(
+            PoseDetectorOptions.Builder()
+                .setDetectorMode(PoseDetectorOptions.SINGLE_IMAGE_MODE)
+                .setPreferredHardwareConfigs(PoseDetectorOptions.CPU)
+                .build(),
+        )
     }
     private val faces by lazy {
         FaceDetection.getClient(

@@ -12,13 +12,14 @@ if [ -z "$registrars" ]; then
   echo "::error::No component registrars in $manifest: build the release APK first (flutter build apk --release)."
   exit 1
 fi
+work="androidx.work.impl.WorkDatabase_Impl androidx.work.OverwritingInputMerger"
 status=0
-for r in $registrars; do
+for r in $registrars $work; do
   if grep -qxF "$r" "$usage"; then
-    echo "::error::R8 removed $r, so ML Kit cannot load it and the scanner cannot start."
+    echo "::error::R8 removed $r, which ML Kit loads by reflection: the app can crash at launch."
     status=1
   elif awk -v c="$r:" '$0 == c { f = 1; next } /^[^ ]/ { f = 0 } f && /<init>\(\)/ { hit = 1 } END { exit !hit }' "$usage"; then
-    echo "::error::R8 removed the constructor of $r, so ML Kit cannot load it and the scanner cannot start."
+    echo "::error::R8 removed the constructor of $r, which ML Kit loads by reflection: the app can crash at launch."
     status=1
   else
     echo "kept: $r"

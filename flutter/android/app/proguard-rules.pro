@@ -1,1 +1,3 @@
 -keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class * extends androidx.work.InputMerger { <init>(); }
