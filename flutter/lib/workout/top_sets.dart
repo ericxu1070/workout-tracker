@@ -503,6 +503,9 @@ class TopRow extends StatefulWidget {
   final Exercise ex;
   final Builtins builtins;
   final SetLogged? logged;
+
+  /// The weight shown gray until typed over, and logged as shown by the
+  /// check.
   final int defaultWeight;
   final bool current;
   final Cols cols;
@@ -518,7 +521,6 @@ class _TopRowState extends State<TopRow> {
   late String _r;
   late String _rr;
   late String _n;
-  final _weightFocus = FocusNode();
 
   Exercise get _ex => widget.ex;
   SetLogged? get _logged => widget.logged;
@@ -528,7 +530,7 @@ class _TopRowState extends State<TopRow> {
   @override
   void initState() {
     super.initState();
-    _w = '${_logged?.weight ?? widget.defaultWeight}';
+    _w = _logged?.weight.toString() ?? '';
     _r = '${_loggedLeft ?? _ex.scheme.reps}';
     _rr = _logged?.right?.toString() ?? '';
     _n = '${_logged?.sets ?? _ex.scheme.sets}';
@@ -538,9 +540,8 @@ class _TopRowState extends State<TopRow> {
   void didUpdateWidget(TopRow old) {
     super.didUpdateWidget(old);
     final was = old.logged;
-    if (was?.weight != _logged?.weight ||
-        old.defaultWeight != widget.defaultWeight) {
-      _w = '${_logged?.weight ?? widget.defaultWeight}';
+    if (was?.weight != _logged?.weight) {
+      _w = _logged?.weight.toString() ?? '';
     }
     if ((was?.left ?? was?.count) != _loggedLeft ||
         old.ex.scheme.reps != _ex.scheme.reps) {
@@ -552,13 +553,7 @@ class _TopRowState extends State<TopRow> {
     }
   }
 
-  @override
-  void dispose() {
-    _weightFocus.dispose();
-    super.dispose();
-  }
-
-  int? _weight() => int.tryParse(_w) ?? _logged?.weight;
+  int _weight() => int.tryParse(_w) ?? _logged?.weight ?? widget.defaultWeight;
   int _reps() => int.tryParse(_r) ?? _loggedLeft ?? _ex.scheme.reps;
   int? _right() =>
       _oneSided ? int.tryParse(_rr) ?? _logged?.right ?? _reps() : null;
@@ -575,9 +570,10 @@ class _TopRowState extends State<TopRow> {
   void _commit() {
     final l = _logged;
     if (l == null) return;
-    final wt = _weight() ?? l.weight;
+    final wt = _weight();
     final rp = _reps();
     final n = _sets();
+    if (_w.isEmpty) setState(() => _w = '$wt');
     if (wt != l.weight ||
         rp != _loggedLeft ||
         _right() != l.right ||
@@ -589,15 +585,12 @@ class _TopRowState extends State<TopRow> {
 
   void _check() {
     FocusManager.instance.primaryFocus?.unfocus();
-    final wt = _weight();
     if (_logged != null) {
       Haptics.heavyImpact();
       widget.onClear();
-    } else if (wt == null) {
-      _weightFocus.requestFocus();
     } else {
       Haptics.mediumImpact();
-      widget.onLog(wt, _reps(), _sets(), _right());
+      widget.onLog(_weight(), _reps(), _sets(), _right());
     }
   }
 
@@ -656,11 +649,10 @@ class _TopRowState extends State<TopRow> {
                     _w,
                     (v) => setState(() => _w = _digits(v, 4)),
                     label: '$name weight',
-                    placeholder: '',
+                    placeholder: '${_weight()}',
                     width: cols.weight,
                     fill: fill,
                     last: false,
-                    focus: _weightFocus,
                     onCommit: _commit,
                   ),
                   NumberField(
