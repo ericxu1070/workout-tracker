@@ -286,7 +286,7 @@ class _StretchPlayerScreenState extends State<StretchPlayerScreen>
               Txt(move.cue, TextStyles.body),
               const SizedBox(height: Space.lg),
               _Gives(
-                CountdownRing.spare(context),
+                CountdownRing(player).spare(context),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: Space.sm),
                   child: Center(child: CountdownRing(player)),
@@ -431,16 +431,39 @@ class _RenderFit extends RenderBox
 class CountdownRing extends StatelessWidget {
   const CountdownRing(this.player, {super.key});
 
-  static double _size(BuildContext context, double width) =>
-      min(MediaQuery.textScalerOf(context).scale(156), width);
-
-  /// What the ring can lose on a page before its number no longer fits.
-  static double spare(BuildContext context) => max(
-    0,
-    _size(context, MediaQuery.sizeOf(context).width - 2 * Space.lg) -
-        MediaQuery.textScalerOf(context).scale(64) -
-        44,
+  double _size(BuildContext context, double width) => min(
+    max(MediaQuery.textScalerOf(context).scale(156), _least(context)),
+    width,
   );
+
+  /// The smallest ring that clears its number and the words under it.
+  double _least(BuildContext context) {
+    final pacing = player.schedule?.pacing;
+    final wide = textWidth(context, '00', TextStyles.largeTitle);
+    final high = textHeight(context, '00', TextStyles.largeTitle);
+    final inside =
+        [
+              ('Get ready', TextStyles.caption),
+              if (pacing != null && pacing.phases.length > 1)
+                for (final (phase, _) in pacing.phases)
+                  (phase.label, TextStyles.headline),
+            ]
+            .map((words) {
+              final (text, style) = words;
+              final w = max(wide, textWidth(context, text, style));
+              final h = high + textHeight(context, text, style);
+              return sqrt(w * w + h * h);
+            })
+            .reduce(max);
+    final rings = pacing == null ? _Ring.stroke : _Ring.repInset + _Ring.thin;
+    return inside + 2 * (rings + Space.xs);
+  }
+
+  /// What the ring can lose on a page.
+  double spare(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width - 2 * Space.lg;
+    return max(0, _size(context, width) - _least(context));
+  }
 
   final StretchPlayerState player;
 
@@ -533,13 +556,17 @@ class _Ring extends CustomPainter {
   final Pacing? pacing;
   final Color repColor;
 
+  static const stroke = 8.0;
+  static const thin = 4.0;
+  static const repInset = stroke + 6;
+
   static double _rad(double deg) => deg * pi / 180;
 
   @override
   void paint(Canvas canvas, Size size) {
     void ring(
       double inset,
-      double stroke,
+      double width,
       Color c,
       double start,
       double sweep,
@@ -557,18 +584,16 @@ class _Ring extends CustomPainter {
       Paint()
         ..color = c
         ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
+        ..strokeWidth = width
         ..strokeCap = cap,
     );
 
-    const w = 8.0;
-    ring(w / 2, w, track, 0, 360, StrokeCap.butt);
-    ring(w / 2, w, color, -90, 360 * left, StrokeCap.round);
+    ring(stroke / 2, stroke, track, 0, 360, StrokeCap.butt);
+    ring(stroke / 2, stroke, color, -90, 360 * left, StrokeCap.round);
     final r = rep;
     final pc = pacing;
     if (r == null || pc == null) return;
-    const thin = 4.0;
-    const inset = w + 6 + thin / 2;
+    const inset = repInset + thin / 2;
     final phases = pc.phases;
     final gap = phases.length > 1 ? 4.0 : 0.0;
     var start = -90.0;
