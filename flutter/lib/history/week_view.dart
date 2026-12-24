@@ -312,14 +312,13 @@ String _top(SessionBest b) {
 /// any other by its estimated 1RM, so a change in body weight alone never
 /// reads as a change in strength.
 String _change(SessionBest now, SessionBest prev) {
+  final more = now.topReps - prev.topReps;
+  final reps = (more, more.abs() == 1 ? ' rep' : ' reps');
   final (d, unit) = switch (now.added) {
-    _ when now.hold => (now.topReps - prev.topReps, ' s'),
+    _ when now.hold => (more, ' s'),
     final a? when a != (prev.added ?? 0) => (a - (prev.added ?? 0), ' lb'),
-    _? => (now.topReps - prev.topReps, ' reps'),
-    null when now.topWeight == 0 && prev.topWeight == 0 => (
-      now.topReps - prev.topReps,
-      ' reps',
-    ),
+    _? => reps,
+    null when now.topWeight == 0 && prev.topWeight == 0 => reps,
     null => (now.e1rm - prev.e1rm, ' lb est. 1RM'),
   };
   return '${signedInt(i32(d))}$unit';
