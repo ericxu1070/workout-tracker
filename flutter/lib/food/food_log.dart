@@ -132,15 +132,10 @@ final class DirShelf implements PhotoShelf {
 
   @override
   Future<bool> remove(List<File> photos) async {
-    var all = true;
     for (final f in photos) {
-      if (f.existsSync()) {
-        f.deleteSync();
-      } else {
-        all = false;
-      }
+      if (f.existsSync()) f.deleteSync();
     }
-    return all;
+    return true;
   }
 
   @override
