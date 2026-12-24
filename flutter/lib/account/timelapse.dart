@@ -60,6 +60,7 @@ class TimelapseView extends StatefulWidget {
     required this.dateOf,
     required this.onBack,
     this.save,
+    this.still,
     this.anchors,
     this.reference,
     this.onAlign,
@@ -70,6 +71,9 @@ class TimelapseView extends StatefulWidget {
   final String Function(Meal shot) dateOf;
   final VoidCallback onBack;
   final Future<void> Function(TimelapseVideo video)? save;
+
+  /// Runs a save while no photo of [shots] changes its path.
+  final Future<void> Function(Future<void> Function() run)? still;
 
   /// Each photo's points; a photo with points moves to put them where
   /// [reference]'s show.
@@ -145,13 +149,14 @@ class _TimelapseViewState extends State<TimelapseView>
     });
     String? bad;
     try {
-      await widget.save!((
+      Future<void> run() async => widget.save!((
         photos: [for (final s in widget.shots) s.file],
         dates: [for (final s in widget.shots) widget.dateOf(s)],
         slot: _slot,
         fade: _fade,
         aligns: await _aligns(),
       ));
+      await (widget.still?.call(run) ?? run());
     } on Object catch (e) {
       bad = e is PlatformException && e.code == 'not_allowed'
           ? "Video not saved. Allow Photos in the phone's settings."

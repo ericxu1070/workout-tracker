@@ -145,6 +145,11 @@ final class PhotoAlbum with ChangeNotifier {
 
   String _folderOf(Meal shot) => photos.folderOf(shot.file);
 
+  /// Each photo's folder by its path, for every photo at once.
+  Map<String, String> get _folders => {
+    for (final s in photos.shelf.items) s.file.path: s.folder,
+  };
+
   /// Drops the "Body" every album had before groups (id 1) when it holds
   /// no photo, adds a group for each folder no group names, and saves the
   /// list when it changed or was never saved. It waits while [rename]
@@ -160,8 +165,9 @@ final class PhotoAlbum with ChangeNotifier {
       changed = true;
     }
     final named = {for (final g in _groups) _key(folderName(g.name))};
+    final folders = _folders;
     for (final shot in shots) {
-      final f = _folderOf(shot);
+      final f = folders[shot.file.path] ?? '';
       if (f.isNotEmpty && !named.contains(_key(f))) {
         _groups.add((id: _next, name: f));
         named.add(_key(f));
@@ -240,9 +246,10 @@ final class PhotoAlbum with ChangeNotifier {
   /// [group]'s photos, or with null the ungrouped ones, oldest first.
   List<Meal> of(int? group) {
     final key = _key(_folder(group));
+    final folders = _folders;
     return [
       for (final shot in shots)
-        if (_folderOf(shot) case final f
+        if (folders[shot.file.path] ?? '' case final f
             when f.isEmpty
                 ? _looseGroup(shot) == group
                 : group != null && _key(f) == key)
@@ -591,9 +598,15 @@ class _ProgressScreenState extends State<ProgressScreen> {
   void _changed() {
     _album.sync();
     if (!_album.groups.any((g) => g.id == _group)) _group = null;
+    final at = _framing == null || _album.library == null
+        ? null
+        : _now(_shots[_viewing!]);
     setState(() {
+      _deleted = _deleted?.map(_now).toList();
+      _picked = _picked?.map(_now).toList();
+      _selected = _selected?.map(_now).toList();
       _shots = _list();
-      _framing = null;
+      if (at != _shots.elementAtOrNull(_viewing ?? 0)) _framing = null;
       if (_shots.isEmpty) {
         _viewing = null;
       } else if (_viewing case final v?) {
@@ -601,6 +614,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
       }
     });
   }
+
+  /// [shot] at the path it has now, after a move into Photos.
+  Meal _now(Meal shot) => switch (_album.library) {
+    final l? => Meal(l.current(shot.file), shot.at),
+    null => shot,
+  };
 
   List<Meal> _list() => [
     for (final s in _album.of(_group).reversed)
@@ -949,6 +968,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 shots: _lapse,
                 dateOf: (s) => Fmt.shortDate(s.at.date, today),
                 save: widget.saveVideo,
+                still: switch (_album.library) {
+                  final l? => (run) => l.still(() async {
+                    await WidgetsBinding.instance.endOfFrame;
+                    await run();
+                  }),
+                  null => null,
+                },
                 onBack: _back,
                 anchors: _album.anchors,
                 reference: _album.reference(_lapse),
