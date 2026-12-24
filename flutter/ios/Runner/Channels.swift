@@ -75,6 +75,17 @@ final class Channels {
         result(nil)
       }
 
+    FlutterMethodChannel(name: "dev.gzclp.tracker/links", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in
+        guard call.method == "open", let text = call.arguments as? String,
+          text.hasPrefix("https://"), let url = URL(string: text)
+        else { return result(FlutterMethodNotImplemented) }
+        UIApplication.shared.open(url) { opened in result(opened) }
+      }
+
+    FlutterMethodChannel(name: "dev.gzclp.tracker/screen", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in Screen.shared.handle(call, result) }
+
     let available = FlutterMethodChannel(name: "dev.gzclp.tracker/network", binaryMessenger: messenger)
     network.pathUpdateHandler = { path in
       guard path.status == .satisfied else { return }
