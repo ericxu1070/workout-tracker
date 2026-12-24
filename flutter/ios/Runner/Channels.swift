@@ -1,6 +1,7 @@
 import Flutter
 import Network
 import UIKit
+import WidgetKit
 
 final class Channels {
   static let shared = Channels()
@@ -120,6 +121,24 @@ final class Channels {
 
     FlutterMethodChannel(name: "dev.gzclp.tracker/screen", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in Screen.shared.handle(call, result) }
+
+    FlutterMethodChannel(name: "dev.gzclp.tracker/widgets", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in
+        guard call.method == "passes", let list = call.arguments as? [[String: Any]] else {
+          return result(FlutterMethodNotImplemented)
+        }
+        do {
+          let passes = try JSONDecoder().decode(
+            [SharedPass].self, from: JSONSerialization.data(withJSONObject: list))
+          if passes != SharedPasses.read() {
+            try SharedPasses.write(passes)
+            WidgetCenter.shared.reloadAllTimelines()
+          }
+          result(nil)
+        } catch {
+          result(FlutterError(code: "files", message: error.localizedDescription, details: nil))
+        }
+      }
 
     FlutterMethodChannel(name: "dev.gzclp.tracker/barcode", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in BarcodeScanner.handle(call, result) }

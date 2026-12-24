@@ -82,7 +82,7 @@ Future<void> main() async {
   final pass = PassStore(await openFile(passFile));
   final kept = deviceAccountKit(dir, pass, gallery);
   await Future.wait([foods.food.load(), kept.album.photos.load()]);
-  if (android) {
+  if (_phone) {
     void widgets() => unawaited(showPassesOnWidgets(pass.passes));
     pass.addListener(widgets);
     widgets();
