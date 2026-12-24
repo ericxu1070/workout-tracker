@@ -103,7 +103,7 @@ enum Timelapse {
         let shown = frame(next, slot, fade)
         held = held.filter { $0.key >= shown.under }
         for i in [shown.under, shown.over] where held[i] == nil {
-          held[i] = try decode(photos[i])
+          held[i] = try autoreleasepool { try decode(photos[i]) }
         }
         try autoreleasepool {
           let buffer = try draw(shown, held, dates, aligns, buffers.pixelBufferPool)
