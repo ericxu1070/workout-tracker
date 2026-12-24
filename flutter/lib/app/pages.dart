@@ -183,7 +183,7 @@ final class Pages {
   /// Settings' Account row and page, as `ui/Account.kt` fills them.
   AccountSlot _slot(AccountModel a) => (
     value: () => switch (a.ui) {
-      AccountUi(signedIn: false) => 'Signed out',
+      AccountUi(signedIn: false) => null,
       AccountUi(backup: BackupState.expired) => 'Sign in again',
       AccountUi(backup: BackupState(problem: true)) => 'Check backup',
       final ui => ui.email ?? ui.name ?? '',

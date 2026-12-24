@@ -13,10 +13,12 @@ import '../settings_ui/body_goal.dart';
 import 'play_log.dart';
 
 /// The builds that offer the play history: the debug and playtest
-/// builds, never `dev.gzclp.tracker` or `dev.gzclp.tracker.flutter`.
+/// builds, never `dev.gzclp.tracker`, `dev.gzclp.tracker.flutter` or
+/// `dev.gzclp.repsilon`.
 const playDataPackages = {
   'dev.gzclp.tracker.debug',
   'dev.gzclp.tracker.playtest',
+  'dev.gzclp.repsilon.debug',
 };
 
 bool playDataAllowed(String? package) => playDataPackages.contains(package);

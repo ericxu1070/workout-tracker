@@ -92,11 +92,15 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
         return result(Notices.bad(call))
       }
       center.add(
-        Notices.restRequest(end: Date(timeIntervalSince1970: end.doubleValue / 1000), label: label),
+        Notices.restRequest(end: Notices.date(end), label: label),
         withCompletionHandler: nil)
+      if #available(iOS 16.1, *) {
+        LiveNotices.shared.startRest(end: Notices.date(end), label: label)
+      }
       result(nil)
     case "cancelRest":
       let label = args["label"] as? String
+      if #available(iOS 16.1, *) { LiveNotices.shared.cancelRest(label: label) }
       center.getPendingNotificationRequests { requests in
         let armed = requests.first(where: { $0.identifier == Notices.rest })?.content.userInfo["label"] as? String
         if label == nil || armed == label {
@@ -123,8 +127,19 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
         center.removePendingNotificationRequests(withIdentifiers: [Notices.rest])
         center.removeDeliveredNotifications(withIdentifiers: [Notices.rest])
       }
+      if #available(iOS 16.1, *) {
+        LiveNotices.shared.syncWorkout(
+          title: args["title"] as? String, start: (args["start"] as? NSNumber).map(Notices.date),
+          next: args["next"] as? String)
+      }
       result(nil)
-    case "syncCardio", "syncQuickLog":
+    case "syncCardio":
+      if #available(iOS 16.1, *) {
+        LiveNotices.shared.syncCardio(
+          name: args["name"] as? String, start: (args["start"] as? NSNumber).map(Notices.date))
+      }
+      result(nil)
+    case "syncQuickLog":
       result(nil)
     case "notificationsAllowed":
       center.getNotificationSettings { settings in
@@ -149,6 +164,19 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  static func date(_ millis: NSNumber) -> Date {
+    Date(timeIntervalSince1970: millis.doubleValue / 1000)
+  }
+
+  func open(_ links: Set<UIOpenURLContext>) {
+    guard #available(iOS 16.1, *),
+      let url = links.map(\.url).first(where: { $0.scheme == LiveAttributes.scheme }),
+      let kind = LiveAttributes.Kind(rawValue: String(url.absoluteString.dropFirst(LiveAttributes.scheme.count + 1)))
+    else { return }
+    action = "dev.gzclp.tracker.\(kind.rawValue)"
+    channel?.invokeMethod("action", arguments: nil)
   }
 
   static func allowed(_ status: UNAuthorizationStatus) -> Bool {

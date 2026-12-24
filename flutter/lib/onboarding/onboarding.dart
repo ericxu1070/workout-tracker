@@ -381,11 +381,18 @@ final class Onboarding extends ChangeNotifier {
   static const done = 'done';
 
   /// The steps this phone asks. Account is left out where it would offer
-  /// nothing: an iPhone without Google sign-in, which has no sync folder.
+  /// nothing: an iPhone without Google sign-in, which has no sync folder,
+  /// unless the build offers [playData] there.
   static List<OnboardingStep> get steps => [
     for (final s in OnboardingStep.values)
-      if (s != OnboardingStep.account || hasGoogleSignIn || hasSyncFolder) s,
+      if (s != OnboardingStep.account ||
+          hasGoogleSignIn ||
+          hasSyncFolder ||
+          playData)
+        s,
   ];
+
+  static bool playData = false;
 
   final Prefs prefs;
   final StepLog log;

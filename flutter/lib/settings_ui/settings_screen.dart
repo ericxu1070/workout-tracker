@@ -177,6 +177,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final model = nav.model;
     final state = model.state;
     final account = nav.account;
+    final accountValue =
+        account?.value() ?? (hasGoogleSignIn ? 'Signed out' : null);
     final problem = account?.problem() ?? false;
     final reminders = [
       prefs.workoutReminder,
@@ -272,28 +274,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
       ),
-      const GroupHeader('Backup and sync'),
-      Group(
-        children: [
-          PageRow(
-            'Account',
-            () => open(SettingsPage.account),
-            glyph: Glyph.user,
-            first: true,
-            value: account?.value() ?? 'Signed out',
-            valueColor: problem ? p.red : null,
-          ),
-          if (hasSyncFolder)
-            PageRow(
-              'Advanced',
-              () => open(SettingsPage.advanced),
-              glyph: Glyph.sliders,
-              first: false,
-              value: failed ? 'Sync failed' : null,
-              valueColor: failed ? p.red : null,
-            ),
-        ],
-      ),
+      if (accountValue != null || hasSyncFolder) ...[
+        const GroupHeader('Backup and sync'),
+        Group(
+          children: [
+            if (accountValue != null)
+              PageRow(
+                'Account',
+                () => open(SettingsPage.account),
+                glyph: Glyph.user,
+                first: true,
+                value: accountValue,
+                valueColor: problem ? p.red : null,
+              ),
+            if (hasSyncFolder)
+              PageRow(
+                'Advanced',
+                () => open(SettingsPage.advanced),
+                glyph: Glyph.sliders,
+                first: accountValue == null,
+                value: failed ? 'Sync failed' : null,
+                valueColor: failed ? p.red : null,
+              ),
+          ],
+        ),
+      ],
       const SizedBox(height: Space.xxl),
       Group(
         children: [
