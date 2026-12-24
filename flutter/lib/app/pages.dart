@@ -540,6 +540,8 @@ final class Pages {
       alarms: model.alarms,
       pickTime: (at) => pickTime(context, at),
       goalMin: model.prefs.cardioGoalMin,
+      lifting: model.state.active != null,
+      onLifting: () => workout(context),
       stopping: stopping,
       onBack: () => Navigator.of(context).maybePop(),
     ),
