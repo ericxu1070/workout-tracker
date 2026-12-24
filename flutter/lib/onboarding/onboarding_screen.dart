@@ -25,6 +25,7 @@ import '../ui/icons.dart';
 import '../ui/muscle_map.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
+import '../workout/format.dart';
 import 'onboarding.dart';
 import 'pictures.dart';
 
@@ -980,10 +981,7 @@ class PlanWeek extends StatelessWidget {
                     ),
                     const SizedBox(width: Space.md),
                     Txt(
-                      switch (weightOf(s)) {
-                        0 => 'Body weight',
-                        final w => '$w lb',
-                      },
+                      targetText(weightOf(s)),
                       TextStyles.tabularOf(TextStyles.body),
                       color: p.accent,
                     ),
@@ -1291,7 +1289,7 @@ class _StartingWeightsPageState extends State<StartingWeightsPage> {
                 : state.name(s.ex);
             return StepRow(
               name,
-              w == 0 ? 'Body weight' : '$w lb',
+              targetText(w),
               first: i == 0,
               valueWidth: 96,
               less: 'Lighter $name',
