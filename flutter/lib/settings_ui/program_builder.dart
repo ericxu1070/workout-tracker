@@ -824,6 +824,7 @@ class _Meter extends StatelessWidget {
           ),
           child: FractionallySizedBox(
             widthFactor: (at + 1) / of,
+            heightFactor: 1,
             child: DecoratedBox(
               decoration: ShapeDecoration(
                 color: p.accent,
