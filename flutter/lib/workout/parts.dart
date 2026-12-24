@@ -33,17 +33,21 @@ class WorkoutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-    child: PageFrame(
-      top: const StatusEdge(),
-      eager: true,
-      bottom: overlay == null && bottom == null
-          ? null
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [?overlay, ?bottom],
-            ),
-      children: children,
+    child: MediaQuery.removeViewInsets(
+      context: context,
+      removeBottom: true,
+      child: PageFrame(
+        top: const StatusEdge(),
+        eager: true,
+        bottom: overlay == null && bottom == null
+            ? null
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [?overlay, ?bottom],
+              ),
+        children: children,
+      ),
     ),
   );
 }
