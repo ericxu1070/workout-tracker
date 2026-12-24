@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../log/events.dart';
@@ -209,104 +210,219 @@ class _StretchPlayerScreenState extends State<StretchPlayerScreen>
       bottom: controls,
       children: [
         NavRow(onBack: _leave),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Txt(
-                widget.routine.name,
-                TextStyles.footnote,
-                color: p.fg2,
+        Builder(
+          builder: (context) => _Fit(
+            room:
+                MediaQuery.sizeOf(context).height -
+                MediaQuery.paddingOf(context).top -
+                Sizes.row -
+                BottomRoom.of(context),
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Txt(
+                      widget.routine.name,
+                      TextStyles.footnote,
+                      color: p.fg2,
+                    ),
+                  ),
+                  const SizedBox(width: Space.sm),
+                  Txt(
+                    'Move ${player.moveIndex + 1} of ${player.moves.length}',
+                    TextStyles.tabularOf(TextStyles.footnote),
+                    color: p.fg2,
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(width: Space.sm),
-            Txt(
-              'Move ${player.moveIndex + 1} of ${player.moves.length}',
-              TextStyles.tabularOf(TextStyles.footnote),
-              color: p.fg2,
-            ),
-          ],
-        ),
-        const SizedBox(height: Space.xs),
-        ClipPath(
-          clipper: const ShapeBorderClipper(shape: StadiumBorder()),
-          child: SizedBox(
-            height: 4,
-            child: ColoredBox(
-              color: p.fill,
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: player.progressFraction.clamp(0, 1),
-                child: ColoredBox(color: p.accent),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: Space.md),
-        FigureSlot(
-          move,
-          height: 240,
-          fill: p.elevated,
-          radius: Radii.lg,
-          padding: Space.sm,
-          playing: true,
-          mirror: player.isSecondSide,
-          time: player.schedule?.pacing == null ? null : () => player.motionSec,
-        ),
-        const SizedBox(height: Space.md),
-        Wrap(
-          spacing: Space.xs,
-          runSpacing: Space.xs,
-          children: [
-            AreaTag(move.targetArea.displayName),
-            if (move.isUnilateral)
-              AreaTag(player.isSecondSide ? 'Side 2' : 'Side 1', accent: false),
-          ],
-        ),
-        const SizedBox(height: Space.xs),
-        Txt(move.name, TextStyles.title1),
-        const SizedBox(height: Space.xs),
-        Txt(move.cue, TextStyles.body),
-        const SizedBox(height: Space.lg),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.sm),
-          child: Center(child: CountdownRing(player)),
-        ),
-        const SizedBox(height: Space.md),
-        Container(
-          padding: const EdgeInsets.all(Space.sm),
-          decoration: BoxDecoration(
-            color: p.fill,
-            borderRadius: BorderRadius.circular(Radii.md),
-          ),
-          child: switch (next) {
-            null => Txt(
-              'Last move',
-              TextStyles.subhead,
-              color: p.accent,
-              align: TextAlign.center,
-            ),
-            final n => Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Txt('Next', TextStyles.footnote, color: p.fg2),
-                      Txt(n.name, TextStyles.weighted(TextStyles.subhead, 600)),
-                      Txt(moveMeta(n), TextStyles.footnote, color: p.fg2),
-                    ],
+              const SizedBox(height: Space.xs),
+              ClipPath(
+                clipper: const ShapeBorderClipper(shape: StadiumBorder()),
+                child: SizedBox(
+                  height: 4,
+                  child: ColoredBox(
+                    color: p.fill,
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: player.progressFraction.clamp(0, 1),
+                      child: ColoredBox(color: p.accent),
+                    ),
                   ),
                 ),
-                const SizedBox(width: Space.sm),
-                FigureSlot(n, height: 40, width: 40, fill: p.elevated),
-              ],
-            ),
-          },
+              ),
+              const SizedBox(height: Space.md),
+              _Gives(
+                144,
+                child: FigureSlot(
+                  move,
+                  height: 240,
+                  fill: p.elevated,
+                  radius: Radii.lg,
+                  padding: Space.sm,
+                  playing: true,
+                  mirror: player.isSecondSide,
+                  time: player.schedule?.pacing == null
+                      ? null
+                      : () => player.motionSec,
+                ),
+              ),
+              const SizedBox(height: Space.md),
+              Wrap(
+                spacing: Space.xs,
+                runSpacing: Space.xs,
+                children: [
+                  AreaTag(move.targetArea.displayName),
+                  if (move.isUnilateral)
+                    AreaTag(
+                      player.isSecondSide ? 'Side 2' : 'Side 1',
+                      accent: false,
+                    ),
+                ],
+              ),
+              const SizedBox(height: Space.xs),
+              Txt(move.name, TextStyles.title1),
+              const SizedBox(height: Space.xs),
+              Txt(move.cue, TextStyles.body),
+              const SizedBox(height: Space.lg),
+              _Gives(
+                CountdownRing.spare(context),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Space.sm),
+                  child: Center(child: CountdownRing(player)),
+                ),
+              ),
+              const SizedBox(height: Space.md),
+              Container(
+                padding: const EdgeInsets.all(Space.sm),
+                decoration: BoxDecoration(
+                  color: p.fill,
+                  borderRadius: BorderRadius.circular(Radii.md),
+                ),
+                child: switch (next) {
+                  null => Txt(
+                    'Last move',
+                    TextStyles.subhead,
+                    color: p.accent,
+                    align: TextAlign.center,
+                  ),
+                  final n => Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Txt('Next', TextStyles.footnote, color: p.fg2),
+                            Txt(
+                              n.name,
+                              TextStyles.weighted(TextStyles.subhead, 600),
+                            ),
+                            Txt(moveMeta(n), TextStyles.footnote, color: p.fg2),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: Space.sm),
+                      FigureSlot(n, height: 40, width: 40, fill: p.elevated),
+                    ],
+                  ),
+                },
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
+}
+
+/// How much height [child] may lose to keep a [_Fit] on the screen.
+class _Gives extends ParentDataWidget<_FitData> {
+  const _Gives(this.most, {required super.child});
+
+  final double most;
+
+  @override
+  void applyParentData(RenderObject renderObject) {
+    final data = renderObject.parentData! as _FitData;
+    if (data.most == most) return;
+    data.most = most;
+    renderObject.parent?.markNeedsLayout();
+  }
+
+  @override
+  Type get debugTypicalAncestorWidgetClass => _Fit;
+}
+
+class _FitData extends ContainerBoxParentData<RenderBox> {
+  double most = 0;
+}
+
+/// A column that takes what it lacks to fit in [room] from its [_Gives]
+/// children, the first one first. Past that it is taller than [room].
+class _Fit extends MultiChildRenderObjectWidget {
+  const _Fit({required this.room, required super.children});
+
+  final double room;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderFit(room);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderFit renderObject) =>
+      renderObject.room = room;
+}
+
+class _RenderFit extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _FitData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _FitData> {
+  _RenderFit(this._room);
+
+  double _room;
+  set room(double v) {
+    if (v == _room) return;
+    _room = v;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderObject child) {
+    if (child.parentData is! _FitData) child.parentData = _FitData();
+  }
+
+  @override
+  void performLayout() {
+    final wide = BoxConstraints.tightFor(width: constraints.maxWidth);
+    final all = getChildrenAsList();
+    var over = -_room;
+    for (final c in all) {
+      c.layout(wide, parentUsesSize: true);
+      over += c.size.height;
+    }
+    var y = 0.0;
+    for (final c in all) {
+      final data = c.parentData! as _FitData;
+      final less = min(max(over, 0.0), data.most);
+      if (less > 0) {
+        over -= less;
+        c.layout(
+          wide.copyWith(maxHeight: c.size.height - less),
+          parentUsesSize: true,
+        );
+      }
+      data.offset = Offset(0, y);
+      y += c.size.height;
+    }
+    size = constraints.constrain(Size(constraints.maxWidth, y));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
 }
 
 /// The countdown under way, draining every frame: getting ready or switching
@@ -314,6 +430,17 @@ class _StretchPlayerScreenState extends State<StretchPlayerScreen>
 /// for the rep under way, a segment per phase, and names the phase and rep.
 class CountdownRing extends StatelessWidget {
   const CountdownRing(this.player, {super.key});
+
+  static double _size(BuildContext context, double width) =>
+      min(MediaQuery.textScalerOf(context).scale(156), width);
+
+  /// What the ring can lose on a page before its number no longer fits.
+  static double spare(BuildContext context) => max(
+    0,
+    _size(context, MediaQuery.sizeOf(context).width - 2 * Space.lg) -
+        MediaQuery.textScalerOf(context).scale(64) -
+        44,
+  );
 
   final StretchPlayerState player;
 
@@ -369,13 +496,12 @@ class CountdownRing extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        LayoutBuilder(
-          builder: (context, c) => SizedBox.square(
-            dimension: min(
-              MediaQuery.textScalerOf(context).scale(156),
-              c.maxWidth,
+        Flexible(
+          child: LayoutBuilder(
+            builder: (context, c) => SizedBox.square(
+              dimension: _size(context, c.biggest.shortestSide),
+              child: ring,
             ),
-            child: ring,
           ),
         ),
         if (pacing != null) ...[
