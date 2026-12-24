@@ -122,8 +122,8 @@ const startAnchors = (Offset(0.5, 0.35), Offset(0.5, 0.65));
 /// the points, Skip leaves the photo unaligned, Done keeps them and closes,
 /// and "Align to this photo" makes the photo the reference. With [find],
 /// Keep fixed places both points on every photo it is sure of, all but
-/// those the user set, which Replace takes too, and leaves the rest to the
-/// user.
+/// those the user set, which Replace takes too, and leaves the rest
+/// unaligned until the user moves a point.
 class AlignEditor extends StatefulWidget {
   const AlignEditor({
     super.key,
@@ -176,7 +176,9 @@ class _AlignEditorState extends State<AlignEditor> {
   }
 
   void _go(int to, {bool keep = true}) {
-    widget.album.anchor(_file, keep ? _points : null);
+    final untouched =
+        _fixed != null && !_moved && widget.album.anchors(_file) == null;
+    widget.album.anchor(_file, keep && !untouched ? _points : null);
     if (to >= widget.shots.length) return widget.onClose();
     setState(() => _show(to));
     _read();
@@ -227,7 +229,7 @@ class _AlignEditorState extends State<AlignEditor> {
     final all = widget.shots.length;
     if (_placing case final n?) return 'Placing points, $n of $all';
     if (_fixed == null) return null;
-    if (widget.album.anchors(_file) == null) return 'Set by hand: not found';
+    if (widget.album.anchors(_file) == null) return 'Not found, set by hand';
     final set = widget.shots.where((s) => widget.album.anchors(s.file) != null);
     return 'Points on ${set.length} of $all';
   }
