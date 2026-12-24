@@ -10,6 +10,7 @@
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		2DA760292A0FF3977EBE864A /* LiveWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D670F3290247304D7E2ABC82 /* LiveWidget.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
+		556D1DB3A710C4D011BA83E0 /* SharedPasses.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9241855222DC93C979C65E70 /* SharedPasses.swift */; };
 		696719B4073BF8756AE1B178 /* QuickLogWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AFE1C25188CBACE0F028864 /* QuickLogWidget.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		75CAC9C98D9593DD8668A410 /* LiveAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DACDA220942C9189CB9A8B46 /* LiveAttributes.swift */; };
@@ -21,6 +22,8 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		993C0FE83190CC63D1D9EC88 /* RepsilonLive.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5F8408501B568D2AACE329E1 /* RepsilonLive.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1A026EE22E717C7F5F2A20C /* SharedPasses.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9241855222DC93C979C65E70 /* SharedPasses.swift */; };
+		C2DF10CF6980E3B86C8FC019 /* PassWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 752C59B507A881BB71483577 /* PassWidgets.swift */; };
 		C4B5926FC18F6A0E0D33556F /* LiveAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DACDA220942C9189CB9A8B46 /* LiveAttributes.swift */; };
 		CAC35817EA6F78C80896E367 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D370C5A51701DE54A413FBD1 /* Pods_Runner.framework */; };
 		D7816505551A361780E6CC59 /* AppLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13E25A82E14EA9059C221AE /* AppLink.swift */; };
@@ -74,10 +77,12 @@
 		5F8408501B568D2AACE329E1 /* RepsilonLive.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RepsilonLive.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		752C59B507A881BB71483577 /* PassWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PassWidgets.swift; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
 		8304FB50C59DF7620B0BED12 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		9241855222DC93C979C65E70 /* SharedPasses.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedPasses.swift; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
 		97C146EE1CF9000F007C117D /* Runner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Runner.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -85,6 +90,7 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		99E26D6229212C0EAD036563 /* AppGroup.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = AppGroup.entitlements; sourceTree = "<group>"; };
 		9AFE1C25188CBACE0F028864 /* QuickLogWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QuickLogWidget.swift; sourceTree = "<group>"; };
 		A13E25A82E14EA9059C221AE /* AppLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppLink.swift; sourceTree = "<group>"; };
 		A8FDEC006225F947AED592AB /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
@@ -188,6 +194,7 @@
 				F4B0A10000000000000000A1 /* Channels.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				F45E5B35BDF8ED9F01BB703A /* LiveNotices.swift */,
+				99E26D6229212C0EAD036563 /* AppGroup.entitlements */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -200,6 +207,8 @@
 				8304FB50C59DF7620B0BED12 /* Info.plist */,
 				A13E25A82E14EA9059C221AE /* AppLink.swift */,
 				9AFE1C25188CBACE0F028864 /* QuickLogWidget.swift */,
+				9241855222DC93C979C65E70 /* SharedPasses.swift */,
+				752C59B507A881BB71483577 /* PassWidgets.swift */,
 			);
 			name = Live;
 			path = Live;
@@ -375,6 +384,7 @@
 				75CAC9C98D9593DD8668A410 /* LiveAttributes.swift in Sources */,
 				91D34DE5F432926F9DEF5BE3 /* LiveNotices.swift in Sources */,
 				93EBAD4073A62BEC6B408EC1 /* AppLink.swift in Sources */,
+				556D1DB3A710C4D011BA83E0 /* SharedPasses.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -386,6 +396,8 @@
 				2DA760292A0FF3977EBE864A /* LiveWidget.swift in Sources */,
 				D7816505551A361780E6CC59 /* AppLink.swift in Sources */,
 				696719B4073BF8756AE1B178 /* QuickLogWidget.swift in Sources */,
+				A1A026EE22E717C7F5F2A20C /* SharedPasses.swift in Sources */,
+				C2DF10CF6980E3B86C8FC019 /* PassWidgets.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -477,8 +489,10 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
 			buildSettings = {
+				APP_GROUP = group.dev.gzclp.repsilon.debug;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Runner/AppGroup.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
@@ -611,8 +625,10 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 9740EEB21CF90195004384FC /* Debug.xcconfig */;
 			buildSettings = {
+				APP_GROUP = group.dev.gzclp.repsilon.debug;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Runner/AppGroup.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
@@ -633,8 +649,10 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
 			buildSettings = {
+				APP_GROUP = group.dev.gzclp.repsilon;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = Runner/AppGroup.entitlements;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
@@ -655,6 +673,8 @@
 			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				APP_GROUP = group.dev.gzclp.repsilon;
+				CODE_SIGN_ENTITLEMENTS = Runner/AppGroup.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_FILE = Live/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
@@ -676,6 +696,8 @@
 			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				APP_GROUP = group.dev.gzclp.repsilon.debug;
+				CODE_SIGN_ENTITLEMENTS = Runner/AppGroup.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_FILE = Live/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
@@ -698,6 +720,8 @@
 			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				APP_GROUP = group.dev.gzclp.repsilon.debug;
+				CODE_SIGN_ENTITLEMENTS = Runner/AppGroup.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_FILE = Live/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.1;

@@ -11,6 +11,10 @@ struct LiveWidgets: WidgetBundle {
     LogWeightWidget()
     LogFoodWidget()
     GymPassWidget()
+    if #available(iOS 17.0, *) {
+      PassNameWidget()
+      PassBarcodeWidget()
+    }
   }
 }
 
