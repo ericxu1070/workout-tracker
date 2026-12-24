@@ -25,14 +25,16 @@ final class ScanCancelled extends ScanResult {
   const ScanCancelled();
 }
 
-/// Play services could not open the scanner: missing, out of date, or still
-/// downloading it.
+/// The scanner could not open: on Android, Play services is missing, out of
+/// date, or still downloading it; on iOS, the camera is missing or not
+/// allowed.
 final class ScanCannotStart extends ScanResult {
   const ScanCannotStart();
 }
 
-/// Google's code scanner, which reads the code in Play services' own screen,
-/// so the app needs no camera permission (`BarcodeScanner.kt`).
+/// The phone's code scanner: on Android Google's, in Play services' own
+/// screen, which needs no camera permission (`BarcodeScanner.kt`), and on
+/// iOS a page over the camera (`BarcodeScanner.swift`).
 abstract final class Scanner {
   static const channel = MethodChannel('dev.gzclp.tracker/barcode');
 
