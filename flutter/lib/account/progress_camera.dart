@@ -61,7 +61,10 @@ final class PluginLens implements Lens {
   }
 
   @override
-  double get aspect => 1 / (_camera?.value.aspectRatio ?? 4 / 3);
+  double get aspect => switch (_camera?.value) {
+    final v? when v.isInitialized => 1 / v.aspectRatio,
+    _ => 3 / 4,
+  };
 
   @override
   Widget preview() => switch (_camera) {
