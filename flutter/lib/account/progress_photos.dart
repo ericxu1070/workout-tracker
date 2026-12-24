@@ -285,8 +285,9 @@ final class PhotoAlbum with ChangeNotifier {
 
   /// Keeps the points found on each photo of [found], and leaves one with
   /// none unaligned. A photo set by hand keeps its points unless
-  /// [replaceHand] and some were found; one in [changed], by path, stays as
-  /// it is.
+  /// [replaceHand] and some were found; one the user set or skipped, in
+  /// [changed] by path, stays as it is. The rest of these photos' groups lose
+  /// points found earlier, so all found in a group are of the same parts.
   void anchorAll(
     Map<File, Anchors?> found, {
     bool replaceHand = false,
@@ -294,7 +295,9 @@ final class PhotoAlbum with ChangeNotifier {
   }) {
     for (final MapEntry(key: photo, value: to) in found.entries) {
       _passed.add(_name(photo));
-      if (changed.contains(photo.path)) continue;
+      if (changed.contains(photo.path) && !_found.contains(_name(photo))) {
+        continue;
+      }
       if (setByHand(photo) && (!replaceHand || to == null)) continue;
       if (to == null) {
         _anchors.remove(_name(photo));
@@ -304,7 +307,18 @@ final class PhotoAlbum with ChangeNotifier {
         _found.add(_name(photo));
       }
     }
+    final looked = {for (final f in found.keys) _name(f)};
+    for (final g in [null, for (final g in _groups) g.id]) {
+      final names = {for (final s in of(g)) _name(s.file)};
+      if (names.any(looked.contains)) {
+        names.difference(looked).forEach(_dropFound);
+      }
+    }
     _save();
+  }
+
+  void _dropFound(String name) {
+    if (_found.remove(name)) _anchors.remove(name);
   }
 
   /// The photo of [shots] the others align to: the one made the reference
@@ -446,9 +460,11 @@ final class PhotoAlbum with ChangeNotifier {
     _save();
   }
 
-  /// Moves [shots] into [group], or with null out of every group.
+  /// Moves [shots] into [group], or with null out of every group; one new to
+  /// it loses points found, not set by hand, on the photos it was with.
   Future<bool> moveTo(List<Meal> shots, int? group) async {
     final to = _folder(group);
+    final before = {for (final s in of(group)) _name(s.file)};
     final moving = [
       for (final s in shots)
         if (_folderOf(s) != to) s,
@@ -459,7 +475,9 @@ final class PhotoAlbum with ChangeNotifier {
         if (_key(s.folder) == _key(to)) _name(s.file),
     };
     for (final f in [for (final s in shots) ...s.photos]) {
-      if (there.contains(_name(f))) _of.remove(_name(f));
+      if (!there.contains(_name(f))) continue;
+      _of.remove(_name(f));
+      if (!before.contains(_name(f))) _dropFound(_name(f));
     }
     _save();
     return moved;

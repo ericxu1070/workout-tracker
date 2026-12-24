@@ -260,7 +260,9 @@ class _AlignEditorState extends State<AlignEditor> {
     if (_placing case final n?) return 'Placing points, $n of $all';
     if (!_set) return 'No points, set by hand';
     if (_fixed == null) return null;
-    final set = widget.shots.where((s) => widget.album.anchors(s.file) != null);
+    final set = widget.shots.where(
+      (s) => s.file.path == _file.path || widget.album.anchors(s.file) != null,
+    );
     return 'Points on ${set.length} of $all';
   }
 
@@ -382,7 +384,6 @@ class _AlignEditorState extends State<AlignEditor> {
           child: PillButton(
             'Align to this photo',
             () => setState(() {
-              _changed.add(shot.file.path);
               _keep();
               _moved = false;
               widget.album.makeReference(widget.shots, shot.file);
@@ -488,12 +489,33 @@ class _Marker extends StatelessWidget {
   }
 }
 
-/// Follows a finger from the first touch, ahead of the page's own scroll.
-class _Grip extends StatelessWidget {
+/// Follows a finger ahead of the page's own scroll, once it has moved far
+/// enough not to be a touch.
+class _Grip extends StatefulWidget {
   const _Grip({required this.onMove, required this.child});
 
   final ValueChanged<Offset> onMove;
   final Widget child;
+
+  @override
+  State<_Grip> createState() => _GripState();
+}
+
+class _GripState extends State<_Grip> {
+  var _from = Offset.zero;
+  var _dragging = false;
+
+  void _moved(PointerMoveEvent e) {
+    if (_dragging) return widget.onMove(e.localDelta);
+    final slop = computeHitSlop(
+      e.kind,
+      MediaQuery.maybeGestureSettingsOf(context),
+    );
+    final moved = e.position - _from;
+    if (moved.distance <= slop) return;
+    _dragging = true;
+    widget.onMove(moved);
+  }
 
   @override
   Widget build(BuildContext context) => RawGestureDetector(
@@ -507,8 +529,12 @@ class _Grip extends StatelessWidget {
     },
     child: Listener(
       behavior: HitTestBehavior.opaque,
-      onPointerMove: (e) => onMove(e.localDelta),
-      child: child,
+      onPointerDown: (e) {
+        _from = e.position;
+        _dragging = false;
+      },
+      onPointerMove: _moved,
+      child: widget.child,
     ),
   );
 }
