@@ -135,7 +135,7 @@ class _NumberFieldState extends State<NumberField> {
     super.initState();
     _focus.addListener(_changed);
     _lifecycle = AppLifecycleListener(
-      onHide: () {
+      onInactive: () {
         if (_focused) _focus.unfocus();
       },
     );
