@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -254,6 +255,10 @@ class _AlignEditorState extends State<AlignEditor> {
   int get _byHand =>
       widget.shots.where((s) => widget.album.setByHand(s.file)).length;
 
+  FutureOr<Size?> _sizeOf(File photo) =>
+      knownSize(photo) ??
+      photoSize(photo).then<Size?>((s) => s, onError: (_) => null);
+
   /// Places [fixed]'s points on every photo, then shows the first one left
   /// without any, or stays put when the user changed a photo meanwhile,
   /// which keeps that change. A later pick, or leaving, drops one still
@@ -269,10 +274,7 @@ class _AlignEditorState extends State<AlignEditor> {
     for (final (i, shot) in widget.shots.indexed) {
       final marks = await widget.find!(shot.file, face: fixed == Fixed.face);
       final points = anchorsFor(fixed, marks);
-      final size = points == null
-          ? null
-          : await photoSize(shot.file)
-                .then<Size?>((s) => s, onError: (_) => null);
+      final size = points == null ? null : await _sizeOf(shot.file);
       if (!mounted || run != _run) return;
       found[shot.file] =
           size != null && inFrame(size, points!.$1) && inFrame(size, points.$2)
