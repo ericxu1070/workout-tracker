@@ -267,6 +267,7 @@ final class Pages {
             for (final m in kept.album.photos.meals())
               if (!kept.album.missing(m.file)) m,
           ],
+          hiddenPhotos: kept.album.hidden(),
           framing: kept.album.framing,
           onPhotos: () => progress(context),
         ),

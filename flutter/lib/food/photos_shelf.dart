@@ -74,6 +74,10 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
   /// Whether new photos go into Photos; null until it was first read.
   bool? get inPhotos => _full;
 
+  /// The [unseen] photos that need access to Photos to show.
+  List<({String name, String folder})> get hidden =>
+      _full == false ? unseen : const [];
+
   /// Whether [photo] is in Photos, so iOS asks the user before it is deleted.
   bool holds(File photo) => _all.any((i) => i.path == photo.path);
 

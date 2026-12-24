@@ -17,7 +17,7 @@ import '../ui/format.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
-import 'account_tab.dart' show LatestPhoto, TileOutline;
+import 'account_tab.dart' show LatestPhoto, TileOutline, photoCount;
 import 'align.dart';
 import 'framing.dart';
 import 'linked_shelf.dart';
@@ -170,6 +170,13 @@ final class PhotoAlbum with ChangeNotifier {
     final key = _key(_folder(group));
     return photos.shelf.unseen.any((u) => _key(u.folder) == key);
   }
+
+  /// How many photos of [group], or with null of the whole album, are in
+  /// Photos but need access to show.
+  int hidden([int? group]) => [
+    for (final h in library?.hidden ?? const [])
+      if (group == null || _key(h.folder) == _key(_folder(group))) h,
+  ].length;
 
   /// The Photos library behind the album on iOS, or null.
   PhotosShelf? get library => switch (photos.shelf) {
@@ -1073,7 +1080,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
           EditRows(
             names: [for (final g in groups) g.name],
             keys: [for (final g in groups) '${g.id}'],
-            trailing: (i) => _count(_album.of(groups[i].id).length),
+            trailing: (i) => _album.hidden(groups[i].id) > 0
+                ? 'Needs access'
+                : photoCount(_album.of(groups[i].id).length, 0),
             onMove: (from, to) => setState(() => _album.move(from, to)),
             onRemove: _deleteGroup,
             onTap: (i) => _name(groups[i].id, groups[i].name),
@@ -1083,12 +1092,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
       ],
     );
   }
-
-  static String? _count(int n) => switch (n) {
-    0 => null,
-    1 => '1 photo',
-    _ => '$n photos',
-  };
 
   Widget _groups(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
@@ -1105,20 +1108,30 @@ class _ProgressScreenState extends State<ProgressScreen> {
         runSpacing: Space.md,
         children: [
           for (final g in _album.groups)
-            if (_album.of(g.id).length case final n)
+            if ((_album.of(g.id).length, _album.hidden(g.id)) case (
+              final n,
+              final hidden,
+            ))
               SizedBox(
                 width: w,
                 child: VisualTile(
                   label: g.name,
-                  said: '${g.name}, ${_count(n) ?? 'no photos yet'}',
+                  said:
+                      '${g.name}, ${photoCount(n, hidden) ?? 'no photos yet'}',
                   picture: switch (_album.thumbnail(g.id)) {
-                    final f? => LatestPhoto(f, n, framing: _album.framing(f)),
+                    final f? => LatestPhoto(
+                      f,
+                      n,
+                      framing: _album.framing(f),
+                      needsAccess: hidden > 0,
+                    ),
                     null => TileOutline(
                       (color) => GlyphIcon(
                         Glyph.camera,
                         color: color,
                         size: Sizes.tileGlyph,
                       ),
+                      needsAccess: hidden > 0,
                     ),
                   },
                   onTap: () => _openGroup(g.id),
@@ -1137,6 +1150,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final name = _groupName;
     final top = name == null;
     final groups = _album.groups;
+    final hidden = _album.hidden(_group);
     return PageFrame(
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1258,18 +1272,15 @@ class _ProgressScreenState extends State<ProgressScreen> {
             ),
             const SizedBox(height: Space.lg),
           ],
-          if (_shots.isEmpty && (!top || groups.isEmpty))
+          if (_shots.isEmpty && hidden == 0 && (!top || groups.isEmpty))
             EmptyState('No ${name ?? 'progress'} photos yet'),
           if (widget.gallery case final g?
-              when top &&
-                  (_album.photos.meals().isEmpty ||
-                      _album.library?.inPhotos == false &&
-                          _album.photos.shelf.unseen.isNotEmpty))
+              when hidden > 0 || top && _album.photos.meals().isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Space.xxl),
               child: picker.GalleryAccessNote(
                 g,
-                hidden: _album.photos.shelf.unseen.length,
+                hidden: hidden,
                 onChanged: _album.load,
               ),
             ),

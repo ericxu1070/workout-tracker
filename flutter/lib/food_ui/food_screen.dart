@@ -10,6 +10,7 @@ import '../account/progress_camera.dart' show Lens;
 import '../ui/pick_time.dart';
 import '../food/food_log.dart';
 import '../food/gallery.dart';
+import '../food/photos_shelf.dart';
 import '../food/open_food_facts.dart';
 import '../food/scanner.dart';
 import '../food/usual.dart';
@@ -389,6 +390,12 @@ class _FoodScreenState extends State<FoodScreen> {
     if (mounted) _refresh(_error);
   }
 
+  int _hidden(Day day) => {
+    if (widget.food.shelf case final PhotosShelf s)
+      for (final h in s.hidden)
+        if (FoodLog.parse(h.name) case final at? when foodDay(at) == day) at,
+  }.length;
+
   /// Whether the log names a meal photo of [day] that is not listed.
   bool _missing(Day day) {
     final listed = {
@@ -523,6 +530,7 @@ class _FoodScreenState extends State<FoodScreen> {
             day: day,
             today: _today,
             error: _error,
+            hidden: _hidden(day),
             access: switch (widget.gallery) {
               final g? when _missing(day) => GalleryAccessNote(
                 g,
@@ -711,6 +719,7 @@ class FoodPage extends StatelessWidget {
     this.undo,
     this.error,
     this.access,
+    this.hidden = 0,
   });
 
   final AppState state;
@@ -735,6 +744,9 @@ class FoodPage extends StatelessWidget {
 
   /// Under the meals: how to show the day's photos the app cannot see.
   final Widget? access;
+
+  /// How many more of the day's meals need access to Photos to show.
+  final int hidden;
 
   @override
   Widget build(BuildContext context) {
@@ -916,7 +928,11 @@ class FoodPage extends StatelessWidget {
             ],
           ),
         ],
-        if (shown.isEmpty)
+        if (hidden > 0)
+          GroupHeader(
+            hidden == 1 ? '1 meal needs access' : '$hidden meals need access',
+          )
+        else if (shown.isEmpty)
           GroupHeader(day == today ? 'No meals yet today' : 'No meals logged'),
         if (access case final a?)
           Padding(
