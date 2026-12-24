@@ -2,9 +2,10 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../ui/components.dart';
 import '../ui/theme.dart';
 
-class RowZoomRoute extends PageRouteBuilder<void> {
+class RowZoomRoute extends PageRouteBuilder<void> with EdgeBack<void> {
   RowZoomRoute({
     required this.row,
     required super.pageBuilder,
@@ -25,6 +26,9 @@ class RowZoomRoute extends PageRouteBuilder<void> {
   static const dim = 1 / 5;
   static const inset = 3 / 40;
   static const titleStart = 4 / 10;
+
+  @override
+  void onEdgeBack(bool leaving) => this.leaving.value = leaving;
 
   @override
   void install() {
@@ -98,7 +102,7 @@ class RowZoomRoute extends PageRouteBuilder<void> {
         final whole = Offset.zero & box.biggest;
         return AnimatedBuilder(
           animation: animation,
-          child: child,
+          child: edgeBack(child),
           builder: (context, page) {
             final p = animation.value;
             final frame = p == 1 ? whole : Rect.lerp(_source(whole), whole, p)!;
