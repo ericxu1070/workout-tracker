@@ -171,11 +171,8 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
   }
 
   func open(_ links: Set<UIOpenURLContext>) {
-    guard #available(iOS 16.1, *),
-      let url = links.map(\.url).first(where: { $0.scheme == LiveAttributes.scheme }),
-      let kind = LiveAttributes.Kind(rawValue: String(url.absoluteString.dropFirst(LiveAttributes.scheme.count + 1)))
-    else { return }
-    action = "dev.gzclp.tracker.\(kind.rawValue)"
+    guard let name = links.lazy.compactMap({ AppLink.action($0.url) }).first else { return }
+    action = "dev.gzclp.tracker.\(name)"
     channel?.invokeMethod("action", arguments: nil)
   }
 
