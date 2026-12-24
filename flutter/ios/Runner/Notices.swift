@@ -5,12 +5,10 @@ import UserNotifications
 final class Notices: NSObject, UNUserNotificationCenterDelegate {
   static let shared = Notices()
   static let rest = "rest"
-  static let budget = 12
-  static let oldBudget = 15
+  static let budgets = ["WEIGH_IN": 7, "MEAL": 21, "STRETCH": 7, "WATER": 20, "WORKOUT": 7]
   static let waterGapMin = 90
   static let logWeight = "dev.gzclp.tracker.LOG_WEIGHT"
   static let openWorkout = "dev.gzclp.tracker.OPEN_WORKOUT"
-  static let kinds = ["WEIGH_IN", "MEAL", "STRETCH", "WATER", "WORKOUT"]
 
   var channel: FlutterMethodChannel?
   private var action: String?
@@ -27,7 +25,7 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
   }
 
   static func slots(_ kind: String) -> [String] {
-    (0..<oldBudget).map { "\(kind)-\($0)" }
+    (0..<21).map { "\(kind)-\($0)" }
   }
 
   static func components(_ time: String) -> DateComponents? {
@@ -62,6 +60,7 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
   static func reminderRequests(kind: String, times: [String]) -> [UNNotificationRequest] {
     var requests: [UNNotificationRequest] = []
     var last: DateComponents?
+    let budget = budgets[kind] ?? 0
     for time in times where requests.count < budget {
       guard let at = components(time), let words = text(kind: kind, hour: at.hour ?? 0) else {
         continue
@@ -107,7 +106,7 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
         result(nil)
       }
     case "scheduleReminder":
-      guard let kind = args["kind"] as? String, Notices.kinds.contains(kind),
+      guard let kind = args["kind"] as? String, Notices.budgets[kind] != nil,
         let times = args["times"] as? [String]
       else { return result(Notices.bad(call)) }
       center.removePendingNotificationRequests(withIdentifiers: Notices.slots(kind))
