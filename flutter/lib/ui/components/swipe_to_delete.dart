@@ -160,6 +160,9 @@ class _SwipeToDeleteState extends State<SwipeToDelete>
                 _LeftDrag: GestureRecognizerFactoryWithHandlers<_LeftDrag>(
                   () => _LeftDrag(() => _open),
                   (r) => r
+                    ..gestureSettings = MediaQuery.maybeGestureSettingsOf(
+                      context,
+                    )
                     ..onStart = _start
                     ..onUpdate = _update
                     ..onEnd = _end,
