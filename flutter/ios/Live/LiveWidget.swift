@@ -7,6 +7,10 @@ struct LiveWidgets: WidgetBundle {
     if #available(iOS 16.1, *) {
       LiveWidget()
     }
+    QuickLogWidget()
+    LogWeightWidget()
+    LogFoodWidget()
+    GymPassWidget()
   }
 }
 
@@ -52,7 +56,7 @@ struct LiveWidget: Widget {
 
 @available(iOS 16.1, *)
 extension ActivityViewContext<LiveAttributes> {
-  fileprivate var link: URL? { URL(string: "\(LiveAttributes.scheme):\(attributes.kind.rawValue)") }
+  fileprivate var link: URL { AppLink.url(attributes.kind.rawValue) }
 
   fileprivate var over: Bool {
     guard #available(iOS 16.2, *) else { return false }
