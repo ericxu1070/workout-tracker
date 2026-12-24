@@ -1,3 +1,4 @@
+import '../engine/program.dart';
 import 'app_state.dart';
 import 'events.dart';
 import 'stats.dart';
@@ -5,12 +6,28 @@ import 'stats.dart';
 /// A set's likely weight and reps, shown gray in its fields until logged.
 typedef Guess = ({int? weight, int reps});
 
+/// The effort check's answers in the open workout, by exercise and tier: the
+/// set it rated, and the weight of the sets after it until another is logged.
+typedef Efforts = Map<(String, Tier), (int, int)>;
+
 /// How set [setIndex] of [ex] in the open workout will most likely be
 /// logged: at [predictWeight], and at an
 /// earlier set's reps this workout when that set fell short at this weight
 /// and was not a single, else at the target. The AMRAP set guesses the target.
-Guess predictSet(AppState state, Exercise ex, int setIndex, {int? fallback}) {
-  final w = predictWeight(state, ex, setIndex, fallback: fallback);
+Guess predictSet(
+  AppState state,
+  Exercise ex,
+  int setIndex, {
+  int? fallback,
+  Efforts efforts = const {},
+}) {
+  final w = predictWeight(
+    state,
+    ex,
+    setIndex,
+    fallback: fallback,
+    efforts: efforts,
+  );
   final target = ex.scheme.reps;
   final amrap = ex.scheme.amrap && setIndex == ex.scheme.sets;
   return switch (_before(state, ex, setIndex)) {
@@ -21,19 +38,23 @@ Guess predictSet(AppState state, Exercise ex, int setIndex, {int? fallback}) {
 }
 
 /// Set [setIndex] of [ex]'s likely weight, the one the workout bar and its
-/// notification show for the next set too: an earlier set's this workout,
-/// else the weight done at this set last workout when the program set the
+/// notification show for the next set too: the one [efforts] gives after the
+/// set it rated, else an earlier set's this workout, else the weight done at this set last workout when the program set the
 /// same weight and another was done, else the program's, else [fallback].
 int? predictWeight(
   AppState state,
   Exercise ex,
   int setIndex, {
   int? fallback,
-}) =>
-    _before(state, ex, setIndex)?.weight ??
-    _usual(state, ex, setIndex) ??
-    ex.weight ??
-    fallback;
+  Efforts efforts = const {},
+}) {
+  final before = _before(state, ex, setIndex);
+  if (efforts[(ex.id, ex.tier)] case (final rated, final w)
+      when before?.setIndex == rated) {
+    return w;
+  }
+  return before?.weight ?? _usual(state, ex, setIndex) ?? ex.weight ?? fallback;
+}
 
 SetLogged? _before(AppState state, Exercise ex, int setIndex) {
   final today = state.active?.sets ?? const {};

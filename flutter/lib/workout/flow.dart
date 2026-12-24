@@ -216,7 +216,6 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   bool _left = false;
   final _startWeights = <(String, String, Tier), int>{};
   final _rated = <(String, String)>{};
-  final _efforts = <(String, String, Tier), (int, int)>{};
 
   AppState get _state => widget.state;
   Prefs get _prefs => widget.prefs;
@@ -312,10 +311,14 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
 
   void _rate(_Effort s, Effort effort) {
     if (_state.active case final a?) {
-      _efforts[(a.id, s.ex.id, s.ex.tier)] = (
-        s.setIndex,
-        effortWeight(_state, s.ex, s.weight, effort, _prefs.plates),
-      );
+      _prefs.setEfforts(a.id, {
+        ..._prefs.efforts(a.id),
+        (s.ex.id, s.ex.tier): (
+          s.setIndex,
+          effortWeight(_state, s.ex, s.weight, effort, _prefs.plates),
+        ),
+      });
+      _syncNotice();
     }
     _afterEffort(s);
   }
@@ -334,14 +337,13 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     _prefs.restAsked = true;
     _close();
     if (!await widget.alarms.requestNotifications() || !mounted) return;
-    unawaited(
-      widget.alarms.syncWorkout(
-        _state.active,
-        noticeNext(_state, _prefs, _now),
-      ),
-    );
+    _syncNotice();
     _armRest();
   }
+
+  void _syncNotice() => unawaited(
+    widget.alarms.syncWorkout(_state.active, noticeNext(_state, _prefs, _now)),
+  );
 
   void _dismiss() => switch (_sheet) {
     final _Effort e => _afterEffort(e),
@@ -694,10 +696,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       onEnd: _end,
       onUseSuggestion: (ex, w) => _emit(Commands.editWeight(_state, ex, w)),
       startWeights: _swapWeights,
-      efforts: {
-        for (final MapEntry(key: (id, ex, tier), :value) in _efforts.entries)
-          if (id == s.active?.id) (ex, tier): value,
-      },
+      efforts: _prefs.efforts(a.id),
       onBack: widget.onBack,
       formSeen: _prefs.level == 'noob' ? _prefs.formSeen : null,
       onFormSeen: (id) => _prefs.formSeen = {..._prefs.formSeen, id},
