@@ -56,6 +56,8 @@ final class Channels {
         switch call.method {
         case "filesDir":
           Channels.answer(result) { try Channels.filesDir().path }
+        case "packageName":
+          result(Bundle.main.bundleIdentifier)
         case "shrinkPhoto":
           guard let source = args["source"] as? String, let out = args["out"] as? String else {
             return result(Notices.bad(call))

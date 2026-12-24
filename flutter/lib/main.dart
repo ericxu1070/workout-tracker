@@ -63,7 +63,7 @@ Future<void> main() async {
   final android = Platform.isAndroid;
   final stores = await openStores();
   final dir = await filesDir();
-  final package = android
+  final package = _phone
       ? await filesChannel.invokeMethod<String>('packageName')
       : null;
   final gallery = android
