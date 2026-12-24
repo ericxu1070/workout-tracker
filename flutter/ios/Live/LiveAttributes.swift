@@ -21,7 +21,5 @@ struct LiveAttributes: ActivityAttributes {
     var rest: Rest?
   }
 
-  static let scheme = "repsilon"
-
   let kind: Kind
 }

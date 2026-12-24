@@ -10,17 +10,20 @@
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		2DA760292A0FF3977EBE864A /* LiveWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = D670F3290247304D7E2ABC82 /* LiveWidget.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
+		696719B4073BF8756AE1B178 /* QuickLogWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AFE1C25188CBACE0F028864 /* QuickLogWidget.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		75CAC9C98D9593DD8668A410 /* LiveAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DACDA220942C9189CB9A8B46 /* LiveAttributes.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		91D34DE5F432926F9DEF5BE3 /* LiveNotices.swift in Sources */ = {isa = PBXBuildFile; fileRef = F45E5B35BDF8ED9F01BB703A /* LiveNotices.swift */; };
+		93EBAD4073A62BEC6B408EC1 /* AppLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13E25A82E14EA9059C221AE /* AppLink.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		993C0FE83190CC63D1D9EC88 /* RepsilonLive.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5F8408501B568D2AACE329E1 /* RepsilonLive.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		C4B5926FC18F6A0E0D33556F /* LiveAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DACDA220942C9189CB9A8B46 /* LiveAttributes.swift */; };
 		CAC35817EA6F78C80896E367 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D370C5A51701DE54A413FBD1 /* Pods_Runner.framework */; };
+		D7816505551A361780E6CC59 /* AppLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13E25A82E14EA9059C221AE /* AppLink.swift */; };
 		F4B0A10000000000000000B1 /* Channels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A1 /* Channels.swift */; };
 		F4B0A10000000000000000B2 /* Notices.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A2 /* Notices.swift */; };
 		F4B0A10000000000000010B2 /* PhotoLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000010A2 /* PhotoLibrary.swift */; };
@@ -82,6 +85,8 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		9AFE1C25188CBACE0F028864 /* QuickLogWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = QuickLogWidget.swift; sourceTree = "<group>"; };
+		A13E25A82E14EA9059C221AE /* AppLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppLink.swift; sourceTree = "<group>"; };
 		A8FDEC006225F947AED592AB /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
 		AF93B9A5E96D3DAE34C4A925 /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
 		D370C5A51701DE54A413FBD1 /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -193,6 +198,8 @@
 				DACDA220942C9189CB9A8B46 /* LiveAttributes.swift */,
 				D670F3290247304D7E2ABC82 /* LiveWidget.swift */,
 				8304FB50C59DF7620B0BED12 /* Info.plist */,
+				A13E25A82E14EA9059C221AE /* AppLink.swift */,
+				9AFE1C25188CBACE0F028864 /* QuickLogWidget.swift */,
 			);
 			name = Live;
 			path = Live;
@@ -367,6 +374,7 @@
 				F4B0A10000000000000000B1 /* Channels.swift in Sources */,
 				75CAC9C98D9593DD8668A410 /* LiveAttributes.swift in Sources */,
 				91D34DE5F432926F9DEF5BE3 /* LiveNotices.swift in Sources */,
+				93EBAD4073A62BEC6B408EC1 /* AppLink.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -376,6 +384,8 @@
 			files = (
 				C4B5926FC18F6A0E0D33556F /* LiveAttributes.swift in Sources */,
 				2DA760292A0FF3977EBE864A /* LiveWidget.swift in Sources */,
+				D7816505551A361780E6CC59 /* AppLink.swift in Sources */,
+				696719B4073BF8756AE1B178 /* QuickLogWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
