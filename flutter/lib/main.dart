@@ -64,11 +64,10 @@ Future<void> main() async {
   final android = Platform.isAndroid;
   final stores = await openStores();
   final dir = await filesDir();
-  final phone = android || Platform.isIOS;
-  final package = phone
+  final package = _phone
       ? await filesChannel.invokeMethod<String>('packageName')
       : null;
-  final gallery = phone ? Gallery(filesChannel, galleryRootOf(package)) : null;
+  final gallery = _phone ? Gallery(filesChannel, galleryRootOf(package)) : null;
   if (android && gallery != null) {
     await moveIntoGallery(
       gallery,
@@ -95,6 +94,7 @@ Future<void> main() async {
     food: foods.food,
   );
   ExercisesAhead.on = true;
+  Onboarding.playData = playDataAllowed(package);
   runApp(
     Repsilon(
       model: model,
@@ -102,7 +102,7 @@ Future<void> main() async {
       celebrations: Celebrations(CelebrationPrefs(stores.celebrations)),
       foods: foods,
       kept: kept,
-      loadPlayData: playDataAllowed(package)
+      loadPlayData: Onboarding.playData
           ? () => loadPlayData(
               model,
               meals: foods.food,

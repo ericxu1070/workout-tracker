@@ -55,10 +55,10 @@ final class Channels {
         if PhotoLibrary.shared.handle(call, result) { return }
         let args = call.arguments as? [String: Any] ?? [:]
         switch call.method {
-        case "packageName":
-          result(Bundle.main.bundleIdentifier)
         case "filesDir":
           Channels.answer(result) { try Channels.filesDir().path }
+        case "packageName":
+          result(Bundle.main.bundleIdentifier)
         case "shrinkPhoto":
           guard let source = args["source"] as? String, let out = args["out"] as? String else {
             return result(Notices.bad(call))

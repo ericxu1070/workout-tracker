@@ -27,6 +27,7 @@ final class Palette {
   final String id;
   final String name;
   final bool dark;
+  Brightness get brightness => dark ? Brightness.dark : Brightness.light;
   final Color bg;
   final Color elevated;
   final Color fg;

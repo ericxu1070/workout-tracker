@@ -357,11 +357,12 @@ List<Widget> accountStepActions({
   final idle = ui.busy == null;
   if (!ui.signedIn) {
     return [
-      PillButton(
-        ui.busy?.label ?? 'Sign in',
-        onSignIn,
-        enabled: idle && !reading,
-      ),
+      if (hasGoogleSignIn)
+        PillButton(
+          ui.busy?.label ?? 'Sign in',
+          onSignIn,
+          enabled: idle && !reading,
+        ),
       PillButton(
         'Start fresh',
         onSkip ?? onNext,

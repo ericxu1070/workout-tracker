@@ -193,9 +193,10 @@ class _OverBottomState extends State<OverBottom> {
   @override
   Widget build(BuildContext context) {
     final bottom = widget.bottom;
+    final room = bottom == null ? 0.0 : _room;
     return Stack(
       children: [
-        Positioned.fill(child: widget.body(bottom == null ? 0 : _room)),
+        Positioned.fill(child: BottomRoom(room, child: widget.body(room))),
         if (bottom != null)
           Positioned(
             left: 0,
@@ -211,4 +212,18 @@ class _OverBottomState extends State<OverBottom> {
       ],
     );
   }
+}
+
+/// The height of the controls floating over the end of the page around it,
+/// for what has to scroll clear of them.
+class BottomRoom extends InheritedWidget {
+  const BottomRoom(this.room, {super.key, required super.child});
+
+  final double room;
+
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<BottomRoom>()?.room ?? 0;
+
+  @override
+  bool updateShouldNotify(BottomRoom oldWidget) => room != oldWidget.room;
 }

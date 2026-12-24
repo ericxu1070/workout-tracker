@@ -196,6 +196,7 @@ class _CodeFieldState extends State<CodeField> {
                 enableSuggestions: false,
                 keyboardType: TextInputType.visiblePassword,
                 textCapitalization: TextCapitalization.characters,
+                keyboardAppearance: p.brightness,
                 inputFormatters: [LengthLimitingTextInputFormatter(16)],
                 onChanged: widget.onChanged,
               ),
