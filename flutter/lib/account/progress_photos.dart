@@ -577,6 +577,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
   String? _note;
   var _noteBad = false;
   List<Meal>? _deleted;
+
+  /// The photos Photos was asked to delete, until it has.
+  List<Meal>? _going;
+
+  /// What the open photo or timelapse opened with. It pages through these
+  /// alone, so photos that arrive meanwhile never move it to another one.
+  List<Meal>? _kept;
   Timer? _undoTimer;
   var _pages = PageController();
 
@@ -599,21 +606,44 @@ class _ProgressScreenState extends State<ProgressScreen> {
   void _changed() {
     _album.sync();
     if (!_album.groups.any((g) => g.id == _group)) _group = null;
-    final at = _framing == null || _album.library == null
-        ? null
-        : _now(_shots[_viewing!]);
+    final open = _open == null ? null : _now(_open!);
     setState(() {
+      _kept = _kept?.map(_now).toList();
+      _going = _going?.map(_now).toList();
       _deleted = _deleted?.map(_now).toList();
       _picked = _picked?.map(_now).toList();
       _selected = _selected?.map(_now).toList();
       _shots = _list();
-      if (at != _shots.elementAtOrNull(_viewing ?? 0)) _framing = null;
-      if (_shots.isEmpty) {
-        _viewing = null;
-      } else if (_viewing case final v?) {
-        _viewing = v.clamp(0, _shots.length - 1);
-      }
+      if (open != null) _show(open, next: _going?.contains(open) ?? false);
+      if (_playing && _lapse.isEmpty) _leave();
     });
+  }
+
+  Meal? get _open => switch (_viewing) {
+    final v? => _shots[v],
+    null => null,
+  };
+
+  /// Shows [shot] wherever it now is in [_shots]. When it is gone, closes the
+  /// page, or with [next] shows the photo that took its place.
+  void _show(Meal shot, {bool next = false}) {
+    final at = _shots.indexOf(shot);
+    if (at < 0) _framing = null;
+    if (at < 0 && (!next || _shots.isEmpty)) return _leave();
+    final to = at < 0 ? _viewing!.clamp(0, _shots.length - 1) : at;
+    if (to == _viewing) return;
+    _pages.dispose();
+    _pages = PageController(initialPage: to);
+    _viewing = to;
+  }
+
+  /// Closes the open photo or timelapse and takes in what arrived meanwhile.
+  void _leave() {
+    _viewing = null;
+    _playing = false;
+    _aligning = false;
+    _kept = null;
+    _shots = _list();
   }
 
   /// [shot] at the path it has now, after a move into Photos.
@@ -622,10 +652,21 @@ class _ProgressScreenState extends State<ProgressScreen> {
     null => shot,
   };
 
-  List<Meal> _list() => [
-    for (final s in _album.of(_group).reversed)
-      if (!(_deleted?.contains(s) ?? false)) s,
-  ];
+  List<Meal> _list() {
+    final all = [
+      for (final s in _album.of(_group).reversed)
+        if (!(_deleted?.contains(s) ?? false)) s,
+    ];
+    final kept = _kept;
+    if (kept == null) return all;
+    // AlignEditor counts by position, so nothing leaves its list.
+    if (_aligning) return kept;
+    final there = all.toSet();
+    return [
+      for (final s in kept)
+        if (there.contains(s)) s,
+    ];
+  }
 
   String? get _groupName => switch (_group) {
     final id? => _album.groups.firstWhere((g) => g.id == id).name,
@@ -651,16 +692,15 @@ class _ProgressScreenState extends State<ProgressScreen> {
       if (n.shots case final shots?) return _moveTo(shots, made.id);
       if (!_editing) return _openGroup(made.id);
     }
-    if (mounted) setState(() => _shots = _list());
+    if (mounted) _changed();
   }
 
-  Future<void> _deleteGroup(int index) async {
-    final id = _album.groups[index].id;
+  Future<void> _deleteGroup(int id) async {
     _forget();
     final done = await _album.delete(id);
     if (!mounted) return;
     if (!done) _say('Group not deleted: its photos are still there.');
-    setState(() => _shots = _list());
+    _changed();
   }
 
   void _say(String? note, {bool bad = false}) => setState(() {
@@ -741,7 +781,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     } on Object {
       if (mounted) _say('Photo not saved.', bad: true);
     }
-    if (mounted) setState(() => _shots = _list());
+    if (mounted) _changed();
   }
 
   Future<void> _thumbnail(bool camera) async {
@@ -785,7 +825,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     } on Object {
       if (mounted) _say('Photo not saved.', bad: true);
     }
-    if (mounted) setState(() => _shots = _list());
+    if (mounted) _changed();
   }
 
   Future<void> _moveTo(List<Meal> shots, int? group) async {
@@ -799,36 +839,38 @@ class _ProgressScreenState extends State<ProgressScreen> {
         bad: true,
       );
     }
-    if (mounted) setState(() => _shots = _list());
+    if (mounted) _changed();
   }
 
   void _delete(List<Meal> shots) {
     _forget();
     if (_album.library case final l?
         when shots.every((s) => s.photos.every(l.holds))) {
-      setState(() => _selected = null);
-      return unawaited(_album.remove(shots));
+      setState(() {
+        _selected = null;
+        _going = shots;
+      });
+      return unawaited(_album.remove(shots).whenComplete(() => _going = null));
     }
     _undoTimer = Timer(const Duration(seconds: 8), _forget);
     setState(() {
       _deleted = shots;
       _selected = null;
+      final open = _open;
       _shots = _list();
-      _framing = null;
-      if (_shots.isEmpty) {
-        _viewing = null;
-      } else if (_viewing case final v?) {
-        _viewing = v.clamp(0, _shots.length - 1);
-      }
+      if (open != null) _show(open, next: true);
     });
   }
 
   void _undo() {
     _undoTimer?.cancel();
-    if (_deleted == null) return;
+    final back = _deleted?.first;
+    if (back == null) return;
     setState(() {
+      final open = _open;
       _deleted = null;
       _shots = _list();
+      if (open != null) _show(_shots.contains(back) ? back : open);
     });
   }
 
@@ -838,17 +880,30 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final shots = _deleted;
     if (shots == null) return;
     _deleted = null;
+    _kept?.removeWhere(shots.contains);
     unawaited(_album.remove(shots));
   }
 
-  void _open(int i) {
+  void _view(Meal shot) {
+    if (!_shots.contains(_now(shot))) return;
     _say(null);
-    _pages.dispose();
     setState(() {
-      _pages = PageController(initialPage: i);
-      _viewing = i;
+      _kept = [..._shots];
+      _show(_now(shot));
     });
   }
+
+  void _play() => setState(() {
+    _kept = _lapse.reversed.toList();
+    _shots = _list();
+    _playing = true;
+  });
+
+  void _align() => setState(() {
+    _kept = _lapse.reversed.toList();
+    _aligning = true;
+    _shots = _list();
+  });
 
   void _pick(Meal shot) => setState(() {
     final picked = _picked ?? [];
@@ -885,7 +940,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   List<Meal> get _lapse => [
     for (final s in _shots.reversed)
-      if (!_album.missing(s.file)) s,
+      if (_aligning || !_album.missing(s.file)) s,
   ];
 
   void _back() {
@@ -906,12 +961,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
         _forThumbnail = false;
       } else if (_aligning) {
         _aligning = false;
+        _shots = _list();
+        if (_lapse.isEmpty) _leave();
       } else if (_playing) {
-        _playing = false;
+        _leave();
       } else if (_comparing) {
         _comparing = false;
       } else if (_viewing != null) {
-        _viewing = null;
+        _leave();
         _note = null;
       } else if (_editing) {
         _editing = false;
@@ -979,7 +1036,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 onBack: _back,
                 anchors: _album.anchors,
                 reference: _album.reference(_lapse),
-                onAlign: () => setState(() => _aligning = true),
+                onAlign: _align,
               ),
             ),
             if (_aligning)
@@ -1121,7 +1178,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 ? 'Needs access'
                 : photoCount(_album.of(groups[i].id).length, 0),
             onMove: (from, to) => setState(() => _album.move(from, to)),
-            onRemove: _deleteGroup,
+            onRemove: (i) => _deleteGroup(groups[i].id),
             onTap: (i) => _name(groups[i].id, groups[i].name),
             tapLabel: (name) => 'Rename $name',
           ),
@@ -1323,11 +1380,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
             ),
           if (_shots.isNotEmpty) ...[
             if (!busy && _shots.length >= 2) ...[
-              PillButton(
-                'Play timelapse',
-                () => setState(() => _playing = true),
-                glyph: Glyph.play,
-              ),
+              PillButton('Play timelapse', _play, glyph: Glyph.play),
               const SizedBox(height: Space.lg),
             ],
             if (busy)
@@ -1350,7 +1403,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   spacing: Space.sm,
                   runSpacing: Space.md,
                   children: [
-                    for (final (i, shot) in _shots.indexed)
+                    for (final shot in _shots)
                       SizedBox(
                         width: w,
                         child: _Tile(
@@ -1364,7 +1417,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                               ? _pick(shot)
                               : selected != null
                               ? _select(shot)
-                              : _open(i),
+                              : _view(shot),
                           onLongPress: picked == null
                               ? () => _select(shot)
                               : null,
@@ -1413,6 +1466,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, c) => PageView.builder(
+                  key: ObjectKey(_pages),
                   controller: _pages,
                   itemCount: _shots.length,
                   onPageChanged: (i) => setState(() {

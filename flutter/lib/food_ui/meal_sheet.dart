@@ -439,6 +439,16 @@ class _MealSheetState extends State<MealSheet>
     _go((_at + lean).round(), pages);
   }
 
+  @override
+  void didUpdateWidget(MealSheet old) {
+    super.didUpdateWidget(old);
+    final photos = old.meal.photos;
+    final name = photoName(photos[math.min(_page, photos.length - 1)]);
+    if (photoName(widget.meal.photos[math.min(_page, _last)]) == name) return;
+    final at = widget.meal.photos.indexWhere((f) => photoName(f) == name);
+    if (at >= 0) _page = at;
+  }
+
   void _onEditing(File photo, bool on) {
     final name = photoName(photo);
     if (_editing.contains(name) == on) return;

@@ -375,9 +375,8 @@ class _FoodScreenState extends State<FoodScreen> {
   Future<void> _deleteMeal(_MealOpen s) async {
     if (!identical(_sheet, s)) return;
     setState(() => _sheet = null);
-    final meal = _fresh(s.meal);
-    final gone = await widget.food.delete(meal);
-    if (gone || !Platform.isIOS) _forget(meal.photos);
+    final gone = await widget.food.delete(s.meal);
+    if (gone || !Platform.isIOS) _forget(s.meal.photos);
     if (mounted) _refresh(_error);
   }
 
@@ -419,10 +418,7 @@ class _FoodScreenState extends State<FoodScreen> {
   }
 
   Meal _fresh(Meal meal) =>
-      _meals
-          .where((m) => m.at.epochSecond == meal.at.epochSecond)
-          .firstOrNull ??
-      meal;
+      _meals.where((m) => m.at == meal.at).firstOrNull ?? meal;
 
   Future<void> _scanBarcode(Day day) async {
     setState(() => _error = null);
