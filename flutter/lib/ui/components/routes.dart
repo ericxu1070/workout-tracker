@@ -165,6 +165,7 @@ class PushRoute<T> extends PageRouteBuilder<T> with EdgeBack<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) => _under(
+    context,
     secondaryAnimation,
     SlideTransition(
       position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(
@@ -189,19 +190,24 @@ class PushRoute<T> extends PageRouteBuilder<T> with EdgeBack<T> {
     Animation<double> secondary,
     bool snapshot,
     Widget? child,
-  ) => _under(secondary, child ?? const SizedBox.shrink());
+  ) => _under(context, secondary, child ?? const SizedBox.shrink());
 
-  static Widget _under(Animation<double> secondary, Widget child) =>
-      FadeTransition(
-        opacity: ReverseAnimation(
-          CurvedAnimation(
-            parent: secondary,
-            curve: const Interval(0, 2 / 3, curve: Curves.fastOutSlowIn),
-            reverseCurve: Curves.fastOutSlowIn.flipped,
-          ),
-        ),
-        child: child,
-      );
+  static Widget _under(
+    BuildContext context,
+    Animation<double> secondary,
+    Widget child,
+  ) => FadeTransition(
+    opacity: ReverseAnimation(
+      Navigator.of(context).userGestureInProgress
+          ? secondary
+          : CurvedAnimation(
+              parent: secondary,
+              curve: const Interval(0, 2 / 3, curve: Curves.fastOutSlowIn),
+              reverseCurve: Curves.fastOutSlowIn.flipped,
+            ),
+    ),
+    child: child,
+  );
 }
 
 /// Page physics that settle a swipe on [Motion.pages].
