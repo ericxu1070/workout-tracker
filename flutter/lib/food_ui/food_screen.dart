@@ -389,6 +389,12 @@ class _FoodScreenState extends State<FoodScreen> {
     if (mounted) _refresh(_error);
   }
 
+  /// Whether [photos] are all in Photos, which keeps deleted ones a while.
+  bool _inPhotos(List<File> photos) => switch (widget.food.shelf) {
+    final PhotosShelf s => photos.every(s.holds),
+    _ => false,
+  };
+
   int _hidden(Day day) => {
     if (widget.food.shelf case final PhotosShelf s)
       for (final h in s.hidden)
@@ -602,7 +608,13 @@ class _FoodScreenState extends State<FoodScreen> {
     _MealOpen(delete: true) => [
       SheetTitle(
         'Delete this meal?',
-        body: s.meal.photos.length == 1
+        body: _inPhotos(s.meal.photos)
+            ? s.meal.photos.length == 1
+                  ? 'Its photo is deleted from Photos, where Recently Deleted '
+                        'keeps it for 30 days.'
+                  : 'Its ${s.meal.photos.length} photos are deleted from '
+                        'Photos, where Recently Deleted keeps them for 30 days.'
+            : s.meal.photos.length == 1
             ? 'Its photo is deleted from this phone and cannot be recovered.'
             : 'Its ${s.meal.photos.length} photos are deleted from this phone '
                   'and cannot be recovered.',
@@ -615,11 +627,13 @@ class _FoodScreenState extends State<FoodScreen> {
       ),
     ],
     _MealOpen(remove: final photo?) => [
-      const SheetTitle(
+      SheetTitle(
         'Remove this photo?',
-        body:
-            'It is deleted from this phone and cannot be recovered. The meal '
-            'keeps its other photos.',
+        body: _inPhotos([photo])
+            ? 'It is deleted from Photos, where Recently Deleted keeps it for '
+                  '30 days. The meal keeps its other photos.'
+            : 'It is deleted from this phone and cannot be recovered. The meal '
+                  'keeps its other photos.',
       ),
       CancelOr(
         'Remove photo',

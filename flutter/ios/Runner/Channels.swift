@@ -71,13 +71,14 @@ final class Channels {
           }
         case "saveTimelapse":
           guard let photos = args["photos"] as? [String], let dates = args["dates"] as? [String],
-            let slotMs = args["slotMs"] as? Int, let fade = args["fade"] as? Bool
+            let slotMs = args["slotMs"] as? Int, let fade = args["fade"] as? Bool,
+            let folder = args["folder"] as? String
           else { return result(Notices.bad(call)) }
           let aligns = args["aligns"] as? [Any] ?? photos.map { _ in NSNull() }
           Channels.answer(result) {
             try await Timelapse.save(
               photos: photos.map { URL(fileURLWithPath: $0) }, dates: dates, slotMs: slotMs, fade: fade,
-              aligns: aligns.map { Timelapse.align($0 as? [Double]) })
+              aligns: aligns.map { Timelapse.align($0 as? [Double]) }, folder: folder)
           }
         default:
           result(FlutterMethodNotImplemented)

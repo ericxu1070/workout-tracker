@@ -1,5 +1,4 @@
 import Flutter
-import ImageIO
 import Photos
 import PhotosUI
 import UniformTypeIdentifiers
@@ -75,7 +74,7 @@ final class PhotoLibrary: NSObject {
     FlutterError(code: "photos", message: error.localizedDescription, details: nil)
   }
 
-  private var allowed: Bool { library.authorizationStatus(for: .readWrite) == .authorized }
+  var allowed: Bool { library.authorizationStatus(for: .readWrite) == .authorized }
 
   private func access() -> String {
     switch library.authorizationStatus(for: .readWrite) {
@@ -136,6 +135,12 @@ final class PhotoLibrary: NSObject {
       folders(root).first.flatMap { PHCollectionListChangeRequest(for: $0) }
       ?? PHCollectionListChangeRequest.creationRequestForCollectionList(withTitle: root)
     folder.addChildCollections([album.placeholderForCreatedAssetCollection] as NSArray)
+  }
+
+  /// Adds [asset] to the album of [path] when the app has full access; only inside a change block.
+  func shelve(_ asset: PHObject, _ path: String) {
+    guard allowed, let (root, title) = try? place(path) else { return }
+    add([asset], root, title)
   }
 
   private func list(_ path: String, deep: Bool, known: [String: String]) throws -> [[String: Any]] {
@@ -300,14 +305,16 @@ final class PhotoLibrary: NSObject {
     picker.presentationController?.delegate = self
   }
 
-  /// Makes [out] a copy of [uri]: upright, at most 1,440 px on its long edge, a JPEG with the photo's own EXIF time.
+  /// Makes [out] a copy of [uri] as `ShrinkPhoto` writes it, with the photo's own EXIF time.
   private func copy(_ uri: String, _ out: URL, _ result: @escaping (Any?) -> Void) {
-    func write(_ source: CGImageSource?) {
+    func write(_ source: URL) {
+      let part = out.appendingPathExtension("part")
+      defer {
+        try? FileManager.default.removeItem(at: part)
+        try? FileManager.default.removeItem(at: source)
+      }
       do {
-        guard let source = source else { throw Failure("Cannot read the photo") }
-        let part = out.appendingPathExtension("part")
-        defer { try? FileManager.default.removeItem(at: part) }
-        try Self.shrink(source, part)
+        try ShrinkPhoto.write(source: source, out: part, taken: nil, offset: nil)
         guard rename(part.path, out.path) == 0 else { throw Failure("Cannot write \(out.lastPathComponent)") }
         result(out.path)
       } catch {
@@ -315,39 +322,24 @@ final class PhotoLibrary: NSObject {
       }
     }
     work.async {
-      if let file = self.stashed(uri) {
-        write(CGImageSourceCreateWithURL(file as CFURL, nil))
-        try? FileManager.default.removeItem(at: file)
-        return
-      }
-      guard let asset = self.asset(uri) else { return write(nil) }
+      if let file = self.stashed(uri) { return write(file) }
+      guard let asset = self.asset(uri) else { return result(Self.error(Failure("Cannot read the photo"))) }
       let options = PHImageRequestOptions()
       options.isNetworkAccessAllowed = true
       options.deliveryMode = .highQualityFormat
       PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) { data, _, _, _ in
-        self.work.async { write(data.flatMap { CGImageSourceCreateWithData($0 as CFData, nil) }) }
+        self.work.async {
+          let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+          do {
+            guard let data else { throw Failure("Cannot read the photo") }
+            try data.write(to: file)
+            write(file)
+          } catch {
+            result(Self.error(error))
+          }
+        }
       }
     }
-  }
-
-  private static func shrink(_ source: CGImageSource, _ out: URL) throws {
-    let small: [CFString: Any] = [
-      kCGImageSourceCreateThumbnailFromImageAlways: true,
-      kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceThumbnailMaxPixelSize: 1440,
-    ]
-    guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, small as CFDictionary),
-      let to = CGImageDestinationCreateWithURL(out as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
-    else { throw Failure("Cannot read the photo") }
-    let all = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-    let exif = all?[kCGImagePropertyExifDictionary] as? [CFString: Any] ?? [:]
-    let time = exif.filter {
-      $0.key == kCGImagePropertyExifDateTimeOriginal || $0.key == kCGImagePropertyExifOffsetTimeOriginal
-    }
-    CGImageDestinationAddImage(
-      to, image,
-      [kCGImageDestinationLossyCompressionQuality: 0.82, kCGImagePropertyExifDictionary: time] as CFDictionary)
-    guard CGImageDestinationFinalize(to) else { throw Failure("Cannot write \(out.lastPathComponent)") }
   }
 }
 

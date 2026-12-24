@@ -161,7 +161,7 @@ class _TimelapseViewState extends State<TimelapseView>
     setState(() {
       _saving = false;
       _noteBad = bad != null;
-      _note = bad ?? 'Saved to the gallery.';
+      _note = bad ?? 'Saved to ${Platform.isIOS ? 'Photos' : 'the gallery'}.';
     });
   }
 

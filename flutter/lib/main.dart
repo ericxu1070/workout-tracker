@@ -166,6 +166,7 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
               'dates': v.dates,
               'slotMs': v.slot.inMilliseconds,
               'fade': v.fade,
+              if (Platform.isIOS) 'folder': '${gallery!.root}/Timelapses',
               'aligns': [
                 for (final a in v.aligns)
                   if (a == null) null else [a.a, a.b, a.dx, a.dy],
