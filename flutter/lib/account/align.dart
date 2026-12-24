@@ -191,7 +191,16 @@ class _AlignEditorState extends State<AlignEditor> {
     _moved = false;
   }
 
-  void _move(int which, Offset to) => setState(() {
+  /// Moves point [which] by [d] on the frame, never off it. A frame can
+  /// bring several moves, so each starts from where the last one ended.
+  void _move(int which, Size box, Size image, Offset d) => setState(() {
+    final from = which == 1 ? _points.$1 : _points.$2;
+    final at = onFrame(box, image, from) + d;
+    final to = onPhoto(
+      box,
+      image,
+      Offset(at.dx.clamp(0, box.width), at.dy.clamp(0, box.height)),
+    );
     _points = which == 1 ? (to, _points.$2) : (_points.$1, to);
     _moved = true;
   });
@@ -285,7 +294,7 @@ class _AlignEditorState extends State<AlignEditor> {
                         box,
                         size,
                         which == 1 ? _points.$1 : _points.$2,
-                        (to) => _move(which, to),
+                        (d) => _move(which, box, size, d),
                       ),
                 ],
               );
@@ -401,17 +410,6 @@ class _Marker extends StatelessWidget {
 
   Offset get _shown => onFrame(box, image, at);
 
-  void _by(Offset d) {
-    final to = _shown + d;
-    onMove(
-      onPhoto(
-        box,
-        image,
-        Offset(to.dx.clamp(0, box.width), to.dy.clamp(0, box.height)),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
@@ -430,19 +428,19 @@ class _Marker extends StatelessWidget {
         customSemanticsActions: {
           if (shown.dy > 0)
             CustomSemanticsAction(label: 'Move Point $which up'): () =>
-                _by(Offset(0, -step)),
+                onMove(Offset(0, -step)),
           if (shown.dy < box.height)
             CustomSemanticsAction(label: 'Move Point $which down'): () =>
-                _by(Offset(0, step)),
+                onMove(Offset(0, step)),
           if (shown.dx > 0)
             CustomSemanticsAction(label: 'Move Point $which left'): () =>
-                _by(Offset(-step, 0)),
+                onMove(Offset(-step, 0)),
           if (shown.dx < box.width)
             CustomSemanticsAction(label: 'Move Point $which right'): () =>
-                _by(Offset(step, 0)),
+                onMove(Offset(step, 0)),
         },
         child: _Grip(
-          onMove: _by,
+          onMove: onMove,
           child: Center(
             child: Container(
               width: dot,
