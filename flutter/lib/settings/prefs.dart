@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import '../engine/plates.dart';
+import '../engine/program.dart';
+import '../log/predict.dart';
 import '../log/water.dart';
 import '../stretch/coach_lines.dart';
 import 'store.dart';
@@ -181,6 +184,27 @@ final class Prefs {
   /// Whether the first rest already asked to allow notifications.
   bool get restAsked => _get(_p, 'rest_asked', false);
   set restAsked(bool v) => _set(_p, 'rest_asked', v);
+
+  /// The effort check's answers in [workout]; only the newest workout's are
+  /// kept.
+  Efforts efforts(String workout) => switch (_efforts) {
+    [final String id, ...final rows] when id == workout => {
+      for (final [ex as String, tier, set as int, weight as int] in rows)
+        (ex, Tier.values.byName(tier as String)): (set, weight),
+    },
+    _ => const {},
+  };
+  void setEfforts(String workout, Efforts v) => _set(
+    _p,
+    'efforts',
+    jsonEncode([
+      workout,
+      for (final MapEntry(key: (ex, tier), value: (set, weight)) in v.entries)
+        [ex, tier.name, set, weight],
+    ]),
+  );
+  List<dynamic> get _efforts =>
+      jsonDecode(_get(_p, 'efforts', '[]')) as List<dynamic>;
 
   bool get warmups => _get(_p, 'warmups', true);
   set warmups(bool v) => _set(_p, 'warmups', v);

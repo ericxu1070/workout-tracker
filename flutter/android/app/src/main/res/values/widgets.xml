@@ -11,4 +11,5 @@
     <string name="widget_pass_wide_about">Your gym pass barcode, ready for the scanner</string>
     <string name="widget_quick_log">Quick log</string>
     <string name="widget_quick_log_about">Log weight and Log food</string>
+    <bool name="pass_light">true</bool>
 </resources>
