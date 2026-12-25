@@ -39,8 +39,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: tests
+          - name: tests (0)
             not: '!'
+            shard: --total-shards 2 --shard-index 0
+          - name: tests (1)
+            not: '!'
+            shard: --total-shards 2 --shard-index 1
           - name: layout (0)
             not: ''
             shard: --total-shards 2 --shard-index 0
