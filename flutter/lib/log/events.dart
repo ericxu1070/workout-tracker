@@ -563,6 +563,7 @@ final class OneOff extends Event {
     this.left,
     this.right,
     this.seconds,
+    this.maxAttempt = false,
   });
 
   final String id;
@@ -575,6 +576,7 @@ final class OneOff extends Event {
   final int? left;
   final int? right;
   final int? seconds;
+  final bool maxAttempt;
 
   @override
   String get type => 'one_off';
@@ -592,6 +594,7 @@ final class OneOff extends Event {
     ('left', left),
     ('right', right),
     ('seconds', seconds),
+    ('max_attempt', maxAttempt ? true : null),
   ];
 }
 
@@ -1178,6 +1181,7 @@ Event _decodeEvent(_Fields f, String type) => switch (type) {
     left: f.int32OrNull('left'),
     right: f.int32OrNull('right'),
     seconds: f.int32OrNull('seconds'),
+    maxAttempt: f.booleanOr('max_attempt', false),
   ),
   'one_off_clear' => OneOffCleared(id: f.str('id')),
   'exercise_meta' => ExerciseMeta(
