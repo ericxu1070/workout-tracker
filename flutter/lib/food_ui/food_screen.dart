@@ -1071,7 +1071,7 @@ class _UsualRow extends StatelessWidget {
     final p = RepsilonTheme.of(context);
     final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
     final mark = Stack(
-      alignment: Alignment.center,
+      alignment: stacked ? Alignment.centerLeft : Alignment.centerRight,
       children: [
         Visibility(
           visible: !eaten,
@@ -1079,6 +1079,7 @@ class _UsualRow extends StatelessWidget {
           maintainAnimation: true,
           maintainSize: true,
           child: SmallPill(
+            key: ValueKey(eaten),
             'Again',
             onAgain,
             label: 'Log ${est.label} again',
