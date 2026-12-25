@@ -111,8 +111,11 @@ void main() {
       final log = await _open(tester, kit);
       expect(find.text('Your usual lunch'), findsOneWidget);
       expect(find.text('Oatmeal'), findsNothing);
+      final below = tester.getTopLeft(find.text('Packaged food'));
       await _tap(tester, 'Again');
-      expect(find.text('Again'), findsNothing);
+      expect(tester.getTopLeft(find.text('Packaged food')), below);
+      expect(find.text('Again').hitTestable(), findsNothing);
+      expect(find.bySemanticsLabel('Log Chicken salad again'), findsNothing);
       expect(find.text('Lunch · 450–620 kcal'), findsOneWidget);
       expect(
         log.lines(),
@@ -127,7 +130,7 @@ void main() {
         ], kit.clock),
       );
       await _tap(tester, 'Undo');
-      expect(find.text('Again'), findsOneWidget);
+      expect(find.text('Again').hitTestable(), findsOneWidget);
       expect(find.text('Lunch · 450–620 kcal'), findsNothing);
       await _tap(tester, 'Again');
       final names = [
@@ -145,12 +148,12 @@ void main() {
       final kit = Kit();
       final log = await _open(tester, kit, hour: 10);
       expect(find.text('Your usual breakfast'), findsOneWidget);
-      expect(find.text('Again'), findsOneWidget);
+      expect(find.text('Again').hitTestable(), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Logged\$')), findsOneWidget);
       await _tap(tester, 'Again');
       final e = log.state.foodEstimates[FoodLog.scanName(kit.clock)]!;
       expect((e.barcode, e.servings, e.kcalLow), (yogurt.barcode, 1.5, 225));
-      expect(find.text('Again'), findsNothing);
+      expect(find.text('Again').hitTestable(), findsNothing);
       await tester.tap(find.bySemanticsLabel('Day before'));
       await tester.pumpAndSettle();
       expect(find.text('Your usual breakfast'), findsNothing);

@@ -1056,7 +1056,8 @@ class FoodPage extends StatelessWidget {
   }
 }
 
-/// A usual food with Again, which logs it now, or a check once it is eaten.
+/// A usual food with Again, which logs it now, or a check once it is eaten, in
+/// the same space so that no row moves under the finger.
 class _UsualRow extends StatelessWidget {
   const _UsualRow(this.est, this.eaten, this.onAgain, this.first);
 
@@ -1069,17 +1070,28 @@ class _UsualRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
-    final mark = eaten
-        ? Semantics(
-            label: 'Logged',
-            child: GlyphIcon(Glyph.check, color: p.accent, size: 20),
-          )
-        : SmallPill(
+    final mark = Stack(
+      alignment: Alignment.center,
+      children: [
+        Visibility(
+          visible: !eaten,
+          maintainState: true,
+          maintainAnimation: true,
+          maintainSize: true,
+          child: SmallPill(
             'Again',
             onAgain,
             label: 'Log ${est.label} again',
             writes: true,
-          );
+          ),
+        ),
+        if (eaten)
+          Semantics(
+            label: 'Logged',
+            child: GlyphIcon(Glyph.check, color: p.accent, size: 20),
+          ),
+      ],
+    );
     return Semantics(
       container: true,
       child: GroupRow(
