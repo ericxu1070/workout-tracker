@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../food/food_log.dart';
@@ -595,16 +597,16 @@ final class PhotoAlbum with ChangeNotifier {
 }
 
 /// The progress photos of [album], each named for its time (as meal photos
-/// are) in the phone's gallery, never in the log or a sync. They
-/// start ungrouped; Add group, and Edit, add groups, which show as tiles,
-/// each with its thumbnail, and open to their own photos. Edit also
-/// renames, reorders and deletes them. The photos show newest first, each
-/// opens full screen to swipe between or delete with undo; Compare sets
-/// two in one frame with a line to drag, and Play timelapse shows them in order. Take photo
-/// opens [lens] with the last photo of the same group, or the last
-/// ungrouped one, over it as a guide, or the system camera where there is
-/// no [lens]. With a [gallery], an empty album says how to show photos an
-/// earlier install saved.
+/// are) in the phone's gallery, never in the log or a sync. The page is the
+/// player: one group's photo large, picked from the menu at the top, its
+/// weeks as a strip of film under it, and Compare, the shutter and Play in
+/// the bottom row. Photos start ungrouped. The shutter opens [lens] in the
+/// same frame with the last photo of the group over it as a guide, or asks
+/// between the system camera and the library where there is no [lens]; a
+/// photo it took plays the timelapse once. Edit holds the rest: the open
+/// photo's frame, group and delete, the group's cover and name, every photo
+/// in a grid to select from, and the groups. With a [gallery], an empty
+/// album says how to show photos an earlier install saved.
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({
     super.key,
@@ -627,6 +629,7 @@ class ProgressScreen extends StatefulWidget {
 
   /// Null where the phone has no gallery to save to.
   final Future<void> Function(TimelapseVideo video)? saveVideo;
+
   final Lens? lens;
 
   /// Null where the phone cannot place the timelapse's points itself.
@@ -637,9 +640,16 @@ class ProgressScreen extends StatefulWidget {
   State<ProgressScreen> createState() => _ProgressScreenState();
 }
 
-class _ProgressScreenState extends State<ProgressScreen> {
+/// The pages over the photo: every photo in a grid, and the groups.
+enum _Page { photos, groups }
+
+class _ProgressScreenState extends State<ProgressScreen>
+    with SingleTickerProviderStateMixin {
   PhotoAlbum get _album => widget.album;
-  int? _group;
+  late int? _group = _firstGroup();
+
+  /// Whether the user picked [_group], so photos that arrive do not change it.
+  var _settled = false;
   late List<Meal> _shots = _list();
   var _adding = false;
   var _editing = false;
@@ -647,13 +657,34 @@ class _ProgressScreenState extends State<ProgressScreen> {
   ({int? id, String name, List<Meal>? shots})? _naming;
   int? _viewing;
   Framing? _framing;
+
+  /// Whether Frame was opened from the page, not from the open photo.
+  var _frameOnly = false;
   List<Meal>? _selected;
-  var _moving = false;
+  List<Meal>? _moving;
+  _Page? _page;
+  var _menu = false;
+  var _access = false;
   var _comparing = false;
   var _shooting = false;
   var _forThumbnail = false;
-  var _playing = false;
   var _aligning = false;
+
+  /// The photo on the page; null for the latest.
+  Meal? _on;
+
+  late final Ticker _ticker = createTicker(_tick);
+  var _t = Duration.zero;
+  var _from = Duration.zero;
+  var _speed = 1;
+  var _fade = true;
+
+  /// Whether the timelapse began by itself, so any touch stops it.
+  var _auto = false;
+
+  var _sharing = false;
+  var _busy = false;
+  String? _shareNote;
   String? _note;
   var _noteBad = false;
   List<Meal>? _deleted;
@@ -661,7 +692,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   /// The photos Photos was asked to delete, until it has.
   List<Meal>? _going;
 
-  /// What the open photo, Compare or timelapse opened with. It pages through these
+  /// What the open photo, Compare, Align or the timelapse started with. It pages through these
   /// alone, so photos that arrive meanwhile never move it to another one.
   List<Meal>? _kept;
   Timer? _undoTimer;
@@ -673,11 +704,28 @@ class _ProgressScreenState extends State<ProgressScreen> {
     _album.sync();
     _album.photos.addListener(_changed);
     unawaited(_album.load());
+    _readSizes();
+  }
+
+  /// The first group with a photo; with none, ungrouped while a photo is.
+  int? _firstGroup() {
+    for (final g in _album.groups) {
+      if (_album.of(g.id).isNotEmpty) return g.id;
+    }
+    return _album.of(null).isEmpty ? _album.groups.firstOrNull?.id : null;
+  }
+
+  Future<void> _readSizes() async {
+    final film = _film;
+    if (!film.any((s) => knownSize(s.file) == null)) return;
+    await readSizes(film);
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     _album.photos.removeListener(_changed);
+    _ticker.dispose();
     _forget();
     _pages.dispose();
     super.dispose();
@@ -685,18 +733,25 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   void _changed() {
     _album.sync();
-    if (!_album.groups.any((g) => g.id == _group)) _group = null;
+    if (!_settled || _group != null && _groupName == null) {
+      _group = _firstGroup();
+    }
     final open = _open == null ? null : _now(_open!);
     setState(() {
       _kept = _kept?.map(_now).toList();
       _going = _going?.map(_now).toList();
       _deleted = _deleted?.map(_now).toList();
+      _on = _on == null ? null : _now(_on!);
+      _moving = _moving?.map(_now).toList();
       _selected = _selected?.map(_now).toList();
       _shots = _list();
       if (open != null) _show(open, next: _going?.contains(open) ?? false);
-      if (_playing && _lapse.isEmpty) _leave();
-      if (_comparing && _lapse.length < 2) _leave();
+      if (_film.length < 2) {
+        if (_comparing) _leave();
+        _halt();
+      }
     });
+    _readSizes();
   }
 
   Meal? get _open => switch (_viewing) {
@@ -717,11 +772,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
     _viewing = to;
   }
 
-  /// Closes the open photo or timelapse and takes in what arrived meanwhile.
+  /// Closes the open photo, Compare or Align and takes in what arrived meanwhile.
   void _leave() {
     _viewing = null;
     _comparing = false;
-    _playing = false;
     _aligning = false;
     _kept = null;
     _shots = _list();
@@ -750,15 +804,21 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   String? get _groupName => switch (_group) {
-    final id? => _album.groups.firstWhere((g) => g.id == id).name,
+    final id? => _album.groups.where((g) => g.id == id).firstOrNull?.name,
     null => null,
   };
 
   void _openGroup(int? id) => setState(() {
     _group = id;
+    _settled = true;
+    _ticker.stop();
+    _kept = null;
     _shots = _list();
+    _on = null;
+    _page = null;
     _selected = null;
     _note = null;
+    _readSizes();
   });
 
   Future<void> _saveName(({int? id, String name, List<Meal>? shots}) n) async {
@@ -836,22 +896,31 @@ class _ProgressScreenState extends State<ProgressScreen> {
     }
   }
 
-  void _openCamera({required bool thumbnail}) {
+  /// Shows the camera when [camera]. The library opens over the page it was
+  /// asked for on, the camera too, which stays when nothing is picked.
+  void _openFor(bool camera, {required bool thumbnail}) {
     setState(() {
+      _halt();
+      _settled = true;
       _adding = false;
       _thumbing = false;
-      _shooting = widget.lens != null;
+      if (camera) _shooting = widget.lens != null;
       _forThumbnail = thumbnail;
     });
     _say(null);
   }
 
+  void _closeCamera(List<Object>? picked) {
+    if (!mounted || (picked?.isEmpty ?? false) && _note == null) return;
+    setState(() => _shooting = false);
+  }
+
   Future<void> _add(bool camera) async {
     final group = _group;
-    _openCamera(thumbnail: false);
+    _openFor(camera, thumbnail: false);
     if (camera && _shooting) return;
-    setState(() => _shooting = false);
     final picked = await _take(camera);
+    _closeCamera(picked);
     if (picked == null) return;
     final now = widget.now();
     try {
@@ -865,15 +934,16 @@ class _ProgressScreenState extends State<ProgressScreen> {
     } on Object {
       if (mounted) _say('Photo not saved.', bad: true);
     }
+    _on = null;
     if (mounted) _changed();
   }
 
   Future<void> _thumbnail(bool camera) async {
     final group = _group!;
-    _openCamera(thumbnail: true);
+    _openFor(camera, thumbnail: true);
     if (camera && _shooting) return;
-    setState(() => _shooting = false);
     final picked = await _take(camera);
+    _closeCamera(picked);
     if (picked case [final f, ...final rest]) {
       for (final r in rest) {
         if (r.file.existsSync()) r.file.deleteSync();
@@ -886,14 +956,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
     try {
       await _album.choose(group, photo, widget.now(), uri: uri);
     } on Object {
-      if (mounted) _say('Thumbnail not saved.', bad: true);
+      if (mounted) _say('Cover not saved.', bad: true);
     }
   }
 
   Future<void> _useNewest() async {
     setState(() => _thumbing = false);
     if (!await _album.clear(_group!) && mounted) {
-      _say('Thumbnail not changed.', bad: true);
+      _say('Cover not changed.', bad: true);
     }
   }
 
@@ -904,17 +974,24 @@ class _ProgressScreenState extends State<ProgressScreen> {
       _forThumbnail = false;
     });
     if (thumbnail) return _choose(_group!, shot);
+    var saved = true;
     try {
       await _album.add(_group, shot, widget.now());
     } on Object {
+      saved = false;
       if (mounted) _say('Photo not saved.', bad: true);
     }
-    if (mounted) _changed();
+    if (!mounted) return;
+    _on = null;
+    _changed();
+    if (!saved || _film.length < 2 || !Motion.on(context)) return;
+    await readSizes(_film);
+    if (mounted && !_covered && !_menu && !_sharing) _play(auto: true);
   }
 
   Future<void> _moveTo(List<Meal> shots, int? group) async {
     setState(() {
-      _moving = false;
+      _moving = null;
       _selected = null;
     });
     final done = await _album.moveTo(shots, group);
@@ -991,17 +1068,108 @@ class _ProgressScreenState extends State<ProgressScreen> {
     });
   }
 
-  void _play() => setState(() {
-    _kept = _lapse.reversed.toList();
-    _shots = _list();
-    _playing = true;
+  Duration get _slot =>
+      timelapseSlot(timelapseSpeeds[_speed].$2, math.max(1, _film.length));
+
+  (int, double) get _frameNow =>
+      timelapseAt(_t, math.max(1, _film.length), _slot, _fade);
+
+  void _tick(Duration t) => setState(() {
+    _t = t - _from;
+    if (_t >= _slot * _film.length) _halt();
+  });
+
+  /// Plays the photos once, oldest first, and stops on the latest.
+  void _play({bool auto = false}) => setState(() {
+    _note = null;
+    _auto = auto;
+    _t = _from = Duration.zero;
+    _halt();
+    _kept = [..._shots];
+    _ticker.start();
+  });
+
+  /// Ends the timelapse on [on], or on the latest photo.
+  void _halt([Meal? on]) {
+    if (!_ticker.isActive) return;
+    _ticker.stop();
+    _on = on;
+    _leave();
+  }
+
+  /// Stops on the photo showing.
+  void _stop() => setState(() => _halt(_film.elementAtOrNull(_frameNow.$1)));
+
+  void _compare() => setState(() {
+    _halt();
+    _kept = [..._shots];
+    _comparing = true;
+  });
+
+  void _pickSpeed(int i) => setState(() {
+    final (at, _) = _frameNow;
+    final elapsed = _t + _from;
+    _speed = i;
+    _from = elapsed - _slot * at;
+    _t = _slot * at;
   });
 
   void _align() => setState(() {
-    _kept = _lapse.reversed.toList();
+    _halt();
+    _kept = _film.reversed.toList();
     _aligning = true;
     _shots = _list();
   });
+
+  String _dateOf(Meal s) => Fmt.shortDate(s.at.date, widget.now().date);
+
+  /// Runs [run] while no photo changes its path.
+  Future<void> _still(Future<void> Function() run) => switch (_album.library) {
+    final l? => l.still(() async {
+      await WidgetsBinding.instance.endOfFrame;
+      await run();
+    }),
+    null => run(),
+  };
+
+  Future<void> _withVideo(Future<void> Function(TimelapseVideo video) use) =>
+      _still(() async {
+        final film = _film;
+        await readSizes(film);
+        await use((
+          photos: [for (final s in film) s.file],
+          dates: [for (final s in film) _dateOf(s)],
+          slot: _slot,
+          fade: _fade,
+          aligns: [for (final s in film) lineUp(_album, film, s.file)],
+        ));
+      });
+
+  /// Saves the timelapse from its sheet and closes it; on a failure the sheet
+  /// stays and says so.
+  Future<void> _save() async {
+    setState(() {
+      _busy = true;
+      _shareNote = null;
+    });
+    String? bad;
+    try {
+      await _withVideo(widget.saveVideo!);
+    } on Object catch (e) {
+      bad = e is PlatformException && e.code == 'not_allowed'
+          ? "Video not saved. Allow Photos in the phone's settings."
+          : 'Video not saved.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _shareNote = bad;
+      if (bad == null) _sharing = false;
+    });
+    if (bad == null) {
+      _say('Saved to ${Platform.isIOS ? 'Photos' : 'the gallery'}.');
+    }
+  }
 
   void _select(Meal shot) => setState(() {
     final selected = _selected ?? [];
@@ -1015,52 +1183,43 @@ class _ProgressScreenState extends State<ProgressScreen> {
   });
 
   bool get _covered =>
-      _editing ||
-      _group != null ||
-      _viewing != null ||
-      _comparing ||
-      _selected != null ||
-      _shooting ||
-      _playing;
+      _page != null || _viewing != null || _comparing || _shooting || _aligning;
 
-  List<Meal> get _lapse => [
+  /// The page's photos, oldest first; a link with nothing to show is only in
+  /// the grid.
+  List<Meal> get _film => [
     for (final s in _shots.reversed)
       if (_aligning || !_album.missing(s.file)) s,
   ];
 
-  void _back() {
-    if (_selected == null &&
-        !_shooting &&
-        !_playing &&
-        !_comparing &&
-        _viewing == null &&
-        !_editing) {
-      return _openGroup(null);
-    }
-    setState(() {
-      if (_framing != null) {
-        _framing = null;
-      } else if (_shooting) {
-        _shooting = false;
-        _forThumbnail = false;
-      } else if (_aligning) {
-        _aligning = false;
-        _shots = _list();
-        if (_lapse.isEmpty) _leave();
-      } else if (_playing) {
-        _leave();
-      } else if (_comparing) {
-        _leave();
-      } else if (_viewing != null) {
-        _leave();
-        _note = null;
-      } else if (_editing) {
-        _editing = false;
-      } else {
-        _selected = null;
-      }
-    });
+  void _unframe() {
+    _framing = null;
+    if (_frameOnly) _leave();
+    _frameOnly = false;
   }
+
+  void _back() => setState(() {
+    if (_framing != null) {
+      _unframe();
+    } else if (_shooting) {
+      _shooting = false;
+      _forThumbnail = false;
+    } else if (_aligning) {
+      _leave();
+    } else if (_comparing) {
+      _leave();
+    } else if (_viewing != null) {
+      _on = _album.missing(_open!.file) ? _on : _open;
+      _leave();
+      _note = null;
+    } else if (_editing) {
+      _editing = false;
+    } else if (_selected != null) {
+      _selected = null;
+    } else {
+      _page = null;
+    }
+  });
 
   bool _allLinked(List<Meal> shots) =>
       shots.every((s) => _album.linked(s.file));
@@ -1080,20 +1239,54 @@ class _ProgressScreenState extends State<ProgressScreen> {
   Widget build(BuildContext context) {
     final today = widget.now().date;
     final name = _groupName;
+    final film = _film;
+    final at = film.isEmpty ? null : _at(film);
+    final frames = filmFrames([for (final s in film) s.at.date], today);
     return PopScope(
       canPop:
-          !_covered && !_adding && !_thumbing && !_moving && _naming == null,
+          !_covered &&
+          !_adding &&
+          !_thumbing &&
+          !_menu &&
+          !_sharing &&
+          !_access &&
+          _moving == null &&
+          _naming == null,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         if (_adding) return setState(() => _adding = false);
-        if (_moving) return setState(() => _moving = false);
+        if (_menu) return setState(() => _menu = false);
+        if (_sharing) return setState(() => _sharing = false);
+        if (_access) return setState(() => _access = false);
+        if (_moving != null) return setState(() => _moving = null);
         if (_thumbing) return setState(() => _thumbing = false);
         if (_naming != null) return setState(() => _naming = null);
         _back();
       },
       child: Stack(
         children: [
-          Positioned.fill(child: _grid(context, today)),
+          Positioned.fill(
+            child: ExcludeSemantics(
+              excluding: _covered,
+              child: _player(context, film, at, frames),
+            ),
+          ),
+          if (_ticker.isActive && _auto)
+            Positioned.fill(
+              child: Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (_) => _stop(),
+              ),
+            ),
+          if (_page == _Page.photos)
+            Positioned.fill(
+              child: ExcludeSemantics(
+                excluding: _viewing != null,
+                child: _grid(context, today),
+              ),
+            ),
+          if (_page == _Page.groups)
+            Positioned.fill(child: _groupsPage(context)),
           if (_viewing case final v?) ...[
             Positioned.fill(child: _viewer(context, v, today)),
             if (_framing case final f?)
@@ -1102,56 +1295,41 @@ class _ProgressScreenState extends State<ProgressScreen> {
           if (_comparing)
             Positioned.fill(
               child: CompareView(
-                key: ValueKey(_lapse.length),
+                key: ValueKey(film.length),
                 album: _album,
-                shots: _lapse,
-                frames: filmFrames([for (final s in _lapse) s.at.date], today),
-                dateOf: (s) => Fmt.shortDate(s.at.date, today),
+                shots: film,
+                frames: frames,
+                dateOf: _dateOf,
                 onBack: _back,
               ),
             ),
-          if (_playing) ...[
+          if (_aligning)
             Positioned.fill(
-              child: TimelapseView(
-                shots: _lapse,
-                dateOf: (s) => Fmt.shortDate(s.at.date, today),
-                save: widget.saveVideo,
-                still: switch (_album.library) {
-                  final l? => (run) => l.still(() async {
-                    await WidgetsBinding.instance.endOfFrame;
-                    await run();
-                  }),
-                  null => null,
-                },
-                onBack: _back,
-                anchors: _album.anchors,
-                reference: _album.reference(_lapse),
-                onAlign: _align,
+              child: AlignEditor(
+                album: _album,
+                shots: film,
+                dateOf: _dateOf,
+                onClose: _back,
+                find: widget.findLandmarks,
               ),
             ),
-            if (_aligning)
-              Positioned.fill(
-                child: AlignEditor(
-                  album: _album,
-                  shots: _lapse,
-                  dateOf: (s) => Fmt.shortDate(s.at.date, today),
-                  onClose: _back,
-                  find: widget.findLandmarks,
-                ),
-              ),
-          ],
           if (_shooting)
             if (widget.lens case final lens?)
               Positioned.fill(
                 child: CameraView(
                   lens: lens,
-                  ghost: _forThumbnail
+                  ghost: _forThumbnail ? null : film.lastOrNull?.file,
+                  title: _forThumbnail ? 'Cover photo' : name ?? 'Add photo',
+                  strip: _forThumbnail || film.isEmpty
                       ? null
-                      : _shots
-                            .where((s) => !_album.missing(s.file))
-                            .firstOrNull
-                            ?.file,
-                  title: _forThumbnail ? 'Thumbnail' : name ?? 'Add photo',
+                      : FilmStrip(
+                          shots: film,
+                          frames: frames.last == null
+                              ? frames
+                              : [...frames, null],
+                          at: null,
+                          dateOf: _dateOf,
+                        ),
                   onShot: _shot,
                   onLibrary: () =>
                       _forThumbnail ? _thumbnail(false) : _add(false),
@@ -1160,15 +1338,65 @@ class _ProgressScreenState extends State<ProgressScreen> {
               ),
           Positioned.fill(
             child: Sheet(
+              visible: _menu,
+              onDismiss: () => setState(() => _menu = false),
+              children: [if (_menu) ..._edits(at == null ? null : film[at])],
+            ),
+          ),
+          Positioned.fill(
+            child: Sheet(
+              visible: _sharing,
+              onDismiss: () => setState(() => _sharing = false),
+              children: [
+                const SheetTitle('Save video'),
+                Segmented(
+                  [for (final (n, _) in timelapseSpeeds) n],
+                  _speed,
+                  (i) => setState(() => _speed = i),
+                ),
+                Segmented(
+                  const ['Crossfade', 'Hard cut'],
+                  _fade ? 0 : 1,
+                  (i) => setState(() => _fade = i == 0),
+                ),
+                if (_shareNote case final n?)
+                  Txt(
+                    n,
+                    TextStyles.footnote,
+                    color: RepsilonTheme.of(context).red,
+                  ),
+                PillButton(
+                  _busy ? 'Saving video' : 'Save video',
+                  _save,
+                  primary: true,
+                  enabled: !_busy,
+                ),
+              ],
+            ),
+          ),
+          Positioned.fill(
+            child: Sheet(
+              visible: _access,
+              onDismiss: () => setState(() => _access = false),
+              children: [?_accessNote(onSurface: true)],
+            ),
+          ),
+          Positioned.fill(
+            child: Sheet(
               visible: _adding,
               onDismiss: () => setState(() => _adding = false),
               children: [
                 SheetTitle(name == null ? 'Add photo' : 'Add to $name'),
-                PillPair(
-                  'Choose photo',
-                  () => _add(false),
-                  'Take photo',
-                  () => _add(true),
+                PillWithRound(
+                  PillButton(
+                    'Take photo',
+                    () => _add(true),
+                    primary: true,
+                    glyph: Glyph.camera,
+                  ),
+                  glyph: Glyph.image,
+                  label: 'Choose photo',
+                  onTap: () => _add(false),
                 ),
               ],
             ),
@@ -1179,15 +1407,20 @@ class _ProgressScreenState extends State<ProgressScreen> {
               onDismiss: () => setState(() => _thumbing = false),
               children: [
                 if ((_group, name) case (final g?, _?)) ...[
-                  const SheetTitle('Thumbnail'),
-                  PillPair(
-                    'Choose photo',
-                    () => _thumbnail(false),
-                    'Take photo',
-                    () => _thumbnail(true),
+                  const SheetTitle('Cover photo'),
+                  PillWithRound(
+                    PillButton(
+                      'Take photo',
+                      () => _thumbnail(true),
+                      primary: true,
+                      glyph: Glyph.camera,
+                    ),
+                    glyph: Glyph.image,
+                    label: 'Choose photo',
+                    onTap: () => _thumbnail(false),
                   ),
                   if (_album.chosen(g) != null)
-                    PillButton('Use newest photo', _useNewest),
+                    PillButton('Use newest photo', _useNewest, onSurface: true),
                 ],
               ],
             ),
@@ -1225,10 +1458,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
           ),
           Positioned.fill(
             child: Sheet(
-              visible: _moving,
-              onDismiss: () => setState(() => _moving = false),
+              visible: _moving != null,
+              onDismiss: () => setState(() => _moving = null),
               children: [
-                if (_selected case final shots? when _moving) ...[
+                if (_moving case final shots?) ...[
                   const SheetTitle('Move to group'),
                   Group(
                     children: [
@@ -1240,6 +1473,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
                             Expanded(child: Txt(name, TextStyles.body)),
                           ],
                         ),
+                      AddRow('New group', () {
+                        setState(() => _moving = null);
+                        _name(null, '', shots);
+                      }, first: _targets().isEmpty),
                     ],
                   ),
                 ],
@@ -1330,63 +1567,308 @@ class _ProgressScreenState extends State<ProgressScreen> {
     },
   );
 
-  Widget _grid(BuildContext context, Day today) {
+  int _at(List<Meal> film) {
+    if (_ticker.isActive) return _frameNow.$1.clamp(0, film.length - 1);
+    final i = _on == null ? -1 : film.indexOf(_on!);
+    return i < 0 ? film.length - 1 : i;
+  }
+
+  /// Where the photos are kept and what deleting the app does to them.
+  Widget _privacy() => Txt(
+    switch (_album.library) {
+      final l? when l.inPhotos != false =>
+        'Photos you take are in the Photos app, in the Body albums of '
+            'its ${widget.gallery!.root.split('/').last} folder, and '
+            'back up with it. Photos you choose stay where they are.',
+      final l? when l.unasked =>
+        'New photos stay in this app, and deleting the app deletes '
+            'them.',
+      _? => picker.allowInSettings,
+      null =>
+        'Photos you take are in your gallery under '
+            '${widget.gallery?.body ?? bodyFolder} and back up with '
+            'it. Photos you choose stay where they are; the app\'s '
+            'copy is not backed up and goes when the app is '
+            'uninstalled.',
+    },
+    TextStyles.footnote,
+    color: RepsilonTheme.of(context).fg2,
+  );
+
+  bool get _waiting => _album.library?.waiting ?? false;
+
+  Widget? _accessNote({bool onSurface = false}) => switch (widget.gallery) {
+    final g? => picker.GalleryAccessNote(
+      g,
+      hidden: _album.hidden(_group),
+      waiting: _waiting,
+      onSurface: onSurface,
+      onChanged: () {
+        setState(() => _access = false);
+        _album.load();
+      },
+    ),
+    null => null,
+  };
+
+  Widget _player(
+    BuildContext context,
+    List<Meal> film,
+    int? at,
+    List<int?> frames,
+  ) {
     final p = RepsilonTheme.of(context);
-    final selected = _selected;
-    final busy = selected != null;
-    final name = _groupName;
-    final top = name == null;
     final groups = _album.groups;
+    final playing = _ticker.isActive;
+    final many = film.length > 1;
     final hidden = _album.hidden(_group);
-    final waiting =
-        top && !busy && !_editing && (_album.library?.waiting ?? false);
-    return PageFrame(
-      bottom: Column(
+    final shot = at == null ? null : film[at];
+    final showsNote = at == null || hidden > 0 || _waiting;
+    return FilmFrame(
+      onBack: widget.onBack,
+      title: groups.isEmpty
+          ? FitTxt('Progress photos', TextStyles.title2)
+          : Dropdown<int?>(
+              label: 'Group',
+              text: _groupName ?? 'Ungrouped',
+              options: [
+                for (final g in groups)
+                  (
+                    g.id,
+                    _album.hidden(g.id) > 0
+                        ? '${g.name}, needs access'
+                        : g.name,
+                  ),
+                (null, 'Ungrouped'),
+              ],
+              selected: _group,
+              onPick: _openGroup,
+            ),
+      actions: [
+        if (many && widget.saveVideo != null)
+          IconButton(Glyph.image, 'Save video', () {
+            _stop();
+            setState(() {
+              _sharing = true;
+              _shareNote = null;
+            });
+          }),
+        IconButton(Glyph.sliders, 'Edit', () {
+          _stop();
+          _say(null);
+          setState(() {
+            _menu = true;
+            _settled = true;
+          });
+        }),
+      ],
+      aspect: shot == null && MediaQuery.textScalerOf(context).scale(10) > 13
+          ? null
+          : progressAspect,
+      photo: shot == null
+          ? _empty(context, hidden)
+          : Pressable(
+              onTap: () => playing ? _stop() : _view(shot),
+              scale: 1,
+              label: 'Progress photo, ${_dateOf(shot)}',
+              child: _photo(context, film, at!),
+            ),
+      line: shot == null
+          ? null
+          : Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.xs,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Txt(
+                      _dateOf(film[_dated(film, at!)]),
+                      TextStyles.tabularOf(TextStyles.title2),
+                    ),
+                    if (playing)
+                      Dropdown<int>(
+                        label: 'Speed',
+                        text: timelapseSpeeds[_speed].$1,
+                        options: [
+                          for (final (i, (n, _)) in timelapseSpeeds.indexed)
+                            (i, n),
+                        ],
+                        selected: _speed,
+                        onPick: _pickSpeed,
+                      )
+                    else if (many)
+                      SmallPill('Align', _align),
+                  ],
+                ),
+                if (_note case final n?)
+                  Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),
+                if (showsNote && widget.gallery != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: SmallPill(
+                      hidden > 0
+                          ? '$hidden more ${hidden == 1 ? 'needs' : 'need'} access'
+                          : 'Move photos to Photos',
+                      () => setState(() => _access = true),
+                    ),
+                  ),
+              ],
+            ),
+      strip: shot == null
+          ? null
+          : FilmStrip(
+              shots: film,
+              frames: frames,
+              at: at,
+              dateOf: _dateOf,
+              onPick: (i) => setState(() {
+                _halt();
+                _on = film[i];
+              }),
+              onAdd: _shutter,
+            ),
+      controls: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _undoBar(viewer: false),
-          if (!_editing)
-            BottomBar(
-              children: selected != null
-                  ? [
-                      PillButton(
-                        _allLinked(selected) ? 'Remove' : 'Delete',
-                        () => _delete(selected),
-                        danger: true,
-                        glyph: Glyph.trash,
-                      ),
-                      PillButton(
-                        'Move to group',
-                        () => setState(() => _moving = true),
-                        enabled: _targets().isNotEmpty,
-                      ),
-                      PillButton('New group', () => _name(null, '', selected)),
-                    ]
-                  : [
-                      PillButton(
-                        'Add photo',
-                        () => setState(() => _adding = true),
-                        primary: true,
-                        glyph: Glyph.plus,
-                      ),
-                      if (_lapse.length >= 2)
-                        PillButton(
-                          'Compare',
-                          () => setState(() {
-                            _kept = [..._shots];
-                            _comparing = true;
-                          }),
-                        ),
-                    ],
-            ),
+          if (_page == null) _undoBar(viewer: false),
+          FilmControls(
+            start: many
+                ? FilmTool(Glyph.contrast, 'Compare', _compare)
+                : FilmTool(Glyph.image, 'Library', () => _add(false)),
+            label: 'Add photo',
+            onShutter: _shutter,
+            due: frames.last == null,
+            end: !many
+                ? null
+                : playing
+                ? FilmTool(Glyph.pause, 'Stop', _stop)
+                : FilmTool(Glyph.play, 'Play', _play),
+          ),
         ],
       ),
+    );
+  }
+
+  void _shutter() => widget.lens == null
+      ? setState(() => _adding = true)
+      : unawaited(_add(true));
+
+  /// The photo whose date shows: the one under until the next is half in.
+  int _dated(List<Meal> film, int at) =>
+      _ticker.isActive && Motion.on(context) && _frameNow.$2 < 0.5
+      ? (at - 1) % film.length
+      : at;
+
+  Widget _photo(BuildContext context, List<Meal> film, int at) {
+    final shown = _ticker.isActive && Motion.on(context) ? _frameNow.$2 : 1.0;
+    Widget lined(int i) =>
+        LinedPhoto(film[i].file, lineUp(_album, film, film[i].file));
+    return ColoredBox(
+      color: RepsilonTheme.of(context).fill,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (shown < 1) lined((at - 1) % film.length),
+          Opacity(key: const ValueKey(0), opacity: shown, child: lined(at)),
+        ],
+      ),
+    );
+  }
+
+  /// The page without a photo: the frame the first one goes in, saying where
+  /// photos are kept until there is one.
+  Widget _empty(BuildContext context, int hidden) {
+    final p = RepsilonTheme.of(context);
+    final first = _album.shots.isEmpty;
+    return Container(
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        border: Border.all(color: p.fg3),
+        borderRadius: BorderRadius.circular(Radii.lg),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(Space.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.lg,
+          children: [
+            if (hidden == 0)
+              EmptyState('No ${_groupName ?? 'progress'} photos yet'),
+            if (_note case final n?)
+              Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),
+            if (first) _privacy(),
+            if (hidden > 0 || _waiting || first) ?_accessNote(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// What Edit offers for [shot], the photo on the page, and its group.
+  List<Widget> _edits(Meal? shot) {
+    void then(VoidCallback go) {
+      setState(() => _menu = false);
+      go();
+    }
+
+    Widget row(String text, VoidCallback go, {bool first = false}) => GroupRow(
+      first: first,
+      onTap: () => then(go),
+      children: [Expanded(child: Txt(text, TextStyles.body))],
+    );
+    return [
+      const SheetTitle('Edit'),
+      if (shot != null)
+        Group(
+          children: [
+            row('Frame this photo', () {
+              _view(shot);
+              setState(() {
+                _framing = _album.framing(shot.file);
+                _frameOnly = true;
+              });
+            }, first: true),
+            row('Move this photo', () => setState(() => _moving = [shot])),
+          ],
+        ),
+      Group(
+        children: [
+          row(
+            'All photos',
+            () => setState(() => _page = _Page.photos),
+            first: true,
+          ),
+          if ((_group, _groupName) case (final id?, final name?)) ...[
+            row('Cover photo', () => setState(() => _thumbing = true)),
+            row('Rename $name', () => _name(id, name)),
+          ],
+          row('Groups', () => setState(() => _page = _Page.groups)),
+        ],
+      ),
+      if (shot != null)
+        PillButton(
+          _album.linked(shot.file) ? 'Remove this photo' : 'Delete this photo',
+          () => then(() => _delete([shot])),
+          danger: true,
+          onSurface: true,
+        ),
+      _privacy(),
+    ];
+  }
+
+  Widget _groupsPage(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return PageFrame(
       children: [
         NavRow(
-          onBack: !busy && !_editing && top ? widget.onBack : _back,
-          trailing: !busy && top
-              ? Pressable(
+          onBack: _back,
+          trailing: _album.groups.isEmpty && !_editing
+              ? null
+              : Pressable(
                   onTap: () => setState(() => _editing = !_editing),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: Space.sm),
@@ -1396,44 +1878,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
                       color: p.accent,
                     ),
                   ),
-                )
-              : null,
+                ),
         ),
-        PageTitle(name ?? 'Progress photos'),
-        if (top) ...[
-          const SizedBox(height: Space.sm),
-          Txt(
-            switch (_album.library) {
-              final l? when l.inPhotos != false =>
-                'Photos you take are in the Photos app, in the Body albums of '
-                    'its ${widget.gallery!.root.split('/').last} folder, and '
-                    'back up with it. Photos you choose stay where they are.',
-              final l? when l.unasked =>
-                'New photos stay in this app, and deleting the app deletes '
-                    'them.',
-              _? => picker.allowInSettings,
-              null =>
-                'Photos you take are in your gallery under '
-                    '${widget.gallery?.body ?? bodyFolder} and back up with '
-                    'it. Photos you choose stay where they are; the app\'s '
-                    'copy is not backed up and goes when the app is '
-                    'uninstalled.',
-            },
-            TextStyles.footnote,
-            color: p.fg2,
-          ),
-        ],
-        if (widget.gallery case final g? when waiting)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.xxl),
-            child: picker.GalleryAccessNote(
-              g,
-              hidden: hidden,
-              waiting: true,
-              onChanged: _album.load,
-            ),
-          ),
-        if (_note case final n? when _viewing == null) ...[
+        const PageTitle('Groups'),
+        if (_note case final n?) ...[
           const SizedBox(height: Space.sm),
           Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),
         ],
@@ -1441,88 +1889,97 @@ class _ProgressScreenState extends State<ProgressScreen> {
         if (_editing)
           _editor(context)
         else ...[
-          if (!busy && top) ...[
-            if (groups.isNotEmpty) ...[
-              _groups(context),
-              const SizedBox(height: Space.md),
-            ],
-            PillButton('Add group', () => _name(null, ''), glyph: Glyph.plus),
-            const SizedBox(height: Space.xxl),
-            if (groups.isNotEmpty && _shots.isNotEmpty) ...[
-              Txt('Ungrouped', TextStyles.title3),
-              const SizedBox(height: Space.md),
-            ],
-          ],
-          if (!busy && !top) ...[
-            PillButton(
-              'Thumbnail',
-              () => setState(() => _thumbing = true),
-              glyph: Glyph.image,
-            ),
-            const SizedBox(height: Space.lg),
-          ],
-          if (_shots.isEmpty && hidden == 0 && (!top || groups.isEmpty))
-            EmptyState('No ${name ?? 'progress'} photos yet'),
-          if (widget.gallery case final g?
-              when !waiting && (hidden > 0 || top && _album.shots.isEmpty))
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.xxl),
-              child: picker.GalleryAccessNote(
-                g,
-                hidden: hidden,
-                onChanged: _album.load,
-              ),
-            ),
-          if (_shots.isNotEmpty) ...[
-            if (!busy && _shots.length >= 2) ...[
-              PillButton('Play timelapse', _play, glyph: Glyph.play),
-              const SizedBox(height: Space.lg),
-            ],
-            if (selected != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Space.md),
-                child: Txt('${selected.length} selected', TextStyles.headline),
-              ),
-            LayoutBuilder(
-              builder: (context, c) {
-                final columns = MediaQuery.textScalerOf(context).scale(10) > 13
-                    ? 2
-                    : 3;
-                final w = (c.maxWidth - Space.sm * (columns - 1)) / columns;
-                final named = <String, int>{};
-                Key key(File f) {
-                  final name = f.uri.pathSegments.last;
-                  final nth = named.update(
-                    name,
-                    (n) => n + 1,
-                    ifAbsent: () => 0,
-                  );
-                  return ValueKey((name, nth));
-                }
+          if (_album.groups.isEmpty)
+            const EmptyState('No groups yet')
+          else
+            _groups(context),
+          const SizedBox(height: Space.lg),
+          PillButton('Add group', () => _name(null, ''), glyph: Glyph.plus),
+        ],
+      ],
+    );
+  }
 
-                return Wrap(
-                  spacing: Space.sm,
-                  runSpacing: Space.md,
-                  children: [
-                    for (final shot in _shots)
-                      SizedBox(
-                        key: key(shot.file),
-                        width: w,
-                        child: _Tile(
-                          shot,
-                          Fmt.shortDate(shot.at.date, today),
-                          framing: _album.framing(shot.file),
-                          picked: selected?.contains(shot),
-                          onTap: () =>
-                              selected != null ? _select(shot) : _view(shot),
-                          onLongPress: () => _select(shot),
-                        ),
-                      ),
-                  ],
-                );
-              },
+  Widget _grid(BuildContext context, Day today) {
+    final p = RepsilonTheme.of(context);
+    final selected = _selected;
+    return PageFrame(
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _undoBar(viewer: false),
+          if (selected != null)
+            BottomBar(
+              children: [
+                PillButton(
+                  _allLinked(selected) ? 'Remove' : 'Delete',
+                  () => _delete(selected),
+                  danger: true,
+                  glyph: Glyph.trash,
+                ),
+                PillButton(
+                  'Move to group',
+                  () => setState(() => _moving = selected),
+                ),
+              ],
             ),
-          ],
+        ],
+      ),
+      children: [
+        NavRow(onBack: _back),
+        PageTitle(
+          _groupName ??
+              (_album.groups.isEmpty ? 'Progress photos' : 'Ungrouped'),
+        ),
+        if (_note case final n? when _viewing == null) ...[
+          const SizedBox(height: Space.sm),
+          Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),
+        ],
+        const SizedBox(height: Space.xxl),
+        if (_shots.isEmpty)
+          EmptyState('No ${_groupName ?? 'progress'} photos yet')
+        else ...[
+          if (selected != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.md),
+              child: Txt('${selected.length} selected', TextStyles.headline),
+            ),
+          LayoutBuilder(
+            builder: (context, c) {
+              final columns = MediaQuery.textScalerOf(context).scale(10) > 13
+                  ? 2
+                  : 3;
+              final w = (c.maxWidth - Space.sm * (columns - 1)) / columns;
+              final named = <String, int>{};
+              Key key(File f) {
+                final name = f.uri.pathSegments.last;
+                final nth = named.update(name, (n) => n + 1, ifAbsent: () => 0);
+                return ValueKey((name, nth));
+              }
+
+              return Wrap(
+                spacing: Space.sm,
+                runSpacing: Space.md,
+                children: [
+                  for (final shot in _shots)
+                    SizedBox(
+                      key: key(shot.file),
+                      width: w,
+                      child: _Tile(
+                        shot,
+                        Fmt.shortDate(shot.at.date, today),
+                        framing: _album.framing(shot.file),
+                        picked: selected?.contains(shot),
+                        onTap: () =>
+                            selected != null ? _select(shot) : _view(shot),
+                        onLongPress: () => _select(shot),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         ],
       ],
     );
@@ -1663,7 +2120,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
               ),
               PillButton('Done', () {
                 _album.frame(shot.file, f);
-                setState(() => _framing = null);
+                setState(_unframe);
               }, primary: true),
             ],
           ),
