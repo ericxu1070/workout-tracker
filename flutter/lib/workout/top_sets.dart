@@ -18,6 +18,7 @@ import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/step_pill.dart';
 import '../ui/theme.dart';
+import 'format.dart';
 import 'parts.dart';
 import 'pickers.dart';
 import 'session.dart';
@@ -256,6 +257,7 @@ class TopTable extends StatelessWidget {
                   key: ValueKey((a.id, ex.id, ex.tier)),
                   ex: ex,
                   builtins: state.builtins,
+                  weightStep: state.step(ex.id).gcd(5),
                   logged: a.sets[topKey(ex)]?.event,
                   defaultWeight: Commands.nextWeight(state, ex, plates),
                   current: identical(ex, next),
@@ -492,6 +494,7 @@ class TopRow extends StatefulWidget {
     super.key,
     required this.ex,
     required this.builtins,
+    required this.weightStep,
     required this.logged,
     required this.defaultWeight,
     required this.current,
@@ -502,6 +505,7 @@ class TopRow extends StatefulWidget {
 
   final Exercise ex;
   final Builtins builtins;
+  final int weightStep;
   final SetLogged? logged;
 
   /// The weight shown gray until typed over, and logged as shown by the
@@ -608,6 +612,11 @@ class _TopRowState extends State<TopRow> {
     final current = widget.current;
     final hold = widget.builtins.hold(ex.id);
     final unit = hold ? 'seconds' : 'reps';
+    WheelRange counts(int start) => WheelRange(
+      0,
+      hold ? Commands.quickSeconds.last : Commands.quickReps.last,
+      start: start,
+    );
     final short = logged != null && logged.short;
     final hit = logged != null && !short;
     final name = '${ex.name} top set';
@@ -650,9 +659,15 @@ class _TopRowState extends State<TopRow> {
                     (v) => setState(() => _w = _digits(v, 4)),
                     label: '$name weight',
                     placeholder: '${_weight()}',
+                    wheel: WheelRange(
+                      0,
+                      maxLb,
+                      step: widget.weightStep,
+                      start: _weight(),
+                    ),
                     width: cols.weight,
                     fill: fill,
-                    last: false,
+                    live: current,
                     onCommit: _commit,
                   ),
                   NumberField(
@@ -660,11 +675,12 @@ class _TopRowState extends State<TopRow> {
                     (v) => setState(() => _r = _digits(v, 3)),
                     label: _oneSided ? '$name left $unit' : '$name $unit',
                     placeholder: '${ex.scheme.reps}',
+                    wheel: counts(ex.scheme.reps),
                     width: cols.reps,
                     color: short ? p.red : p.fg,
                     fill: fill,
                     mark: _oneSided ? 'L' : null,
-                    last: false,
+                    live: current,
                     onCommit: _commit,
                   ),
                   NumberField(
@@ -672,8 +688,14 @@ class _TopRowState extends State<TopRow> {
                     (v) => setState(() => _n = _digits(v, 2)),
                     label: '${ex.name} sets',
                     placeholder: '${ex.scheme.sets}',
+                    wheel: WheelRange(
+                      Commands.topSets.first,
+                      Commands.topSets.last,
+                      start: ex.scheme.sets,
+                    ),
                     width: cols.rpe,
                     fill: fill,
+                    live: current,
                     onCommit: _commit,
                   ),
                   Pressable(
@@ -716,11 +738,12 @@ class _TopRowState extends State<TopRow> {
                       (v) => setState(() => _rr = _digits(v, 3)),
                       label: '$name right $unit',
                       placeholder: _r.isEmpty ? '${ex.scheme.reps}' : _r,
+                      wheel: counts(_reps()),
                       width: cols.reps,
                       color: short ? p.red : p.fg,
                       fill: fill,
                       mark: 'R',
-                      last: false,
+                      live: current,
                       onCommit: _commit,
                     ),
                     SizedBox(width: cols.rpe),

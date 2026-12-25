@@ -580,8 +580,7 @@ class _Logged extends StatefulWidget {
 }
 
 class _LoggedState extends State<_Logged> {
-  var _editingFactor = false;
-  late var _factorInput = '${(_factor * 100).round()}';
+  String? _factorText;
 
   double get _factor =>
       widget.state.builtins.factor(
@@ -591,14 +590,13 @@ class _LoggedState extends State<_Logged> {
       1.0;
 
   void _saveFactor() {
-    if (!_editingFactor) return;
-    final pct = int.tryParse(_factorInput);
-    if (pct != null && pct > 0) {
+    final pct = int.tryParse(_factorText ?? '');
+    if (pct != null && pct > 0 && pct != (_factor * 100).round()) {
       widget.onSaveMeta(
         ExerciseMeta(exercise: widget.log.id, bodyweightFactor: pct / 100.0),
       );
     }
-    setState(() => _editingFactor = false);
+    setState(() => _factorText = null);
   }
 
   @override
@@ -666,62 +664,32 @@ class _LoggedState extends State<_Logged> {
         const GroupHeader('Bodyweight factor'),
         Group(
           children: [
-            if (_editingFactor) ...[
-              GroupRow(
-                first: true,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Txt('Factor (%)', TextStyles.headline),
-                        Txt('Default $def%', TextStyles.footnote, color: p.fg2),
-                      ],
-                    ),
+            GroupRow(
+              first: true,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Txt('Factor (%)', TextStyles.headline),
+                      Txt('Default $def%', TextStyles.footnote, color: p.fg2),
+                    ],
                   ),
-                  NumberField(
-                    _factorInput,
-                    (v) => setState(
-                      () => _factorInput = v.replaceAll(RegExp('[^0-9]'), ''),
-                    ),
-                    label: 'Factor (%)',
-                    width: 60,
-                    onCommit: _saveFactor,
-                    autofocus: true,
+                ),
+                NumberField(
+                  _factorText ?? '$pct',
+                  (v) => setState(
+                    () => _factorText = v.replaceAll(RegExp('[^0-9]'), ''),
                   ),
-                ],
-              ),
-              GroupRow(
-                first: false,
-                onTap: _saveFactor,
-                children: [
-                  Txt('Save factor', TextStyles.body, color: p.accent),
-                ],
-              ),
-            ] else
-              GroupRow(
-                first: true,
-                onTap: () => setState(() {
-                  _factorInput = '$pct';
-                  _editingFactor = true;
-                }),
-                children: [
-                  Expanded(
-                    child: BesideOrUnder(
-                      lead: Txt('Bodyweight factor', TextStyles.headline),
-                      trail: Txt(
-                        '$pct%',
-                        TextStyles.tabularOf(TextStyles.subhead),
-                        color: p.fg2,
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(start: Space.xs),
-                    child: GlyphIcon(Glyph.chevronRight, color: p.fg3),
-                  ),
-                ],
-              ),
+                  label: 'Factor (%)',
+                  width: 60,
+                  live: false,
+                  wheel: WheelRange(1, 200, start: def),
+                  placeholder: '$def',
+                  onCommit: _saveFactor,
+                ),
+              ],
+            ),
           ],
         ),
       ]);

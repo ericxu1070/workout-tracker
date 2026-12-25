@@ -12,6 +12,7 @@ import 'package:repsilon/log/events.dart';
 import 'package:repsilon/ui/components.dart';
 
 import '../history/fixtures.dart';
+import '../workout/harness.dart' show field, turn, type;
 
 final opened = <String>[];
 var bodyWeights = 0;
@@ -19,7 +20,7 @@ var backs = 0;
 
 Future<void> show(WidgetTester tester, Widget screen) async {
   surface(tester, 360, 2400);
-  await tester.pumpWidget(app(screen));
+  await tester.pumpWidget(app(Overlay.wrap(child: screen)));
   await tester.pumpAndSettle();
 }
 
@@ -188,12 +189,10 @@ void main() {
   testWidgets('lift.bodyweight-factor writes one ExerciseMeta', (tester) async {
     final r = recorder();
     await show(tester, liftOf(r, 'push_up'));
-    await tester.tap(find.text('Bodyweight factor').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Factor (%)'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^Default \d+%$')), findsOneWidget);
-    await tester.enterText(find.byType(EditableText), '70');
-    await tester.tap(find.text('Save factor'));
+    await type(tester, 'Factor (%)', '70');
+    expect(r.lines(), isEmpty);
+    FocusManager.instance.primaryFocus!.unfocus();
     await tester.pumpAndSettle();
     expect(
       r.lines(),
@@ -201,9 +200,74 @@ void main() {
         const ExerciseMeta(exercise: 'push_up', bodyweightFactor: 0.7),
       ], now),
     );
-    expect(find.text('70%'), findsOneWidget);
+    expect(tester.widget<NumberField>(field('Factor (%)')).value, '70');
     expect(find.text('Next time'), findsOneWidget);
     expect(find.text('Progression'), findsOneWidget);
+  });
+
+  testWidgets('lift.bodyweight-factor turned writes once, as it lands', (
+    tester,
+  ) async {
+    final r = recorder();
+    await show(tester, liftOf(r, 'push_up'));
+    final was = int.parse(
+      tester.widget<NumberField>(field('Factor (%)')).value,
+    );
+    await turn(tester, 'Factor (%)', 4);
+    expect(r.lines(), isEmpty, reason: 'a swipe scrolls the page');
+    await turn(tester, 'Factor (%)', 4, hold: true);
+    expect(
+      r.lines(),
+      asLines([
+        ExerciseMeta(exercise: 'push_up', bodyweightFactor: (was + 4) / 100),
+      ], now),
+    );
+  });
+
+  testWidgets('a weigh-in shows the slider\'s weight after typed text', (
+    tester,
+  ) async {
+    for (final typed in ['150', '20']) {
+      final r = recorder(seed());
+      await tester.pumpWidget(const SizedBox());
+      await show(tester, bodyWeightOf(r));
+      final newest = r.state.weighIns().last;
+      await tester.tap(find.byKey(ValueKey('weighIn/${newest.id}')));
+      await tester.pumpAndSettle();
+      await tester.tap(field('Weight in pounds'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await type(tester, 'Weight in pounds', typed);
+      String box() =>
+          tester.widget<NumberField>(field('Weight in pounds')).value;
+      expect(box(), typed);
+      await tester.tapAt(
+        tester.getCenter(find.byType(StepSlider)) + const Offset(60, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(box(), isNot(typed));
+      expect(find.text('Save ${box()} lb'), findsOneWidget);
+    }
+  });
+
+  testWidgets('a weigh-in turns by its own step and saves what it shows', (
+    tester,
+  ) async {
+    final r = recorder(seed());
+    await show(tester, bodyWeightOf(r));
+    final before = r.state;
+    final newest = before.weighIns().last;
+    await tester.tap(find.byKey(ValueKey('weighIn/${newest.id}')));
+    await tester.pumpAndSettle();
+    final wheel = tester.widget<NumberField>(field('Weight in pounds')).wheel;
+    await turn(tester, 'Weight in pounds', 3);
+    final lb = (newest.lb * 10 + 3 * wheel.step * 10).round() / 10;
+    await tester.tap(find.text('Save ${lbTenths(lb)}'));
+    await tester.pumpAndSettle();
+    expect(
+      r.lines(),
+      asLines(Commands.logBodyWeight(before, newest.id, newest.at, lb), now),
+    );
+    await tester.pump(const Duration(seconds: 9));
   });
 
   testWidgets('body-weight.edit-delete: swipe, then Undo, same history', (
