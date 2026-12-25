@@ -228,6 +228,7 @@ class ScannedSheet extends StatelessWidget {
                 () => onRemoving(false),
                 onRemove,
                 destructive: true,
+                afterCircle: true,
               ),
             ]
           : [

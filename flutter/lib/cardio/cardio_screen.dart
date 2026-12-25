@@ -274,6 +274,7 @@ class _CardioScreenState extends State<CardioScreen> {
                 () => setState(() => _discard = null),
                 _confirmDiscard,
                 destructive: true,
+                afterCircle: true,
               ),
             ],
           ),

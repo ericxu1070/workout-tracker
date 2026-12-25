@@ -629,6 +629,7 @@ class _FoodScreenState extends State<FoodScreen> {
         () => _open(_MealOpen(s.meal, s.today)),
         () => _deleteMeal(s),
         destructive: true,
+        afterCircle: true,
       ),
     ],
     _MealOpen(remove: final photo?) => [

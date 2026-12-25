@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -563,22 +565,49 @@ class PillWithRound extends StatelessWidget {
 }
 
 /// Cancel beside a primary [action], for a sheet's confirm step; red when
-/// [destructive].
-class CancelOr extends StatelessWidget {
+/// [destructive]. [afterCircle] is for a question a [PillWithRound] circle
+/// opens: its action ignores taps for half a second, so a double tap on the
+/// circle cannot also answer.
+class CancelOr extends StatefulWidget {
   const CancelOr(
     this.action,
     this.onCancel,
     this.onAction, {
     super.key,
     this.destructive = false,
+    this.afterCircle = false,
   });
 
   final String action;
   final VoidCallback onCancel;
   final VoidCallback onAction;
   final bool destructive;
+  final bool afterCircle;
+
+  @override
+  State<CancelOr> createState() => _CancelOrState();
+}
+
+class _CancelOrState extends State<CancelOr> {
+  late final _guard = widget.afterCircle
+      ? Timer(const Duration(milliseconds: 500), () {})
+      : null;
+
+  @override
+  void initState() {
+    super.initState();
+    _guard;
+  }
+
+  @override
+  void dispose() {
+    _guard?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) =>
-      PillPair('Cancel', onCancel, action, onAction, destructive: destructive);
+      PillPair('Cancel', widget.onCancel, widget.action, () {
+        if (!(_guard?.isActive ?? false)) widget.onAction();
+      }, destructive: widget.destructive);
 }

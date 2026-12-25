@@ -67,6 +67,32 @@ void main() {
     expect(kit.photos.opened, 1);
   });
 
+  testWidgets('a double tap on Delete meal asks and deletes nothing', (
+    tester,
+  ) async {
+    addTearDown(tester.view.reset);
+    tester.view
+      ..devicePixelRatio = 2
+      ..physicalSize = const Size(720, 1600);
+    final kit = Kit().seeded();
+    await tester.pumpWidget(app(food(kit, Recorder(() => now, foodSeed))));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Chicken salad'), 200);
+    await tester.tap(find.text('Chicken salad'));
+    await tester.pumpAndSettle();
+    final at = tester.getCenter(find.bySemanticsLabel('Delete meal'));
+    await tester.tapAt(at);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.getRect(find.text('Delete meal')).left, lessThan(at.dx));
+    await tester.tapAt(at);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete this meal?'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Delete meal'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete this meal?'), findsNothing);
+  });
+
   testWidgets('the meal sheet fits every width and text size', (tester) async {
     final kit = Kit().seeded();
     await sweep(
