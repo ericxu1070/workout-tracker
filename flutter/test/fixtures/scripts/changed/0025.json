@@ -1,0 +1,14 @@
+{
+  "rules": [
+    "barbell_from_45"
+  ],
+  "lines": {
+    "121": "{\"v\":2,\"seq\":121,\"ts\":\"2027-03-06T12:34:14Z\",\"type\":\"progression\",\"exercise\":\"ohp\",\"tier\":\"t2\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x10\"}",
+    "122": "{\"v\":2,\"seq\":122,\"ts\":\"2027-03-06T12:34:14Z\",\"type\":\"progression\",\"exercise\":\"ohp\",\"tier\":\"cycle\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x12\",\"cycle_week\":1,\"cycle_base\":45}",
+    "129": "{\"v\":2,\"seq\":129,\"ts\":\"2027-03-06T12:34:14Z\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"t1\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"5x3+\",\"five_rm\":45}",
+    "130": "{\"v\":2,\"seq\":130,\"ts\":\"2027-03-06T12:34:14Z\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"t2\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x10\"}",
+    "131": "{\"v\":2,\"seq\":131,\"ts\":\"2027-03-06T12:34:14Z\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"cycle\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x12\",\"cycle_week\":1,\"cycle_base\":45}",
+    "155": "{\"v\":2,\"seq\":155,\"ts\":\"2027-03-07T05:02:46Z\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"cycle\",\"kind\":\"week_advance\",\"from_weight\":45,\"to_weight\":50,\"from_stage\":\"3x12\",\"to_stage\":\"3x10\",\"session_id\":\"s1804379524\",\"cycle_week\":2,\"cycle_base\":45}"
+  },
+  "steps": {}
+}

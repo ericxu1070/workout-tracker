@@ -1,0 +1,143 @@
+{
+  "rules": [
+    "barbell_from_45"
+  ],
+  "lines": {
+    "124": "{\"v\":2,\"seq\":124,\"ts\":\"2024-03-18T00:15:28-02:30\",\"type\":\"progression\",\"exercise\":\"ohp\",\"tier\":\"t2\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x10\"}",
+    "125": "{\"v\":2,\"seq\":125,\"ts\":\"2024-03-18T00:15:28-02:30\",\"type\":\"progression\",\"exercise\":\"ohp\",\"tier\":\"cycle\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x12\",\"cycle_week\":1,\"cycle_base\":45}"
+  },
+  "steps": {
+    "44": [
+      {
+        "day": "back",
+        "exercises": [
+          {
+            "id": "deadlift",
+            "name": "Deadlift",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": 85,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "barbell_row",
+            "name": "Barbell row",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": 305,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "lat_pulldown",
+            "name": "Lat pulldown",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": 165,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "seated_cable_row",
+            "name": "Seated cable row",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": 305,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "t_bar_row",
+            "name": "T-bar row",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": null,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          }
+        ]
+      },
+      {
+        "day": "shoulders",
+        "exercises": [
+          {
+            "id": "ohp",
+            "name": "Overhead press",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": 45,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "lateral_raise",
+            "name": "Lateral raise",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": null,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "rear_delt_fly",
+            "name": "Rear delt fly",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": null,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "face_pull",
+            "name": "Face pull",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": null,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "exercise",
+            "name": "σοφία",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": null,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          }
+        ]
+      }
+    ]
+  }
+}
