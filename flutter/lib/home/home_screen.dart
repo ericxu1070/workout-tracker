@@ -575,7 +575,6 @@ class _Tracking extends StatelessWidget {
         .fold(0, (n, w) => n + w.ml);
     final eaten = {
       ...meals,
-      for (final name in state.foodEstimates.keys) ?mealTime(name),
       for (final (at, _) in scans(state.foodEstimates.values)) at,
     }.where((m) => foodDay(m) == today).length;
     return Group(
