@@ -275,11 +275,17 @@ class _RenderTwoUp extends RenderBox
       final half = (w - _gap) / 2;
       if (a.getMaxIntrinsicWidth(double.infinity) <= half &&
           b.getMaxIntrinsicWidth(double.infinity) <= half) {
-        a.layout(BoxConstraints.tightFor(width: half), parentUsesSize: true);
-        b.layout(
-          BoxConstraints.tightFor(width: w - _gap - half),
-          parentUsesSize: true,
+        final h = math.max(
+          a.getMaxIntrinsicHeight(half),
+          b.getMaxIntrinsicHeight(half),
         );
+        final each = BoxConstraints(
+          minWidth: half,
+          maxWidth: half,
+          minHeight: h,
+        );
+        a.layout(each, parentUsesSize: true);
+        b.layout(each, parentUsesSize: true);
         _at(a, 0, 0);
         _at(b, half + _gap, 0);
         size = constraints.constrain(

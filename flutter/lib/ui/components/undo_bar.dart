@@ -90,7 +90,6 @@ class _UndoBarState extends State<UndoBar> with TickerProviderStateMixin {
     );
     final undo = Pressable(
       onTap: widget.onUndo,
-      shape: _stadium,
       label: 'Undo',
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Space.md),
@@ -155,7 +154,7 @@ class _UndoBarState extends State<UndoBar> with TickerProviderStateMixin {
                 liveRegion: true,
                 child: PhysicalShape(
                   key: _bar,
-                  clipper: ShapeBorderClipper(shape: stack ? _card : _stadium),
+                  clipper: const ShapeBorderClipper(shape: Radii.control),
                   elevation: Elevation.bar,
                   color: p.dark ? over(p.fillPressed, p.elevated) : p.elevated,
                   shadowColor: Shades.black,

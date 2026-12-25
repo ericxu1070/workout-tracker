@@ -1972,6 +1972,11 @@ class _ProgressScreenState extends State<ProgressScreen>
     final p = RepsilonTheme.of(context);
     final selected = _selected;
     final columns = MediaQuery.textScalerOf(context).scale(10) > 13 ? 2 : 3;
+    final named = <String, int>{};
+    final keys = [
+      for (final name in _shots.map((s) => s.file.uri.pathSegments.last))
+        ValueKey((name, named.update(name, (n) => n + 1, ifAbsent: () => 0))),
+    ];
     return PageFrame(
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -2001,19 +2006,24 @@ class _ProgressScreenState extends State<ProgressScreen>
           _groupName ??
               (_album.groups.isEmpty ? 'Progress photos' : 'Ungrouped'),
         ),
-        if (_note case final n? when _viewing == null) ...[
-          const SizedBox(height: Space.sm),
-          Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),
-        ],
-        const SizedBox(height: Space.xxl),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_note case final n? when _viewing == null) ...[
+              const SizedBox(height: Space.sm),
+              Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),
+            ],
+            const SizedBox(height: Space.xxl),
+            if (selected != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.md),
+                child: Txt('${selected.length} selected', TextStyles.headline),
+              ),
+          ],
+        ),
         if (_shots.isEmpty)
           EmptyState('No ${_groupName ?? 'progress'} photos yet')
         else ...[
-          if (selected != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.md),
-              child: Txt('${selected.length} selected', TextStyles.headline),
-            ),
           for (var i = 0; i < _shots.length; i += columns)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.md),
@@ -2024,7 +2034,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                   for (var j = i; j < i + columns; j++)
                     if (_shots.elementAtOrNull(j) case final shot?)
                       Expanded(
-                        key: ValueKey(shot.file.path),
+                        key: keys[j],
                         child: _Tile(
                           shot,
                           Fmt.shortDate(shot.at.date, today),

@@ -926,6 +926,8 @@ class CardioStopSheet extends StatelessWidget {
   Widget _distance(BuildContext context, DistanceUnit unit) {
     final p = RepsilonTheme.of(context);
     final s = draft;
+    // Landing a turn calls onChanged and onCommit before a rebuild.
+    var typed = s;
     final step = distanceStep(unit);
     final longest = [
       for (final c in state.cardio.values)
@@ -947,56 +949,46 @@ class CardioStopSheet extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
           child: Row(
             children: [
-              Expanded(child: Txt('Distance', TextStyles.body)),
-              if (s.distanceText case final typed?) ...[
-                NumberField(
-                  typed,
-                  (v) {
-                    if (pattern.hasMatch(v)) {
-                      update(
-                        s.copyWith(
-                          distanceText: () => v,
-                          distance: double.tryParse(v) ?? 0,
+              Expanded(
+                child: BesideOrUnder(
+                  lead: Txt('Distance', TextStyles.body),
+                  trail: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      NumberField(
+                        s.distanceText ??
+                            (s.distance > 0
+                                ? distanceValue(
+                                    s.distance,
+                                    unit,
+                                  ).replaceAll(',', '')
+                                : ''),
+                        (v) {
+                          if (pattern.hasMatch(v)) {
+                            update(
+                              typed = typed.copyWith(
+                                distanceText: () => v,
+                                distance: double.tryParse(v) ?? 0,
+                              ),
+                            );
+                          }
+                        },
+                        label: 'Distance in ${unit.label}',
+                        placeholder: '',
+                        decimal: unit == DistanceUnit.mi,
+                        wheel: WheelRange(step, step * 1000, step: step),
+                        onCommit: () => update(
+                          typed = typed.copyWith(
+                            distanceText: () => null,
+                            reach: math.max(typed.reach, typed.distance),
+                          ),
                         ),
-                      );
-                    }
-                  },
-                  label: 'Distance in ${unit.label}',
-                  decimal: unit == DistanceUnit.mi,
-                  autofocus: true,
-                  onCommit: () => update(
-                    s.copyWith(
-                      distanceText: () => null,
-                      reach: s.reach > s.distance ? s.reach : s.distance,
-                    ),
+                      ),
+                      Txt(' ${unit.label}', TextStyles.body, color: p.fg2),
+                    ],
                   ),
                 ),
-                Txt(' ${unit.label}', TextStyles.body, color: p.fg2),
-              ] else
-                Pressable(
-                  onTap: () => update(
-                    s.copyWith(
-                      distanceText: () =>
-                          s.distance > 0 ? distanceValue(s.distance, unit) : '',
-                    ),
-                  ),
-                  label: 'Type the distance',
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: Sizes.tapTarget,
-                    ),
-                    child: Center(
-                      widthFactor: 1,
-                      child: s.distance > 0
-                          ? Txt(
-                              '${distanceValue(s.distance, unit)} ${unit.label}',
-                              TextStyles.tabularOf(TextStyles.headline),
-                              color: p.accent,
-                            )
-                          : Txt('Not set', TextStyles.body, color: p.fg2),
-                    ),
-                  ),
-                ),
+              ),
             ],
           ),
         ),

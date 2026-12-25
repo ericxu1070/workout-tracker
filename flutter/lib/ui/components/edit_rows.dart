@@ -143,7 +143,6 @@ class _EditRowsState extends State<EditRows> {
                             setState(() => _armed = null);
                             widget.onRemove(i);
                           },
-                          shape: _stadium,
                           fill: p.red,
                           label: 'Delete $name',
                           writes: true,
