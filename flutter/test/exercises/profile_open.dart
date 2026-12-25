@@ -49,7 +49,7 @@ Future<void> main(List<String> args) async {
   final written = state.value.apply(entries[set]);
   final timings = <FrameTiming>[];
   SchedulerBinding.instance.addTimingsCallback(timings.addAll);
-  final palette = ValueNotifier(Palettes.of(true, Tint.blue));
+  final palette = ValueNotifier(Palettes.of(true, Tint.iris));
   ExercisesAhead.on = true;
   final first = args.contains('first');
   final saved = ExercisesAhead.saved(Figure.shape, palette.value, 3);
@@ -200,7 +200,7 @@ Future<void> main(List<String> args) async {
     await ExercisesAhead.ready;
     aheadMs = started.elapsedMicroseconds / 1000;
   } else {
-    palette.value = Palettes.of(false, Tint.blue);
+    palette.value = Palettes.of(false, Tint.iris);
     await Future<void>.delayed(const Duration(seconds: 2));
   }
   final lightEnd = frame();

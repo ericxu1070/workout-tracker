@@ -315,9 +315,11 @@ class Toggle extends StatelessWidget {
               top: Sizes.knobInset,
               width: Sizes.knob,
               height: Sizes.knob,
-              child: const DecoratedBox(
+              child: DecoratedBox(
                 decoration: ShapeDecoration(
-                  color: Shades.white,
+                  color: on && contrast(Shades.white, p.accent) < 2
+                      ? p.onAccent
+                      : Shades.white,
                   shape: _circle,
                 ),
               ),

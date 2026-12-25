@@ -150,7 +150,7 @@ final class Shelf {
 
 /// [child] in [palette] on a [width] dp screen at [scale] text.
 Widget host(Widget child, {Palette? palette, double scale = 1}) {
-  final p = palette ?? Palettes.of(true, Tint.blue);
+  final p = palette ?? Palettes.of(true, Tint.iris);
   return WidgetsApp(
     color: p.accent,
     debugShowCheckedModeBanner: false,
