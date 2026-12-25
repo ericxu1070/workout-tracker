@@ -206,6 +206,10 @@ class NumberFieldState extends State<NumberField> {
   void _type() {
     _close();
     setState(() => _typing = true);
+    _text.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _text.text.length,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _focus.requestFocus();
     });
@@ -537,6 +541,7 @@ class NumberFieldState extends State<NumberField> {
                           textAlign: TextAlign.end,
                           textHeightBehavior: TextStyles.trim,
                           cursorColor: p.accent,
+                          selectionColor: withAlpha(p.accent, 0.3),
                           backgroundCursorColor: p.fg3,
                           maxLines: 1,
                           keyboardType: TextInputType.numberWithOptions(
