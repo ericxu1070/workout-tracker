@@ -1920,6 +1920,12 @@ class _ProgressScreenState extends State<ProgressScreen>
   Widget _grid(BuildContext context, Day today) {
     final p = RepsilonTheme.of(context);
     final selected = _selected;
+    final columns = MediaQuery.textScalerOf(context).scale(10) > 13 ? 2 : 3;
+    final named = <String, int>{};
+    final keys = [
+      for (final name in _shots.map((s) => s.file.uri.pathSegments.last))
+        ValueKey((name, named.update(name, (n) => n + 1, ifAbsent: () => 0))),
+    ];
     return PageFrame(
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1949,54 +1955,50 @@ class _ProgressScreenState extends State<ProgressScreen>
           _groupName ??
               (_album.groups.isEmpty ? 'Progress photos' : 'Ungrouped'),
         ),
-        if (_note case final n? when _viewing == null) ...[
-          const SizedBox(height: Space.sm),
-          Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),
-        ],
-        const SizedBox(height: Space.xxl),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_note case final n? when _viewing == null) ...[
+              const SizedBox(height: Space.sm),
+              Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),
+            ],
+            const SizedBox(height: Space.xxl),
+            if (selected != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.md),
+                child: Txt('${selected.length} selected', TextStyles.headline),
+              ),
+          ],
+        ),
         if (_shots.isEmpty)
           EmptyState('No ${_groupName ?? 'progress'} photos yet')
         else ...[
-          if (selected != null)
+          for (var i = 0; i < _shots.length; i += columns)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.md),
-              child: Txt('${selected.length} selected', TextStyles.headline),
-            ),
-          LayoutBuilder(
-            builder: (context, c) {
-              final columns = MediaQuery.textScalerOf(context).scale(10) > 13
-                  ? 2
-                  : 3;
-              final w = (c.maxWidth - Space.sm * (columns - 1)) / columns;
-              final named = <String, int>{};
-              Key key(File f) {
-                final name = f.uri.pathSegments.last;
-                final nth = named.update(name, (n) => n + 1, ifAbsent: () => 0);
-                return ValueKey((name, nth));
-              }
-
-              return Wrap(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: Space.sm,
-                runSpacing: Space.md,
                 children: [
-                  for (final shot in _shots)
-                    SizedBox(
-                      key: key(shot.file),
-                      width: w,
-                      child: _Tile(
-                        shot,
-                        Fmt.shortDate(shot.at.date, today),
-                        framing: _album.framing(shot.file),
-                        picked: selected?.contains(shot),
-                        onTap: () =>
-                            selected != null ? _select(shot) : _view(shot),
-                        onLongPress: () => _select(shot),
-                      ),
-                    ),
+                  for (var j = i; j < i + columns; j++)
+                    if (_shots.elementAtOrNull(j) case final shot?)
+                      Expanded(
+                        key: keys[j],
+                        child: _Tile(
+                          shot,
+                          Fmt.shortDate(shot.at.date, today),
+                          framing: _album.framing(shot.file),
+                          picked: selected?.contains(shot),
+                          onTap: () =>
+                              selected != null ? _select(shot) : _view(shot),
+                          onLongPress: () => _select(shot),
+                        ),
+                      )
+                    else
+                      const Spacer(),
                 ],
-              );
-            },
-          ),
+              ),
+            ),
         ],
       ],
     );

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
@@ -90,20 +91,65 @@ Framing reframe(Size box, Size image, Framing f, double zoom, Offset moved) {
   ));
 }
 
+/// [file] decoded no larger than it is drawn in [box], a tile in physical
+/// pixels: placed by [framing], or with null filling the tile. The stored
+/// photo keeps its size.
+class TileImage extends FileImage {
+  TileImage(super.file, this.box, {this.framing})
+    : _changed = file.statSync().modified;
+
+  final Size box;
+  final Framing? framing;
+  final DateTime _changed;
+
+  @override
+  ImageStreamCompleter loadImage(FileImage key, ImageDecoderCallback decode) =>
+      super.loadImage(
+        key,
+        (buffer, {getTargetSize}) => decode(
+          buffer,
+          getTargetSize: (width, height) {
+            final image = Size(width.toDouble(), height.toDouble());
+            final wide = switch (framing) {
+              final f? => framedRect(box, image, f).width,
+              null => math.max(box.width, box.height * image.aspectRatio),
+            };
+            return wide >= width
+                ? ui.TargetImageSize(width: width, height: height)
+                : ui.TargetImageSize(width: math.max(1, wide.ceil()));
+          },
+        ),
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      super == other &&
+      other is TileImage &&
+      other.box == box &&
+      other.framing == framing &&
+      other._changed == _changed;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, box, framing, _changed);
+}
+
 /// [file] placed by [framing] in the space it is given, over the fill color
-/// where the photo does not reach.
+/// where the photo does not reach; decoded as large as it is drawn, or whole
+/// when [full].
 class FramedPhoto extends StatefulWidget {
   const FramedPhoto(
     this.file, {
     super.key,
     this.framing = whole,
     this.radius = 0,
+    this.full = false,
     this.onSize,
   });
 
   final File file;
   final Framing framing;
   final double radius;
+  final bool full;
 
   /// The photo's size once it is read.
   final ValueChanged<Size>? onSize;
@@ -113,37 +159,34 @@ class FramedPhoto extends StatefulWidget {
 }
 
 class _FramedPhotoState extends State<FramedPhoto> {
+  FileImage? _image;
   ImageStream? _stream;
   ImageInfo? _info;
-  late final _listener = ImageStreamListener((info, _) {
+  late final _listener = ImageStreamListener((info, now) {
     if (!mounted) return info.dispose();
-    setState(() {
-      _info?.dispose();
-      _info = info;
-    });
+    _info?.dispose();
+    _info = info;
+    if (!now) setState(() {});
     widget.onSize?.call(
       Size(info.image.width.toDouble(), info.image.height.toDouble()),
     );
   }, onError: (_, _) {});
 
-  void _resolve() {
-    final s = FileImage(widget.file)
-        .resolve(createLocalImageConfiguration(context));
+  void _resolve(Size box) {
+    final file = widget.file;
+    final image = widget.full
+        ? FileImage(file)
+        : TileImage(
+            file,
+            box * MediaQuery.devicePixelRatioOf(context),
+            framing: widget.framing,
+          );
+    if (image == _image) return;
+    _image = image;
+    final s = image.resolve(createLocalImageConfiguration(context));
     if (s.key == _stream?.key) return;
     _stream?.removeListener(_listener);
     _stream = s..addListener(_listener);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _resolve();
-  }
-
-  @override
-  void didUpdateWidget(FramedPhoto old) {
-    super.didUpdateWidget(old);
-    if (old.file.path != widget.file.path) _resolve();
   }
 
   @override
@@ -155,26 +198,28 @@ class _FramedPhotoState extends State<FramedPhoto> {
 
   @override
   Widget build(BuildContext context) {
-    final image = _info?.image;
     return ClipRRect(
       borderRadius: BorderRadius.circular(widget.radius),
       child: ColoredBox(
         color: RepsilonTheme.of(context).fill,
         child: LayoutBuilder(
-          builder: (context, c) => Stack(
-            fit: StackFit.expand,
-            children: [
-              if (image != null)
-                Positioned.fromRect(
-                  rect: framedRect(
-                    c.biggest,
-                    Size(image.width.toDouble(), image.height.toDouble()),
-                    widget.framing,
+          builder: (context, c) {
+            _resolve(c.biggest);
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                if (_info?.image case final image?)
+                  Positioned.fromRect(
+                    rect: framedRect(
+                      c.biggest,
+                      Size(image.width.toDouble(), image.height.toDouble()),
+                      widget.framing,
+                    ),
+                    child: RawImage(image: image, fit: BoxFit.fill),
                   ),
-                  child: RawImage(image: image, fit: BoxFit.fill),
-                ),
-            ],
-          ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -273,6 +318,7 @@ class _FrameEditorState extends State<FrameEditor> {
                 widget.file,
                 framing: widget.framing,
                 radius: Radii.lg,
+                full: true,
                 onSize: (s) {
                   if (s == _image) return;
                   _image = s;
