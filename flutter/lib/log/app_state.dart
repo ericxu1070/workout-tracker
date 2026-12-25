@@ -211,6 +211,7 @@ extension OneOffSet on OneOff {
     right: right,
     seconds: seconds,
     targetSeconds: seconds,
+    maxAttempt: maxAttempt,
   ).asHold(builtins);
 }
 
@@ -226,6 +227,7 @@ extension SetOneOff on SetLogged {
     left: left,
     right: right,
     seconds: seconds,
+    maxAttempt: maxAttempt,
   );
 }
 
