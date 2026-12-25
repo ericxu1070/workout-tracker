@@ -638,8 +638,9 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       SheetTitle(
         'New 5RM for ${ex.name.toLowerCase()}',
         body:
-            '${ex.name} missed 10×1+. It restarts at 5×3+ with 85% of this '
-            '5RM: ${lb(Progression.t1FromFiveRm(fiveRm))}.',
+            '${ex.name} missed 10×1+. It restarts at 5×3+ with '
+            '${fiveRm * 0.85 < Wendler.bar ? 'the empty bar' : '85% of this 5RM'}'
+            ': ${lb(Progression.t1FromFiveRm(fiveRm))}.',
       ),
       Stepper(
         '$fiveRm',
