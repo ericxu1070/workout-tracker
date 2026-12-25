@@ -21,10 +21,10 @@ void main() {
         const CardioStart(entryId: 'c9', activity: 'running', name: 'Running'),
       ),
     ]);
-    await tester.pumpWidget(app(cardio(log)));
+    await tester.pumpWidget(app(Overlay.wrap(child: cardio(log))));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Stop cardio'));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
     await turn(tester, 'Distance in mi', 5);
     expect(tester.widget<NumberField>(field('Distance in mi')).value, '0.5');
     await guard(tester);
