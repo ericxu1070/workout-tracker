@@ -11,11 +11,11 @@ no() {
     BEGIN { $re = qr/$ENV{PATTERN}/ }
     next if /\x00/;
     while (/$re/g) {
-      my $at = $-[0];
+      my ($at, $hit) = ($-[0], $&);
       my $line = 1 + (substr($_, 0, $at) =~ tr/\n//);
       my $start = rindex($_, "\n", $at) + 1;
       next if $ENV{PATTERN} !~ /2014/ and substr($_, $start, $at - $start) =~ m{//};
-      print "$ARGV:$line: $&\n";
+      print "$ARGV:$line: $hit\n";
     }') || { echo "::error::The search failed for: $pattern"; exit 2; }
   [ -z "$hits" ] || { echo "$hits"; echo "::error::$why"; status=1; }
 }
