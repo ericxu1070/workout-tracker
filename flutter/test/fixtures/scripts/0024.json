@@ -1,0 +1,19 @@
+{"seed":24,"steps":[
+{"at":"2024-10-26T23:49:53+01:00","cmd":"setup","args":{"fiveRm":{"deadlift":250,"bench":70,"ohp":270,"squat":320},"program":"gzclp"},"n":131},
+{"at":"2024-10-26T23:59:21+01:00","cmd":"estimate","args":{"ex":{"id":"lat_pulldown","name":"Lat pulldown","tier":"t3","sets":3,"reps":15,"amrap":true,"weight":null,"week":null,"swappedFrom":null,"wave":null}},"expect":null},
+{"at":"2024-10-26T23:59:21+01:00","cmd":"editWeight","args":{"ex":{"id":"lat_pulldown","name":"Lat pulldown","tier":"t3","sets":3,"reps":15,"amrap":true,"weight":null,"week":null,"swappedFrom":null,"wave":null},"weight":325},"n":1},
+{"at":"2024-10-27T03:27:21Z","cmd":"copySplit","args":{"from":"ppl","name":"My chest, back, legs"},"n":1},
+{"at":"2024-10-27T07:07:47Z","cmd":"newStretchRoutine","args":{"name":"Push","moves":[]},"n":1},
+{"at":"2024-10-27T07:24:39Z","cmd":"moveSplitExercise","args":{"id":"my_chest_back_legs","day":"push_a","from":4,"to":-1},"n":0},
+{"at":"2024-10-27T07:24:39Z","cmd":"chooseProgram","args":{"id":"my_chest_back_legs"},"n":1},
+{"at":"2024-10-27T10:27:45Z","cmd":"estimate","args":{"ex":{"id":"bench","name":"Bench press","tier":"custom","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":{"sets":3,"reps":[12,10,8]}}},"expect":null},
+{"at":"2024-10-27T10:27:45Z","cmd":"startingWeight","args":{"ex":{"id":"bench","name":"Bench press","tier":"custom","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":{"sets":3,"reps":[12,10,8]}},"weight":70},"n":1},
+{"at":"2024-10-27T12:43:13Z","cmd":"copySplit","args":{"from":"nope","name":"My bro split"},"n":0},
+{"at":"2024-10-27T15:38:48Z","cmd":"clearCardio","args":{"id":"c0"},"n":0},
+{"at":"2024-10-27T17:00:39Z","cmd":"startingWeight","args":{"ex":{"id":"ohp","name":"Overhead press","tier":"custom","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":{"sets":3,"reps":[12,10,8]}},"weight":320},"n":1},
+{"at":"2024-10-27T17:26:11Z","cmd":"addExercise","args":{"day":"legs_b","name":"nbsp\u00a0row"},"n":2},
+{"at":"2024-10-27T18:17:19Z","cmd":"newStretchRoutine","args":{"name":"\u00dcbungsbank Dr\u00fccken","moves":[{"move":"hips_foam_roll_it_band","holdSec":60},{"move":"hips_foam_roll_adductors","holdSec":60},{"move":"hips_glute_ball","holdSec":60},{"move":"spine_iron_cross","holdSec":60},{"move":"hamstrings_rollover_v_sit","holdSec":50},{"move":"hips_rocking_frog","holdSec":50},{"move":"hips_fire_hydrant_circles","holdSec":120},{"move":"hips_mountain_climber","holdSec":300},{"move":"hips_cossack_squat","holdSec":60},{"move":"hips_seated_piriformis","holdSec":300},{"move":"hips_rfe_hip_flexor","holdSec":80}]},"n":1},
+{"at":"2024-10-27T21:03:54Z","cmd":"editWeight","args":{"ex":{"id":"lateral_raise","name":"Lateral raise","tier":"custom","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":{"sets":3,"reps":[12,10,8]}},"weight":380},"n":1},
+{"at":"2024-10-28T01:30:26Z","cmd":"estimate","args":{"ex":{"id":"tricep_pushdown","name":"Tricep pushdown","tier":"custom","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":{"sets":3,"reps":[12,10,8]}}},"expect":null},
+{"at":"2024-10-28T01:30:26Z","cmd":"startingWeight","args":{"ex":{"id":"tricep_pushdown","name":"Tricep pushdown","tier":"custom","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":{"sets":3,"reps":[12,10,8]}},"weight":270},"n":1}
+]}

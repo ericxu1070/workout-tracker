@@ -1,0 +1,16 @@
+{"seed":153,"steps":[
+{"at":"2026-01-28T13:17:12+11:00","cmd":"start","args":{},"n":0},
+{"at":"2026-01-28T13:17:30+11:00","cmd":"setup","args":{"fiveRm":{"ohp":65,"deadlift":260,"squat":220,"bench":240},"program":"upper_lower"},"n":131},
+{"at":"2026-01-28T13:25:24+11:00","cmd":"estimate","args":{"ex":{"id":"barbell_row","name":"Barbell row","tier":"cycle","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":null}},"expect":null},
+{"at":"2026-01-28T13:25:24+11:00","cmd":"startingWeight","args":{"ex":{"id":"barbell_row","name":"Barbell row","tier":"cycle","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":null},"weight":160},"n":1},
+{"at":"2026-01-28T15:31:06+11:00","cmd":"copySplit","args":{"from":"bro","name":"\u212aelvin curl"},"n":1},
+{"at":"2026-01-28T18:01:53+11:00","cmd":"startCardio","args":{"activity":{"id":"","name":"Blank id"}},"n":0},
+{"at":"2026-01-28T20:19:25+11:00","cmd":"startCardio","args":{"activity":{"id":"blank_name","name":"   "}},"n":0},
+{"at":"2026-01-28T21:23:20+11:00","cmd":"newStretchRoutine","args":{"name":"Desk reset","moves":[]},"n":1},
+{"at":"2026-01-28T23:57:47+11:00","cmd":"editWeight","args":{"ex":{"id":"ohp","name":"Overhead press","tier":"cycle","sets":3,"reps":12,"amrap":false,"weight":40,"week":0,"swappedFrom":null,"wave":null},"weight":35},"n":1},
+{"at":"2026-01-29T01:56:54+11:00","cmd":"estimate","args":{"ex":{"id":"lat_pulldown","name":"Lat pulldown","tier":"cycle","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":null}},"expect":null},
+{"at":"2026-01-29T01:56:54+11:00","cmd":"editWeight","args":{"ex":{"id":"lat_pulldown","name":"Lat pulldown","tier":"cycle","sets":3,"reps":12,"amrap":false,"weight":null,"week":0,"swappedFrom":null,"wave":null},"weight":380},"n":1},
+{"at":"2026-01-29T07:08:05+11:00","cmd":"startCardio","args":{"activity":{"id":"jump_rope","name":"Jump rope"}},"n":1},
+{"at":"2026-01-29T12:58:37+11:00","cmd":"start","args":{"activity":{"id":"squash","name":"Squash"}},"n":0},
+{"at":"2026-01-29T13:39:36+11:00","cmd":"recentActivities","args":{"n":1},"expect":[]}
+]}

@@ -1,0 +1,7 @@
+{"v":2,"seq":1,"ts":"2030-03-04T07:00:00-08:00","type":"program_start","five_rm":{"squat":200,"bench":150,"deadlift":250,"ohp":100},"program":"gzclp"}
+{"v":2,"seq":2,"ts":"2030-03-04T18:00:00-08:00","type":"session_start","session_id":"s1","program":"gzclp","day":"A1"}
+{"v":2,"seq":3,"ts":"2030-03-04T18:05:00-08:00","type":"set","session_id":"s1","exercise":"towel_row","tier":"t3","stage":"3x15+","set_index":0,"target_reps":3,"actual_reps":12,"target_weight":30,"weight":30,"amrap":false}
+{"v":2,"seq":4,"ts":"2030-03-04T18:30:00-08:00","type":"session_end","session_id":"s1","program":"gzclp","day":"A1","started_at":"2030-03-04T18:30:00-08:00","duration_sec":1800}
+{"v":2,"seq":5,"ts":"2030-03-04T07:00:00-08:00","type":"body_weight","entry_id":"bw1","at":"2030-03-04T07:00:00-08:00","weight":170.0}
+{"v":2,"seq":6,"ts":"2030-03-06T10:00:00-08:00","type":"exercise_remap","from":"towel_row","to":"inverted_row","bodyweight":true}
+{"v":2,"seq":7,"ts":"2030-03-06T10:01:00-08:00","type":"one_off","id":"o1","exercise":"towel_row","set_index":1,"actual_reps":10,"weight":20}

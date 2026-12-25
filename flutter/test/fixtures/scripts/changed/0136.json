@@ -1,0 +1,22 @@
+{
+  "rules": [
+    "one_sided_hold",
+    "unlogged_not_failed"
+  ],
+  "lines": {
+    "164": "{\"v\":2,\"seq\":164,\"ts\":\"2030-11-18T00:36:30+09:00\",\"type\":\"stretch_routine_define\",\"routine\":\"stra_e_row\",\"name\":\"Straẞe row\",\"moves\":[{\"move\":\"upper_back_thread_needle\",\"hold_sec\":60}]}",
+    "237": "{\"v\":2,\"seq\":237,\"ts\":\"2030-11-25T20:28:24-11:00\",\"type\":\"stretch_routine_define\",\"routine\":\"stra_e_row\",\"name\":\"Straẞe row\",\"moves\":[{\"move\":\"upper_back_thread_needle\",\"hold_sec\":60},{\"move\":\"hips_fire_hydrant_circles\",\"hold_sec\":30}]}",
+    "260": "{\"v\":2,\"seq\":259,\"ts\":\"2030-12-03T02:27:53-11:00\",\"type\":\"progression\",\"exercise\":\"squat\",\"tier\":\"t1\",\"kind\":\"manual_edit\",\"from_weight\":385,\"to_weight\":390,\"from_stage\":\"5x3+\",\"to_stage\":\"5x3+\"}",
+    "276": "{\"v\":2,\"seq\":275,\"ts\":\"2030-12-03T06:09:53-11:00\",\"type\":\"progression\",\"exercise\":\"squat\",\"tier\":\"t1\",\"kind\":\"stage_change\",\"from_weight\":390,\"to_weight\":390,\"from_stage\":\"5x3+\",\"to_stage\":\"6x2+\",\"session_id\":\"s1922534873\"}",
+    "301": "{\"v\":2,\"seq\":299,\"ts\":\"2030-12-06T23:55:51-03:30\",\"type\":\"progression\",\"exercise\":\"squat\",\"tier\":\"t1\",\"kind\":\"weight_increase\",\"from_weight\":390,\"to_weight\":400,\"from_stage\":\"6x2+\",\"to_stage\":\"6x2+\",\"session_id\":\"s1922820390\"}"
+  },
+  "dropped": [
+    258,
+    285
+  ],
+  "steps": {
+    "145": 1,
+    "181": null,
+    "182": 1
+  }
+}

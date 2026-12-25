@@ -1,0 +1,12 @@
+{
+  "rules": [
+    "gzclp_total_reps",
+    "one_sided_hold"
+  ],
+  "lines": {
+    "204": "{\"v\":2,\"seq\":204,\"ts\":\"2028-10-08T06:00:26+09:00\",\"type\":\"progression\",\"exercise\":\"squat\",\"tier\":\"t1\",\"kind\":\"weight_increase\",\"from_weight\":435,\"to_weight\":445,\"from_stage\":\"5x3+\",\"to_stage\":\"5x3+\",\"session_id\":\"s1854562514\"}",
+    "313": "{\"v\":2,\"seq\":313,\"ts\":\"2028-11-03T01:45:58+11:00\",\"type\":\"stretch_routine_define\",\"routine\":\"routine\",\"name\":\"!!!\",\"moves\":[{\"move\":\"lats_rack_lean\",\"hold_sec\":60}]}",
+    "314": "{\"v\":2,\"seq\":314,\"ts\":\"2028-11-03T06:14:06+11:00\",\"type\":\"stretch_routine_define\",\"routine\":\"routine\",\"name\":\"Full body\",\"moves\":[{\"move\":\"lats_rack_lean\",\"hold_sec\":60}]}"
+  },
+  "steps": {}
+}
