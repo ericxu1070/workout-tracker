@@ -52,13 +52,11 @@ private final class GlassBarView: NSObject, FlutterPlatformView, UITabBarDelegat
     bar.traitOverrides.horizontalSizeClass = .compact
     bar.traitOverrides.verticalSizeClass = .regular
     bar.delegate = self
-    let gap = args["gap"] as? Double ?? 0
     bar.items = (args["tabs"] as? [String] ?? []).enumerated().map { i, name in
       guard name.isEmpty else {
         return UITabBarItem(title: name, image: UIImage(named: "Tab\(name)"), tag: i)
       }
-      let blank = UIGraphicsImageRenderer(size: CGSize(width: gap, height: 1)).image { _ in }
-      let item = UITabBarItem(title: nil, image: blank, tag: i)
+      let item = UITabBarItem(title: nil, image: nil, tag: i)
       item.isEnabled = false
       return item
     }

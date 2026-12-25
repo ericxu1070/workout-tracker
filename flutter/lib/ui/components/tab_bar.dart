@@ -231,7 +231,6 @@ class _SystemTabsState extends State<_SystemTabs> {
       ..._look(context),
       'tabs': widget.labels,
       'top': Glass.shadowRoom,
-      'gap': Sizes.trackButton,
     },
     creationParamsCodec: const StandardMessageCodec(),
     gestureBlockingPolicy: UiKitViewGestureBlockingPolicy.doNotBlockGesture,
@@ -357,11 +356,12 @@ class TabBar extends StatelessWidget {
       if (tabAt(i) case final t?) onSelect(t);
     }
 
+    final side = _systemGlass ? Space.sm : Space.lg;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        Space.lg,
+        side,
         0,
-        Space.lg,
+        side,
         Space.xs + MediaQuery.paddingOf(context).bottom,
       ),
       child: SizedBox(
@@ -372,8 +372,8 @@ class TabBar extends StatelessWidget {
           children: [
             if (_systemGlass)
               Positioned(
-                left: -Space.lg,
-                right: -Space.lg,
+                left: -Glass.systemInset,
+                right: -Glass.systemInset,
                 top: -Glass.shadowRoom,
                 bottom: -Glass.shadowRoom,
                 child: _SystemTabs(labels, at, pick),

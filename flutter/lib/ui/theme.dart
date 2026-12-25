@@ -817,6 +817,9 @@ abstract final class Glass {
 
   /// How far past the iPhone's own tab bar its shadow falls.
   static const shadowRoom = 24.0;
+
+  /// How far in from its own sides that bar draws its glass.
+  static const systemInset = 21.0;
 }
 
 /// [spring] from 0 to 1 as a curve over [settle], so a tween can follow it,
