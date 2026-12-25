@@ -775,6 +775,10 @@ abstract final class Sizes {
   static const chipPadding = 6.0;
   static const thumbGrab = 8.0;
 
+  /// How far a finger moves before a wheel turns: Android's own slop, less
+  /// than a page takes on iOS, so a wheel under the finger wins.
+  static const wheelSlop = 8.0;
+
   /// How far outside a muscle a tap on the map still picks it.
   static const hitSlop = 12.0;
 

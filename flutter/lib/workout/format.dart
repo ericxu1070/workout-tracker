@@ -17,6 +17,9 @@ String loadTimes(int weight, String reps) =>
 /// " at 225 lb" after a count of sets; nothing when they held no weight.
 String atLoad(int weight) => weight == 0 ? '' : ' at ${lb(weight)}';
 
+/// The heaviest weight a wheel turns to; more can be typed.
+const maxLb = 1500;
+
 String rpeText(double r) => r % 1 == 0 ? '${r.toInt()}' : '$r';
 
 /// Reps or seconds as `repsText` prints them, each number kept with its
