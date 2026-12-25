@@ -83,16 +83,19 @@ void main() {
     await close(t);
   });
 
-  testWidgets('the offer moves no row', (t) async {
+  /// Logs set 2 with [reps] in an open workout.
+  Future<void> second(WidgetTester t, int reps, double height) async {
+    final h = squats([3]);
+    await open(t, h, height: height);
+    final ex = h.state.sessionExercises().first;
+    h.write(Commands.logSet(h.state, ex, 2, reps, 190, h.clock, h.restTargets));
+    await t.pumpAndSettle();
+    expect(offer, reps < 3 ? findsOneWidget : findsNothing);
+  }
+
+  testWidgets('the offer changes no row of the list', (t) async {
     Future<List<double>> tops(int reps) async {
-      final h = squats([3]);
-      await open(t, h);
-      final ex = h.state.sessionExercises().first;
-      h.write(
-        Commands.logSet(h.state, ex, 2, reps, 190, h.clock, h.restTargets),
-      );
-      await t.pumpAndSettle();
-      expect(offer, reps < 3 ? findsOneWidget : findsNothing);
+      await second(t, reps, 1000);
       final rows = [
         for (final e in find.byType(SetRow).evaluate())
           t.getTopLeft(find.byWidget(e.widget)).dy,
@@ -103,4 +106,15 @@ void main() {
 
     expect(await tops(1), await tops(3));
   });
+
+  testWidgets(
+    'where the offer would cover the next set, the page moves to it',
+    (t) async {
+      await second(t, 1, 780);
+      final next = find.byWidgetPredicate((w) => w is SetRow && w.current);
+      expect(t.getRect(next).bottom, lessThan(t.getRect(offer).top));
+      expect(t.getRect(next).top, greaterThan(0));
+      await close(t);
+    },
+  );
 }
