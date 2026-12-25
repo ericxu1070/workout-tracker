@@ -326,50 +326,56 @@ void main() {
     expect(shelf.files, hasLength(3));
   });
 
-  testWidgets('a timelapse made after Share was closed is deleted, not sent', (
-    tester,
-  ) async {
-    await screen(tester);
-    final shelf = Shelf().seeded();
-    final made = Completer<File>();
-    var asked = false;
-    var sent = 0;
-    await tester.pumpWidget(
-      host(
-        ProgressScreen(
-          album: shelf.album,
-          source: shelf.source,
-          now: () => now,
-          takenAt: (_) async => null,
-          onBack: () {},
-          makeVideo: (_) {
-            asked = true;
-            return made.future;
-          },
-          send: (_, {made = false}) async => sent++,
+  for (final reopen in [false, true]) {
+    testWidgets('a timelapse made after Share was closed is deleted, not sent '
+        '(opened again: $reopen)', (tester) async {
+      await screen(tester);
+      final shelf = Shelf().seeded();
+      final made = Completer<File>();
+      var asked = false;
+      var sent = 0;
+      await tester.pumpWidget(
+        host(
+          ProgressScreen(
+            album: shelf.album,
+            source: shelf.source,
+            now: () => now,
+            takenAt: (_) async => null,
+            onBack: () {},
+            makeVideo: (_) {
+              asked = true;
+              return made.future;
+            },
+            send: (_, {made = false}) async => sent++,
+          ),
         ),
-      ),
-    );
-    await settle(tester);
-    await tester.tap(find.bySemanticsLabel('Share'));
-    await settle(tester);
-    await tester.tap(find.text('Send'));
-    for (var i = 0; i < 200 && !asked; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 5)),
       );
-      await tester.pump();
-    }
-    expect(asked, isTrue);
-    await tester.tapAt(const Offset(180, 20));
-    await settle(tester);
-    final video = shelf.picked();
-    made.complete(video);
-    await settle(tester);
-    expect(video.existsSync(), isFalse);
-    expect(sent, 0);
-    expect(shelf.files, hasLength(3));
-  });
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel('Share'));
+      await settle(tester);
+      await tester.tap(find.text('Send'));
+      for (var i = 0; i < 200 && !asked; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump();
+      }
+      expect(asked, isTrue);
+      await tester.tapAt(const Offset(180, 20));
+      await settle(tester);
+      if (reopen) {
+        await tester.tap(find.bySemanticsLabel('Share'));
+        await settle(tester);
+      }
+      final video = shelf.picked();
+      made.complete(video);
+      await settle(tester);
+      expect(video.existsSync(), isFalse);
+      expect(sent, 0);
+      expect(find.text('Send'), reopen ? findsOneWidget : findsNothing);
+      expect(shelf.files, hasLength(3));
+    });
+  }
 
   /// Every photo on the shelf by its path, with what is in it.
   Map<String, String> kept(Shelf shelf) => {

@@ -690,6 +690,10 @@ class _ProgressScreenState extends State<ProgressScreen>
   var _auto = false;
 
   var _sharing = false;
+
+  /// Counts the times Share was opened, so work asked for in one opening
+  /// never sends from, or closes, a later one.
+  var _opened = 0;
   var _kind = Shared.timelapse;
   var _busy = false;
   String? _shareNote;
@@ -1178,6 +1182,7 @@ class _ProgressScreenState extends State<ProgressScreen>
     String? done,
   ]) async {
     if (_busy) return;
+    final opened = _opened;
     setState(() {
       _busy = true;
       _shareNote = null;
@@ -1194,14 +1199,16 @@ class _ProgressScreenState extends State<ProgressScreen>
     setState(() {
       _busy = false;
       _shareNote = bad;
-      if (bad == null) _sharing = false;
+      if (bad == null && opened == _opened) _sharing = false;
     });
     if (bad == null) _say(done);
   }
 
   Future<void> _send(Shared kind, Meal shot) async {
+    final opened = _opened;
     // The sheet closed while the file was being made is a cancel.
-    Future<void> send(File file) async => mounted && _sharing
+    Future<void> send(File file) async =>
+        mounted && _sharing && opened == _opened
         ? await widget.send!(file, made: true)
         : file.deleteSync();
     final make = widget.makeVideo;
@@ -1678,6 +1685,7 @@ class _ProgressScreenState extends State<ProgressScreen>
             _stop();
             setState(() {
               _sharing = true;
+              _opened++;
               _shareNote = null;
               if (!_kinds(film).contains(_kind)) _kind = _kinds(film).first;
             });
