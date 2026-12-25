@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'app_state.dart';
 import 'commands.dart';
@@ -8,11 +9,12 @@ import 'time.dart';
 
 /// The log's bytes and their fold, as `Store.kt` keeps them, without the file.
 final class Store {
-  Store([List<int> bytes = const []]) : _bytes = _dropTornTail(bytes) {
+  Store([List<int> bytes = const []]) {
+    _bytes.add(bytes.sublist(0, bytes.lastIndexOf(0x0a) + 1));
     state = _load();
   }
 
-  final List<int> _bytes;
+  final _bytes = BytesBuilder();
   final _ended = <String>{};
   late AppState state;
 
@@ -21,7 +23,7 @@ final class Store {
 
   List<int> get bytes {
     assert(++copies > 0);
-    return List.unmodifiable(_bytes);
+    return _bytes.toBytes();
   }
 
   bool get isEmpty => _bytes.isEmpty;
@@ -31,7 +33,7 @@ final class Store {
     if (events.isEmpty) return const [];
     var seq = state.lastSeq;
     final entries = [for (final e in events) Entry(++seq, now, e)];
-    _bytes.addAll(
+    _bytes.add(
       javaUtf8([for (final e in entries) '${LogCodec.encode(e)}\n'].join()),
     );
     var reload = false;
@@ -54,7 +56,7 @@ final class Store {
       dispatch(saved.ts, (s) => Commands.restoreSet(s, saved.event));
 
   AppState _load() {
-    final lines = logLines(_bytes);
+    final lines = logLines(_bytes.toBytes());
     final entries = <Entry>[];
     var top = 0;
     for (final l in lines) {
@@ -74,10 +76,6 @@ final class Store {
     final folded = AppState.fold(entries);
     return entries.isEmpty ? folded : folded.copyWith(lastSeq: top);
   }
-
-  static List<int> _dropTornTail(List<int> bytes) => [
-    ...bytes.take(bytes.lastIndexOf(0x0a) + 1),
-  ];
 }
 
 /// UTF-8 as Java's `String.getBytes` writes it: a lone surrogate becomes `?`.
