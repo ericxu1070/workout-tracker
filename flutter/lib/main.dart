@@ -26,6 +26,7 @@ import 'food/food_log.dart';
 import 'food/gallery.dart';
 import 'food/food_memory.dart';
 import 'food/open_food_facts.dart';
+import 'food/photos_shelf.dart';
 import 'food/scanner.dart';
 import 'food_ui/photos.dart';
 import 'history/deletes.dart';
@@ -67,10 +68,8 @@ Future<void> main() async {
   final package = _phone
       ? await filesChannel.invokeMethod<String>('packageName')
       : null;
-  final gallery = android
-      ? Gallery(filesChannel, galleryRootOf(package))
-      : null;
-  if (gallery != null) {
+  final gallery = _phone ? Gallery(filesChannel, galleryRootOf(package)) : null;
+  if (android && gallery != null) {
     await moveIntoGallery(
       gallery,
       food: Directory('${dir.path}/food'),
@@ -131,6 +130,19 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
         FoodLog(
           gallery == null
               ? DirShelf(Directory('${dir.path}/$progressFolder'))
+              : Platform.isIOS
+              ? LinkedShelf(
+                  PhotosShelf(
+                    gallery,
+                    gallery.body,
+                    DirShelf(Directory('${dir.path}/$progressFolder')),
+                    deep: true,
+                  ),
+                  gallery,
+                  copies: DirShelf(Directory('${dir.path}/picked/copies')),
+                  shown: Directory('${dir.path}/picked/linked'),
+                  file: File('${dir.path}/picked/$linksFile'),
+                )
               : LinkedShelf(
                   GalleryShelf(gallery, gallery.body, _scratch, deep: true),
                   gallery,
@@ -155,6 +167,7 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
               'dates': v.dates,
               'slotMs': v.slot.inMilliseconds,
               'fade': v.fade,
+              if (Platform.isIOS) 'folder': '${gallery!.root}/Timelapses',
               'aligns': [
                 for (final a in v.aligns)
                   if (a == null) null else [a.a, a.b, a.dx, a.dy],
@@ -185,6 +198,12 @@ FoodKit deviceFoods(Directory dir, Gallery? gallery) {
     food: FoodLog(
       gallery == null
           ? DirShelf(Directory('${dir.path}/food'))
+          : Platform.isIOS
+          ? PhotosShelf(
+              gallery,
+              gallery.meals,
+              DirShelf(Directory('${dir.path}/food')),
+            )
           : GalleryShelf(gallery, gallery.meals, _scratch),
       _phone ? const ShrinkPhotoWriter(filesChannel) : const CopyPhotoWriter(),
     ),
