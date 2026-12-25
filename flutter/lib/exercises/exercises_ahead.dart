@@ -212,7 +212,7 @@ Future<ui.Image?> _decode(Uint8List bytes, int w, int h) async {
 Future<void> _save(ui.Image image, File file) async {
   final png = (await image.toByteData(format: ui.ImageByteFormat.png))!;
   final part = await File('${file.path}.part')
-      .writeAsBytes(png.buffer.asUint8List());
+      .writeAsBytes(png.buffer.asUint8List(), flush: true);
   await part.rename(file.path);
 }
 
