@@ -81,7 +81,7 @@ abstract final class Commands {
           exercise: lift.id,
           tier: Tier.t1.id,
           kindId: ChangeKind.initial.id,
-          toWeight: _atLeastBar(Progression.t1FromFiveRm(rm)),
+          toWeight: Progression.t1FromFiveRm(rm),
           toStage: Schemes.t1[0].label,
           fiveRm: rm,
         ),
@@ -200,15 +200,20 @@ abstract final class Commands {
 
   /// Where [ex], never logged, starts: a 5/3/1 lift from the 5RM its latest
   /// set of 5 reps or more estimates, else from the user's lifts most like
-  /// it ([relatedWeight]), else at its [firstWeight].
-  static int lightWeight(AppState state, Exercise ex, [Plates? plates]) =>
-      ex.plan is MaxPlan &&
-          state.records.any(
-            (r) => r.sets.any((x) => x.exercise == ex.id && x.actualReps >= 5),
-          )
-      ? fromFiveRm(ex, fiveRmGuess(state, ex))
-      : relatedWeight(state, ex, plates ?? Plates()) ??
-            firstWeight(state.builtins, ex.id);
+  /// it ([relatedWeight]), else at its [firstWeight]; a barbell lift never
+  /// under the empty bar.
+  static int lightWeight(AppState state, Exercise ex, [Plates? plates]) {
+    final w =
+        ex.plan is MaxPlan &&
+            state.records.any(
+              (r) =>
+                  r.sets.any((x) => x.exercise == ex.id && x.actualReps >= 5),
+            )
+        ? fromFiveRm(ex, fiveRmGuess(state, ex))
+        : relatedWeight(state, ex, plates ?? Plates()) ??
+              firstWeight(state.builtins, ex.id);
+    return state.builtins.gear(ex.id) == Equipment.barbell ? _atLeastBar(w) : w;
+  }
 
   /// Chooses program [id] and, once started, gives each of its exercises
   /// with no weight its [lightWeight]; [perWeek] as [chooseProgram].
