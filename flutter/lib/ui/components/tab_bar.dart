@@ -142,16 +142,18 @@ class Halo extends StatelessWidget {
   }
 }
 
-/// The floating tab bar's pane: a shadowed capsule of blurred page under
+/// The floating tab bar's pane: a shadowed [shape] of blurred page under
 /// [Palette.bar], edged by a hairline.
 class GlassBar extends StatelessWidget {
-  const GlassBar({super.key});
+  const GlassBar({super.key, this.shape = _stadium});
+
+  final OutlinedBorder shape;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     return PhysicalShape(
-      clipper: const ShapeBorderClipper(shape: _stadium),
+      clipper: ShapeBorderClipper(shape: shape),
       clipBehavior: Clip.antiAlias,
       elevation: Elevation.bar,
       color: Shades.clear,
@@ -165,7 +167,7 @@ class GlassBar extends StatelessWidget {
         child: DecoratedBox(
           decoration: ShapeDecoration(
             color: p.bar,
-            shape: StadiumBorder(
+            shape: shape.copyWith(
               side: BorderSide(
                 color: p.separator,
                 strokeAlign: BorderSide.strokeAlignInside,

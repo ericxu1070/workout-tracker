@@ -1,8 +1,9 @@
 part of '../components.dart';
 
-/// A 52 dp pill: [primary] on the accent, [destructive] on red, [danger] a
-/// red label on a neutral pill, otherwise the card's fill ([onSurface] for
-/// one on a sheet or card). Its label takes up to two lines.
+/// A button. The main one is 52 dp high and bold: [primary] on the accent or
+/// [destructive] on red. Any other is 44 dp and medium: [danger] a red label
+/// on gray, otherwise the card's fill ([onSurface] for one on a sheet or
+/// card). Its label takes up to two lines.
 class PillButton extends StatelessWidget {
   const PillButton(
     this.text,
@@ -27,6 +28,12 @@ class PillButton extends StatelessWidget {
   final bool danger;
   final bool writes;
 
+  bool get _main => primary || destructive;
+
+  /// The label's style, which [BottomBar] also measures by.
+  TextStyle get style =>
+      TextStyles.weighted(TextStyles.headline, _main ? 700 : 500);
+
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
@@ -48,13 +55,14 @@ class PillButton extends StatelessWidget {
         : p.fg;
     return Pressable(
       onTap: onTap,
-      shape: _stadium,
       fill: fill,
       pressedFill: primary || destructive ? Shades.pressedTint : p.fillPressed,
       enabled: enabled,
       writes: writes,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: Sizes.pill),
+        constraints: BoxConstraints(
+          minHeight: _main ? Sizes.pill : Sizes.plainPill,
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.xl),
           child: Row(
@@ -68,7 +76,7 @@ class PillButton extends StatelessWidget {
               Flexible(
                 child: Txt(
                   text,
-                  TextStyles.headline,
+                  style,
                   color: fg,
                   maxLines: 2,
                   align: TextAlign.center,
@@ -82,13 +90,14 @@ class PillButton extends StatelessWidget {
   }
 }
 
-/// A 44 dp pill for in-place actions (Skip rest, Swap); [primary] fills it.
+/// A small button for in-place actions (Swap): 36 dp high with a 44 dp tap;
+/// [primary] fills it.
 class SmallPill extends StatelessWidget {
   /// The width a pill reading [text] takes, at the text size the reader
   /// chose.
   static double widthOf(BuildContext context, String text) => math.max(
     textWidth(context, text, TextStyles.weighted(TextStyles.subhead, 600)) +
-        2 * Space.lg,
+        2 * Space.md,
     Sizes.tapTarget,
   );
 
@@ -112,7 +121,6 @@ class SmallPill extends StatelessWidget {
     final p = RepsilonTheme.of(context);
     return Pressable(
       onTap: onTap,
-      shape: _stadium,
       fill: primary ? p.accent : p.fill,
       pressedFill: primary ? Shades.pressedTint : p.fillPressed,
       label: label,
@@ -120,12 +128,12 @@ class SmallPill extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: Sizes.smallPill),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+          padding: const EdgeInsets.symmetric(horizontal: Space.md),
           child: Center(
             widthFactor: 1,
             child: Txt(
               text,
-              TextStyles.weighted(TextStyles.subhead, 600),
+              TextStyles.weighted(TextStyles.subhead, primary ? 600 : 500),
               color: primary ? p.onAccent : p.fg,
               maxLines: 2,
               align: TextAlign.center,
@@ -174,7 +182,7 @@ class IconButton extends StatelessWidget {
   );
 }
 
-/// A small round step button, for the minus and plus beside a value.
+/// A small step button, for the minus and plus beside a value.
 class MiniStep extends StatelessWidget {
   const MiniStep(
     this.glyph,
@@ -196,7 +204,6 @@ class MiniStep extends StatelessWidget {
     final p = RepsilonTheme.of(context);
     return Pressable(
       onTap: onTap,
-      shape: _circle,
       fill: p.fill,
       enabled: enabled,
       repeat: repeat,
@@ -244,7 +251,6 @@ class Stepper extends StatelessWidget {
       final spoken = [verb, ?label].join(' ');
       return Pressable(
         onTap: f,
-        shape: _circle,
         fill: p.fill,
         label: spoken,
         repeat: repeat,

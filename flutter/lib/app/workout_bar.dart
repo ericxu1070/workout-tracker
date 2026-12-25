@@ -198,10 +198,9 @@ class _WorkoutBarState extends State<WorkoutBar> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            const GlassBar(),
+            const GlassBar(shape: Radii.control),
             Pressable(
               onTap: widget.onOpen,
-              shape: const StadiumBorder(),
               pressedFill: p.fillPressed,
               label: 'Open workout. $said',
               child: ExcludeSemantics(

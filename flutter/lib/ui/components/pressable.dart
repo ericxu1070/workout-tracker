@@ -15,7 +15,7 @@ class Pressable extends StatefulWidget {
     super.key,
     required this.onTap,
     required this.child,
-    this.shape = _rounded,
+    this.shape = Radii.control,
     this.fill = Shades.clear,
     this.pressedFill,
     this.border,
