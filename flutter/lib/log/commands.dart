@@ -81,7 +81,7 @@ abstract final class Commands {
           exercise: lift.id,
           tier: Tier.t1.id,
           kindId: ChangeKind.initial.id,
-          toWeight: Progression.t1FromFiveRm(rm),
+          toWeight: _atLeastBar(Progression.t1FromFiveRm(rm)),
           toStage: Schemes.t1[0].label,
           fiveRm: rm,
         ),
@@ -89,14 +89,14 @@ abstract final class Commands {
           exercise: lift.id,
           tier: Tier.t2.id,
           kindId: ChangeKind.initial.id,
-          toWeight: Progression.t2FromFiveRm(rm),
+          toWeight: _atLeastBar(Progression.t2FromFiveRm(rm)),
           toStage: Schemes.t2[0].label,
         ),
         _cycleEvent(
           lift.id,
           ChangeKind.initial,
           null,
-          CycleState(Cycle.baseFromFiveRm(rm)),
+          CycleState(_atLeastBar(Cycle.baseFromFiveRm(rm))),
           inc.step(!lift.upper),
           null,
           null,
@@ -167,21 +167,25 @@ abstract final class Commands {
   /// What [ex] starts at from its lift's 5RM [rm]: GZCLP's 85% at T1 and
   /// 65% at T2, a 3-week cycle's week 1 at 65%, 5/3/1's week's share of
   /// the training max the 5RM gives, and under another [Plan] the load for
-  /// its reps that leaves the custom tier's reps in reserve.
-  static int fromFiveRm(Exercise ex, int rm) => switch ((ex.tier, ex.plan)) {
-    (Tier.t1, _) => Progression.t1FromFiveRm(rm),
-    (Tier.t2, _) => Progression.t2FromFiveRm(rm),
-    (_, MaxPlan(:final percents)) => Wendler.share(
-      Wendler.fromFiveRm(rm),
-      percents[ex.week ?? 0],
-    ),
-    (_, _?) => suggestLoad(
-      e1rm(rm.toDouble(), 5),
-      ex.scheme.reps,
-      targetRir(ex.tier),
-    ),
-    _ => Cycle.baseFromFiveRm(rm),
-  };
+  /// its reps that leaves the custom tier's reps in reserve. A [Lift] is
+  /// done with a barbell, so never under the empty bar.
+  static int fromFiveRm(Exercise ex, int rm) =>
+      _atLeastBar(switch ((ex.tier, ex.plan)) {
+        (Tier.t1, _) => Progression.t1FromFiveRm(rm),
+        (Tier.t2, _) => Progression.t2FromFiveRm(rm),
+        (_, MaxPlan(:final percents)) => Wendler.share(
+          Wendler.fromFiveRm(rm),
+          percents[ex.week ?? 0],
+        ),
+        (_, _?) => suggestLoad(
+          e1rm(rm.toDouble(), 5),
+          ex.scheme.reps,
+          targetRir(ex.tier),
+        ),
+        _ => Cycle.baseFromFiveRm(rm),
+      });
+
+  static int _atLeastBar(int w) => w < Wendler.bar ? Wendler.bar : w;
 
   /// The weight [ex] is done at next, the one every screen shows and
   /// prefills: its own, else an estimate from its last workout, else a
