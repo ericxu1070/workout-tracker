@@ -961,6 +961,10 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   bool _buzzed = false;
   final _checkKey = GlobalKey();
 
+  /// The fields as they were when the check logged them, which an undo
+  /// brings back.
+  (String, String, String, String, bool)? _draft;
+
   SetLogged? get _logged => widget.logged;
   int? get _loggedLeft => _logged?.left ?? _logged?.count;
 
@@ -988,6 +992,15 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   void didUpdateWidget(SetRow old) {
     super.didUpdateWidget(old);
     final was = old.logged;
+    if (was != null && _logged == null) {
+      final (w, r, rr, e, max) = _draft ?? ('', '', '', '', false);
+      _w = w;
+      _r = r;
+      _rr = rr;
+      _e = e;
+      _max = max;
+      return;
+    }
     if (was?.weight != _logged?.weight) _w = _initW();
     if ((was?.left ?? was?.count) != _loggedLeft) _r = _initR();
     if (was?.right != _logged?.right) _rr = _initRr();
@@ -1041,6 +1054,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   void _commit() {
     final l = _logged;
     if (l == null) return;
+    _draft = null;
     final wt = _weight() ?? l.weight;
     final rp = _reps();
     if (wt != l.weight ||
@@ -1071,6 +1085,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
         null => isRecord(widget.best, widget.loadOf(wt), low),
       };
       if (record) _celebrate(wt, reps, right);
+      _draft = (_w, _r, _rr, _e, _max);
       Haptics.mediumImpact();
       widget.onLog(wt, reps, _rpe(), right, _max);
     }
@@ -1282,7 +1297,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                   if (w.hold && !(twoTimers && w.timerTucked)) timer(twoTimers),
                 ]),
               if (twoTimers && w.timerTucked) under([timer(true)]),
-              if (!w.hold && !w.kept && _reps() == 1)
+              if (!w.hold && !w.kept && _reps() == 1 && (w.current || _max))
                 ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
                   child: Row(
