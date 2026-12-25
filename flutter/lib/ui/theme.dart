@@ -157,6 +157,13 @@ enum Mode {
 /// A theme's color: pages tinted toward [hue] (Oklch degrees), the accent
 /// drawn from it. Graphite has none.
 enum Tint {
+  iris(
+    'Iris',
+    290,
+    tone: 0.1,
+    dark: (0.76, 0.14, 292),
+    light: (0.5, 0.18, 290),
+  ),
   graphite('Graphite', null),
   blue('Blue', 260),
   purple('Purple', 305),
@@ -165,9 +172,17 @@ enum Tint {
   green('Green', 155),
   teal('Teal', 205);
 
-  const Tint(this.label, this.hue);
+  const Tint(this.label, this.hue, {this.tone = 1, this.dark, this.light});
   final String label;
   final double? hue;
+
+  /// How much of the rule's chroma the pages and text keep.
+  final double tone;
+
+  /// The accent's own Oklch lightness, chroma and hue in each mode, in place
+  /// of the rule's at [hue].
+  final (double, double, double)? dark;
+  final (double, double, double)? light;
 }
 
 /// Settings, Appearance's theme: a mode and a tint.
@@ -178,7 +193,7 @@ final class Appearance {
 
   String get label => '${mode.label} · ${tint.label}';
 
-  static const fallback = Appearance(Mode.dark, Tint.blue);
+  static const fallback = Appearance(Mode.dark, Tint.iris);
 
   @override
   bool operator ==(Object other) =>
@@ -239,12 +254,12 @@ abstract final class Palettes {
   static Palette of(bool dark, Tint tint) =>
       _made.putIfAbsent((dark, tint), () => _tinted(dark, tint));
 
-  /// All fourteen: dark and light for each tint.
+  /// Dark and light for each tint.
   static List<Palette> get all => [
     for (final t in Tint.values) ...[of(true, t), of(false, t)],
   ];
 
-  static Palette get darkBlue => of(true, Tint.blue);
+  static Palette get fallback => resolve(Appearance.fallback, systemDark: true);
 
   static Palette resolve(Appearance a, {required bool systemDark}) =>
       of(switch (a.mode) {
@@ -257,10 +272,12 @@ abstract final class Palettes {
     final base = dark ? _darkGraphite : _lightGraphite;
     final h = tint.hue;
     if (h == null) return base;
-    final [bg, elevated, fg, fg2, accent] = [
+    final [bg, elevated, fg, fg2, ruled] = [
       for (final (l, c) in dark ? _darkRule : _lightRule)
-        oklch(toFloat(l), toFloat(c), h),
+        oklch(toFloat(l), toFloat(c * tint.tone), h),
     ];
+    final own = dark ? tint.dark : tint.light;
+    final accent = own == null ? ruled : oklch(own.$1, own.$2, own.$3);
     final on = surfacesOf(bg, elevated, fg);
     const white = Color(0xFFFFFFFF);
     const black = Color(0xFF000000);
@@ -1045,7 +1062,7 @@ class RepsilonTheme extends InheritedWidget {
 
   static Palette of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<RepsilonTheme>()?.palette ??
-      Palettes.darkBlue;
+      Palettes.fallback;
 
   static bool onSheetOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<RepsilonTheme>()?.onSheet ??
