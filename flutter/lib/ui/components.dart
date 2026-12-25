@@ -27,6 +27,7 @@ part 'components/bottom_bar.dart';
 part 'components/undo_bar.dart';
 part 'components/page_frame.dart';
 part 'components/fields.dart';
+part 'components/wheel.dart';
 part 'components/edit_rows.dart';
 part 'components/routes.dart';
 part 'components/swipe_to_delete.dart';
