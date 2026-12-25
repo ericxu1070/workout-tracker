@@ -86,7 +86,7 @@ Future<void> loadFigure([String? name]) {
 /// [focus], asked once the figure is ready, lights where a stretch is felt
 /// or the muscles an exercise works, at [glow] of its strength, rising with
 /// the rep while the figure is [moving]; [mirror] shows the other side.
-/// It draws nothing until the body is read from the bundle and the move is
+/// It draws [waiting] until the body is read from the bundle and the move is
 /// solved on it in the background, and draws plain until the [focus] is
 /// weighed on it there too; when the body changes it keeps drawing the one
 /// it has until the new one is ready. A body that cannot be read or a move
@@ -107,6 +107,7 @@ class FormView extends StatefulWidget {
     this.glow = 1,
     this.moving,
     this.keep = false,
+    this.waiting,
   });
 
   final String id;
@@ -118,6 +119,9 @@ class FormView extends StatefulWidget {
   final double glow;
   final bool? moving;
   final bool keep;
+
+  /// Shown until the figure can be drawn.
+  final Widget? waiting;
 
   @override
   State<FormView> createState() => _FormViewState();
@@ -256,7 +260,7 @@ class _FormViewState extends State<FormView>
     final keeps = widget.keep && widget.still != null;
     if (held == null && !keeps) {
       _clockFor(false);
-      return const SizedBox.expand();
+      return widget.waiting ?? const SizedBox.expand();
     }
     final (body, motion) = held ?? (Figure.shape, null);
     _focus ??= widget.focus?.call();
