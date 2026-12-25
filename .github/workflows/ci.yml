@@ -107,5 +107,8 @@ jobs:
         run: |
           mkdir -p ~/.gradle/init.d && cp tools/gradle-mirror.init.gradle ~/.gradle/init.d/
           cd flutter && flutter build apk --release
+      - name: Android unit tests
+        working-directory: flutter/android
+        run: ./gradlew --console=plain :app:testDebugUnitTest
       - name: R8 kept what ML Kit loads by reflection
         run: tools/check-release-keep.sh

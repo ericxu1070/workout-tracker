@@ -22,9 +22,18 @@ jobs:
         working-directory: flutter
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: subosito/flutter-action@v2
         with:
           flutter-version-file: flutter/pubspec.yaml
       - run: flutter pub get
       - name: Unsigned build for the simulator
         run: flutter build ios --simulator --debug
+      - name: Swift unit tests on a simulator, when the Swift side changed
+        run: |
+          changed=$(git diff --name-only HEAD^1 HEAD -- ios ../.github/workflows/ios.yml)
+          [ -n "$changed" ] || { echo "Nothing under flutter/ios changed."; exit 0; }
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("SimRuntime.iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid // empty')
+          [ -n "$udid" ] || { echo "::error::No iPhone simulator on this runner."; exit 1; }
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$udid"
