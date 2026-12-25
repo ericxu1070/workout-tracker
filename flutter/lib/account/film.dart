@@ -215,6 +215,109 @@ class _FilmFrameState extends State<FilmFrame> {
   }
 }
 
+/// The bottom row: the shutter between two tools, either of which may be
+/// absent. The shutter is filled while a photo is wanted ([due]) and has a
+/// camera on it until it takes the photo itself ([live]).
+class FilmControls extends StatelessWidget {
+  const FilmControls({
+    super.key,
+    this.start,
+    required this.label,
+    required this.onShutter,
+    this.enabled = true,
+    this.due = true,
+    this.live = false,
+    this.glyph = Glyph.camera,
+    this.end,
+  });
+
+  final Widget? start;
+  final String label;
+  final VoidCallback onShutter;
+  final bool enabled;
+  final bool due;
+  final bool live;
+  final Glyph glyph;
+  final Widget? end;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Row(
+      children: [
+        Expanded(child: start ?? const SizedBox.shrink()),
+        Pressable(
+          onTap: onShutter,
+          shape: const CircleBorder(),
+          border: due ? p.accent : p.fg3,
+          enabled: enabled,
+          label: label,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.xs + Sizes.hairline),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: due ? p.accent : p.fill,
+              ),
+              child: SizedBox.square(
+                dimension: Sizes.shutter,
+                child: live
+                    ? null
+                    : Center(
+                        child: GlyphIcon(
+                          glyph,
+                          color: due ? p.onAccent : p.fg,
+                          size: Sizes.bubbleGlyph,
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ),
+        Expanded(child: end ?? const SizedBox.shrink()),
+      ],
+    );
+  }
+}
+
+/// A glyph over its word, on either side of the shutter.
+class FilmTool extends StatelessWidget {
+  const FilmTool(this.glyph, this.text, this.onTap, {super.key, this.label});
+
+  final Glyph glyph;
+  final String text;
+  final VoidCallback onTap;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    label: label,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: Sizes.row),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: Space.xs,
+        children: [
+          GlyphIcon(
+            glyph,
+            color: RepsilonTheme.of(context).fg,
+            size: Sizes.buttonGlyph,
+          ),
+          ExcludeSemantics(
+            excluding: label != null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+              child: FitTxt(text, TextStyles.footnote),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// [shots] as a strip of film, one of [frames] each. A tap or a finger drawn
 /// along it picks the photo under it; past the screen's width the strip runs
 /// ahead so the whole of it is under the finger. The last empty frame, this

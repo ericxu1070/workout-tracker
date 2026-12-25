@@ -292,6 +292,12 @@ void main() {
 
     final plank = named(h, 'Plank');
     await tapLabel(tester, 'Start timer, Plank set 1');
+    await tester.pump(const Duration(seconds: 3));
+    await turn(tester, 'Plank set 1 seconds', 2, hold: true);
+    final byHand = shownNumber(tester, 'Plank set 1 seconds');
+    await tester.pump(const Duration(seconds: 5));
+    expect(shownNumber(tester, 'Plank set 1 seconds'), byHand);
+    await tapLabel(tester, 'Start timer, Plank set 1');
     await tester.pump(const Duration(seconds: 41));
     await tapLabel(tester, 'Stop timer, Plank set 1');
     final held = int.parse(shownNumber(tester, 'Plank set 1 seconds'));

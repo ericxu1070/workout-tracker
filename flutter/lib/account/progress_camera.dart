@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
+import 'film.dart';
 
 /// The camera behind the progress photo guide: a live [preview] [aspect]
 /// wide for each unit of height, held upright, and a [shoot] that hands
@@ -174,26 +175,31 @@ Future<ui.Image?> outlineImage(File photo, {int width = 360}) async {
 const selfTimers = [0, 3, 5, 10];
 
 /// Taking a progress photo that lines up with the last one: the camera's
-/// view 3 wide by 4 high across the whole width, with [ghost], the last
+/// view where the page shows its photo ([FilmFrame]), with [ghost], the last
 /// photo of its category, faintly over it with its outline, and no guide
-/// for a category's first photo. The controls lie over it: Back and the
-/// self-timer's list at the top, the shutter and, on a phone with a front
-/// and a back camera, the flip at the bottom. [onShot] gets the photo;
-/// [onBack] leaves without one.
+/// for a category's first photo. Under it are the self-timer, [strip], and
+/// the shutter between the library and, on a phone with a front and a back
+/// camera, the flip. [onShot] gets the photo; [onBack] leaves without one.
 class CameraView extends StatefulWidget {
   const CameraView({
     super.key,
     required this.lens,
     required this.ghost,
     required this.onShot,
+    required this.onLibrary,
     required this.onBack,
+    required this.title,
+    this.strip,
     this.outline = outlineImage,
   });
 
   final Lens lens;
   final File? ghost;
   final ValueChanged<File> onShot;
+  final VoidCallback onLibrary;
   final VoidCallback onBack;
+  final String title;
+  final Widget? strip;
   final Future<ui.Image?> Function(File photo) outline;
 
   @override
@@ -303,183 +309,102 @@ class _CameraViewState extends State<CameraView> {
 
   @override
   Widget build(BuildContext context) {
-    final p = RepsilonTheme.of(context);
-    final pad = MediaQuery.paddingOf(context);
     final ghost = widget.ghost;
     final edges = _edges;
-    final timer = _timer == 0 ? 'Timer off' : '$_timer s timer';
     Widget mirrored(Widget child) =>
         _front ? Transform.flip(flipX: true, child: child) : child;
-    Widget band(Alignment from, Widget child) => DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: from,
-          end: -from,
-          colors: [withAlpha(p.bg, 0.7), withAlpha(p.bg, 0)],
-        ),
-      ),
-      child: child,
-    );
-    return ColoredBox(
-      color: p.bg,
-      child: Stack(
+    return FilmFrame(
+      onBack: widget.onBack,
+      title: FitTxt(widget.title, TextStyles.title2),
+      photo: Stack(
         fit: StackFit.expand,
         children: [
-          Center(
-            child: AspectRatio(
-              aspectRatio: progressAspect,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  const ColoredBox(color: Shades.black),
-                  if (_ready)
-                    FittedBox(
-                      fit: BoxFit.cover,
-                      clipBehavior: Clip.hardEdge,
-                      child: SizedBox(
-                        width: 300,
-                        height: 300 / widget.lens.aspect,
-                        child: widget.lens.preview(),
-                      ),
-                    ),
-                  if (ghost != null) ...[
-                    Opacity(
-                      opacity: ghostOpacity,
-                      child: mirrored(
-                        Image.file(
-                          ghost,
-                          fit: BoxFit.cover,
-                          gaplessPlayback: true,
-                          semanticLabel: 'Last progress photo',
-                        ),
-                      ),
-                    ),
-                    if (edges != null)
-                      Opacity(
-                        opacity: outlineOpacity,
-                        child: mirrored(
-                          RawImage(
-                            image: edges,
-                            fit: BoxFit.cover,
-                            filterQuality: FilterQuality.medium,
-                          ),
-                        ),
-                      ),
-                  ],
-                  if (_count case final n?)
-                    Center(
-                      child: Txt(
-                        '$n',
-                        TextStyles.tabularOf(TextStyles.largeTitle),
-                        color: Shades.white,
-                      ),
-                    ),
-                  if (_failed)
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(Space.lg),
-                        child: Txt(
-                          'The camera could not start. Allow it in '
-                          "the phone's settings, or choose a photo "
-                          'instead.',
-                          TextStyles.body,
-                          color: Shades.white,
-                          align: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                ],
+          const ColoredBox(color: Shades.black),
+          if (_ready)
+            FittedBox(
+              fit: BoxFit.cover,
+              clipBehavior: Clip.hardEdge,
+              child: SizedBox(
+                width: 300,
+                height: 300 / widget.lens.aspect,
+                child: widget.lens.preview(),
               ),
             ),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: band(
-              Alignment.topCenter,
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  Space.lg,
-                  pad.top,
-                  Space.lg,
-                  Space.lg,
+          if (ghost != null && !_failed) ...[
+            Opacity(
+              opacity: ghostOpacity,
+              child: mirrored(
+                Image.file(
+                  ghost,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  semanticLabel: 'Last progress photo',
                 ),
-                child: NavRow(
-                  onBack: widget.onBack,
-                  trailing: Dropdown(
-                    label: 'Self-timer',
-                    text: timer,
-                    options: [
-                      for (final s in selfTimers) (s, s == 0 ? 'Off' : '$s s'),
-                    ],
-                    selected: _timer,
-                    onPick: _pickTimer,
-                    active: _timer != 0,
+              ),
+            ),
+            if (edges != null)
+              Opacity(
+                opacity: outlineOpacity,
+                child: mirrored(
+                  RawImage(
+                    image: edges,
+                    fit: BoxFit.cover,
+                    filterQuality: FilterQuality.medium,
                   ),
                 ),
               ),
+          ],
+          if (_count case final n?)
+            Center(
+              child: Txt(
+                '$n',
+                TextStyles.tabularOf(TextStyles.largeTitle),
+                color: Shades.white,
+              ),
             ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: band(
-              Alignment.bottomCenter,
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  Space.lg,
-                  Space.lg,
-                  Space.lg,
-                  Space.lg + pad.bottom,
-                ),
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    final label = _count == null ? 'Take photo' : 'Stop timer';
-                    final shutter = PillButton(
-                      label,
-                      _shutter,
-                      primary: _count == null,
-                      enabled: _ready,
-                      glyph: _count == null ? Glyph.camera : Glyph.x,
-                    );
-                    if (!_flips) return shutter;
-                    final flip = IconButton(
-                      Glyph.switchCamera,
-                      _front ? 'Use the back camera' : 'Use the front camera',
-                      _flip,
-                    );
-                    final pill =
-                        textWidth(context, label, TextStyles.headline) +
-                        Sizes.smallGlyph +
-                        Space.sm +
-                        Space.xl * 2;
-                    return pill + Space.md + Sizes.iconButton <= box.maxWidth
-                        ? Row(
-                            spacing: Space.md,
-                            children: [
-                              Expanded(child: shutter),
-                              flip,
-                            ],
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: Space.sm,
-                            children: [
-                              Align(
-                                alignment: AlignmentDirectional.centerEnd,
-                                child: flip,
-                              ),
-                              shutter,
-                            ],
-                          );
-                  },
+          if (_failed)
+            Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(Space.lg),
+                child: Txt(
+                  'The camera could not start. Allow it in '
+                  "the phone's settings, or choose a photo "
+                  'instead.',
+                  TextStyles.body,
+                  color: Shades.white,
+                  align: TextAlign.center,
                 ),
               ),
             ),
-          ),
         ],
+      ),
+      line: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: Dropdown(
+          label: 'Self-timer',
+          text: _timer == 0 ? 'Timer off' : '$_timer s timer',
+          options: [for (final s in selfTimers) (s, s == 0 ? 'Off' : '$s s')],
+          selected: _timer,
+          onPick: _pickTimer,
+          active: _timer != 0,
+        ),
+      ),
+      strip: widget.strip,
+      controls: FilmControls(
+        start: FilmTool(Glyph.image, 'Library', widget.onLibrary),
+        label: _count == null ? 'Take photo' : 'Stop timer',
+        onShutter: _shutter,
+        enabled: _ready,
+        live: _count == null,
+        glyph: Glyph.x,
+        end: _flips
+            ? FilmTool(
+                Glyph.switchCamera,
+                'Flip',
+                _flip,
+                label: _front ? 'Use the back camera' : 'Use the front camera',
+              )
+            : null,
       ),
     );
   }

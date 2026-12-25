@@ -108,7 +108,7 @@ class _GalleryState extends State<Gallery> {
                     NumberField(
                       _number,
                       (v) => setState(() => _number = v),
-                      label: live ? 'Live wheel' : 'Wheel on a tap',
+                      label: live ? 'Turns at once' : 'Turns when held',
                       placeholder: '45',
                       live: live,
                       wheel: const WheelRange(0, 500, step: 5, start: 45),
