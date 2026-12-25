@@ -267,7 +267,7 @@ class SessionScreen extends StatelessWidget {
         if (up != null) ...[const SizedBox(height: Space.x3), end],
       ],
     );
-    return _NextSet(child: page);
+    return _NextSet(next, child: page);
   }
 }
 
@@ -365,7 +365,6 @@ class RpeToggle extends StatelessWidget {
     final label = shown ? 'Hide RPE' : 'Add RPE';
     return Pressable(
       onTap: onToggle,
-      shape: const StadiumBorder(),
       label: '$label for $name',
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
@@ -962,7 +961,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   late String _rr;
   late String _e;
   late bool _max;
-  final _weightKey = GlobalKey<NumberFieldState>();
+  final _rowKeys = List.generate(4, (_) => GlobalKey<NumberFieldState>());
   late final _ticker = createTicker(_tick);
   bool _timingRight = false;
   bool _buzzed = false;
@@ -976,6 +975,10 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   /// in.
   final _barKeys = List.generate(4, (_) => GlobalKey<NumberFieldState>());
   _LiveSet? _live;
+
+  /// The number passing in the bar while a finger turns it, and which of
+  /// [_barKeys] it is: shown here, clear of the finger, until it lands.
+  (int, String)? _passing;
 
   SetLogged? get _logged => widget.logged;
   int? get _loggedLeft => _logged?.left ?? _logged?.count;
@@ -1093,7 +1096,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
       _draft = null;
       widget.onClear();
     } else if (wt == null) {
-      (from == _checkKey ? _weightKey : _barKeys[0]).currentState?.open();
+      (from == _checkKey ? _rowKeys : _barKeys)[0].currentState?.open();
     } else {
       _ticker.stop();
       final reps = _reps();
@@ -1141,8 +1144,53 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   }
 
   void _turn(VoidCallback set) {
+    _passing = null;
     setState(set);
     _live?.changed();
+  }
+
+  ValueChanged<String>? _pass(int field, bool bar) =>
+      bar ? (v) => _turnTo((field, v)) : null;
+
+  void _turnTo((int, String) to) {
+    setState(() => _passing = to);
+    _live?.changed();
+  }
+
+  String _shown(int field, bool bar, String value) => switch (_passing) {
+    (final f, final v) when !bar && f == field => v,
+    _ => value,
+  };
+
+  bool get _turning =>
+      [..._rowKeys, ..._barKeys].any((k) => k.currentState?.turning ?? false);
+
+  /// How far the set is below the page's header and above its bottom bar;
+  /// under zero where one covers it.
+  (double, double) _clearance() {
+    final page = Scrollable.of(context);
+    final view = page.context.findRenderObject()! as RenderBox;
+    final box = context.findRenderObject()! as RenderBox;
+    final top = box.localToGlobal(Offset.zero, ancestor: view).dy;
+    final head = MediaQuery.viewPaddingOf(page.context).top + Sizes.tapTarget;
+    final room = context.getInheritedWidgetOfExactType<BottomRoom>()?.room ?? 0;
+    return (top - head, view.size.height - room - top - box.size.height);
+  }
+
+  /// The passing number in words while its row is out of view. The bar puts it
+  /// at the end its wheel does not cover: the left for RPE, else the right.
+  String? get _passingUnseen {
+    final to = _passing;
+    if (to == null) return null;
+    final (above, below) = _clearance();
+    if (above >= 0 && below >= 0) return null;
+    final (field, v) = to;
+    final n = v.isEmpty ? '\u2013' : v;
+    return switch (field) {
+      0 => '$n lb',
+      3 => 'RPE $n',
+      _ => '$n ${widget.hold ? 'sec' : 'reps'}',
+    };
   }
 
   /// The set's weight, in its row or in the [bar].
@@ -1152,18 +1200,18 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     bool bar = false,
     VoidCallback? onHint,
   }) => NumberField(
-    key: bar ? _barKeys[0] : _weightKey,
-    _w,
+    key: (bar ? _barKeys : _rowKeys)[0],
+    _shown(0, bar, _w),
     (v) {
       _turn(() => _w = _digits(v, 4));
       widget.onWeight?.call(int.tryParse(_w));
     },
     label: _label('weight', bar),
     onHint: onHint,
+    onTurn: _pass(0, bar),
     placeholder: widget.defaultWeight?.toString() ?? '',
     width: width,
     fill: fill,
-    last: false,
     onCommit: _commit,
     enabled: !widget.kept,
     live: _drags(bar),
@@ -1185,8 +1233,9 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     final w = widget;
     final side = !w.oneSided ? '' : (right ? 'right ' : 'left ');
     return NumberField(
-      key: bar ? _barKeys[right ? 2 : 1] : null,
-      right ? _rr : _r,
+      key: (bar ? _barKeys : _rowKeys)[right ? 2 : 1],
+      _shown(right ? 2 : 1, bar, right ? _rr : _r),
+      onTurn: _pass(right ? 2 : 1, bar),
       (v) => _turn(() {
         _byHand(right);
         if (right) {
@@ -1214,8 +1263,9 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
 
   Widget _rpeField(double width, Color? fill, {bool bar = false}) =>
       NumberField(
-        key: bar ? _barKeys[3] : null,
-        _e,
+        key: (bar ? _barKeys : _rowKeys)[3],
+        _shown(3, bar, _e),
+        onTurn: _pass(3, bar),
         (v) => _turn(() => _e = _rpeInput.hasMatch(v) ? v : _e),
         label: _label('RPE', bar),
         placeholder: '',

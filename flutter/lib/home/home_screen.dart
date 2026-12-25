@@ -277,7 +277,7 @@ class _Header extends StatelessWidget {
               child: DecoratedBox(
                 decoration: ShapeDecoration(
                   color: p.fill,
-                  shape: const StadiumBorder(),
+                  shape: Radii.control,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

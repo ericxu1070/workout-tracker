@@ -9,6 +9,7 @@ import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'align.dart';
+import 'framing.dart' show TileImage;
 import 'progress_camera.dart' show progressAspect;
 import 'progress_photos.dart' show PhotoAlbum;
 
@@ -433,10 +434,13 @@ class _FilmStripState extends State<FilmStrip> {
                   child: i != null
                       ? ClipRRect(
                           borderRadius: BorderRadius.circular(Radii.xs),
-                          child: Image.file(
-                            shots[i].file,
+                          child: Image(
+                            image: TileImage(
+                              shots[i].file,
+                              Size(w, tall) *
+                                  MediaQuery.devicePixelRatioOf(context),
+                            ),
                             fit: BoxFit.cover,
-                            cacheWidth: (tall * 2).round(),
                             gaplessPlayback: true,
                           ),
                         )

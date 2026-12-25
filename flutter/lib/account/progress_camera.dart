@@ -36,6 +36,7 @@ abstract interface class Lens {
 /// The phone's cameras through the `camera` plugin, with no sound.
 final class PluginLens implements Lens {
   CameraController? _camera;
+  Future<XFile>? _shot;
 
   @override
   Future<void> open({required bool front}) async {
@@ -74,12 +75,18 @@ final class PluginLens implements Lens {
   };
 
   @override
-  Future<File> shoot() async => File((await _camera!.takePicture()).path);
+  Future<File> shoot() async {
+    final shot = _shot = _camera!.takePicture();
+    return File((await shot).path);
+  }
 
   @override
   Future<void> close() async {
     final c = _camera;
     _camera = null;
+    await _shot
+        ?.then<void>((_) {}, onError: (_) {})
+        .timeout(const Duration(seconds: 3), onTimeout: () {});
     await c?.dispose();
   }
 }
@@ -260,7 +267,8 @@ class _CameraViewState extends State<CameraView> {
     });
     try {
       await widget.lens.open(front: _front);
-      if (mounted) setState(() => _ready = true);
+      if (!mounted) return await widget.lens.close();
+      setState(() => _ready = true);
     } on Object {
       if (mounted) setState(() => _failed = true);
     }
@@ -296,7 +304,8 @@ class _CameraViewState extends State<CameraView> {
   Future<void> _shoot() async {
     try {
       final shot = await widget.lens.shoot();
-      if (mounted) widget.onShot(shot);
+      if (mounted) return widget.onShot(shot);
+      if (shot.existsSync()) shot.deleteSync();
     } on Object {
       if (mounted) setState(() => _failed = true);
     }
@@ -391,7 +400,10 @@ class _CameraViewState extends State<CameraView> {
       ),
       strip: widget.strip,
       controls: FilmControls(
-        start: FilmTool(Glyph.image, 'Library', widget.onLibrary),
+        start: FilmTool(Glyph.image, 'Library', () {
+          _stop();
+          widget.onLibrary();
+        }),
         label: _count == null ? 'Take photo' : 'Stop timer',
         onShutter: _shutter,
         enabled: _ready,

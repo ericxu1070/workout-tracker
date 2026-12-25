@@ -469,7 +469,7 @@ class _Callout extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     return PhysicalShape(
-      clipper: const ShapeBorderClipper(shape: StadiumBorder()),
+      clipper: const ShapeBorderClipper(shape: Radii.control),
       elevation: Elevation.callout,
       color: p.elevated,
       shadowColor: Shades.black,

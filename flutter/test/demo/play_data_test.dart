@@ -88,6 +88,8 @@ void main() {
         ),
       );
       await keep.settle(tester);
+      await tester.tap(find.bySemanticsLabel('Edit'));
+      await keep.settle(tester);
       expect(
         find.textContaining('under Pictures/Repsilon Playtest/Body and'),
         findsOneWidget,
