@@ -53,6 +53,7 @@ const releasePackages = {
   'dev.gzclp.tracker',
   'dev.gzclp.tracker.flutter',
   'dev.gzclp.repsilon',
+  'dev.gzclp.repsilon.free',
 };
 
 /// Where every other build keeps its photos, so a test build never lists,

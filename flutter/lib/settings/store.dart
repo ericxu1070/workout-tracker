@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_android/shared_preferences_android.dart';
 
+import 'keychain.dart';
+
 /// One namespace of device-local settings. A value is a [bool], [int],
 /// [double], [String] or `List<String>`; putting null removes the key.
 abstract interface class PrefStore {
@@ -91,7 +93,8 @@ Stores memoryStores() => (
 /// The SharedPreferences file that holds the session and the backup state.
 /// The backup rules keep it, and the Kotlin `account.xml`, on this phone;
 /// every other setting sits in the default store and moves to a new phone,
-/// as the Kotlin app's settings did.
+/// as the Kotlin app's settings did. An iPhone backs up its one UserDefaults,
+/// so there the session is in the Keychain instead ([KeychainStore]).
 const accountFile = 'repsilon_account';
 
 /// The SharedPreferences file that holds the gym pass, on its own so a
@@ -114,12 +117,15 @@ Future<PrefStore> openFile(String name) async => SharedPrefsStore(
 );
 
 Future<Stores> openStores() async {
+  final account = defaultTargetPlatform == TargetPlatform.iOS
+      ? await KeychainStore.open(() => openFile(accountFile))
+      : await openFile(accountFile);
   final cache = await SharedPreferencesWithCache.create(
     cacheOptions: const SharedPreferencesWithCacheOptions(),
   );
   return (
     gzclp: SharedPrefsStore(cache, 'settings.'),
-    account: await openFile(accountFile),
+    account: account,
     celebrations: SharedPrefsStore(cache, 'party.'),
     carryover: SharedPrefsStore(cache, 'carryover.'),
   );
