@@ -474,10 +474,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       Group(
         children: [
           ToggleRow(
+            'Keep screen on during sets',
+            prefs.keepScreenOn,
+            (on) => _set((p) => p.keepScreenOn = on),
+            first: true,
+          ),
+          ToggleRow(
             'Warm-up sets',
             prefs.warmups,
             (on) => _set((p) => p.warmups = on),
-            first: true,
+            first: false,
           ),
           ToggleRow(
             'Auto-adapt weights',
