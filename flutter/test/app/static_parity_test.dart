@@ -13,7 +13,10 @@ void main() {
   test('widgets.none: the only home screen widgets are the gym pass, its '
       'barcode and Quick log (ADR 56)', () {
     expect(
-      RegExp(r'@xml/(\w+)" />').allMatches(manifest).map((m) => m[1]).toList(),
+      RegExp(r'appwidget\.provider" android:resource="@xml/(\w+)"')
+          .allMatches(manifest)
+          .map((m) => m[1])
+          .toList(),
       ['widget_pass', 'widget_pass_wide', 'widget_quick_log'],
     );
     expect('android.appwidget.provider'.allMatches(manifest), hasLength(3));

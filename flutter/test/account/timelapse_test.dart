@@ -17,6 +17,8 @@ Widget _page(Shelf shelf, List<TimelapseVideo> saved) => host(
     now: () => now,
     takenAt: (_) async => null,
     saveVideo: (v) async => saved.add(v),
+    makeVideo: (_) => throw UnimplementedError(),
+    send: (_, {made = false}) async {},
     onBack: () {},
   ),
 );
@@ -54,7 +56,7 @@ const _mar = '20300314T080000-0700.jpg';
 
 /// Picks [choice] on the Save video sheet and shuts the sheet.
 Future<void> _onSheet(WidgetTester tester, String choice) async {
-  await tester.tap(find.bySemanticsLabel('Save video'));
+  await tester.tap(find.bySemanticsLabel('Share'));
   await tester.pumpAndSettle();
   await tester.tap(find.text(choice).first);
   await tester.tapAt(const Offset(10, 10));
@@ -174,7 +176,7 @@ void main() {
   ) async {
     final shelf = Shelf().seeded();
     await _open(tester, shelf, []);
-    await tester.tap(find.bySemanticsLabel('Save video'));
+    await tester.tap(find.bySemanticsLabel('Share'));
     await tester.pumpAndSettle();
     final cut = tester.widget<Segmented>(
       find.byWidgetPredicate(
@@ -201,7 +203,7 @@ void main() {
       final shelf = Shelf().seeded();
       final saved = <TimelapseVideo>[];
       await _open(tester, shelf, saved);
-      await tester.tap(find.bySemanticsLabel('Save video'));
+      await tester.tap(find.bySemanticsLabel('Share'));
       await tester.pumpAndSettle();
       await tester.tap(find.text(mode).first, warnIfMissed: false);
       await tester.tap(find.text('Fast').first);
@@ -250,6 +252,10 @@ void main() {
     final shelf = Shelf()..shot(today, 60);
     await _open(tester, shelf, []);
     expect(find.text('Play'), findsNothing);
-    expect(find.bySemanticsLabel('Save video'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Share'));
+    await tester.pumpAndSettle();
+    expect(find.text('Send'), findsOneWidget);
+    expect(find.text('Timelapse'), findsNothing);
+    expect(find.text('Save video'), findsNothing);
   });
 }

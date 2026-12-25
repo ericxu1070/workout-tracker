@@ -29,6 +29,8 @@ Widget _page(
     now: () => now,
     takenAt: (_) async => null,
     saveVideo: (v) async => saved.add(v),
+    makeVideo: (_) => throw UnimplementedError(),
+    send: (_, {made = false}) async {},
     onBack: () {},
   ),
   palette: palette,
@@ -290,7 +292,7 @@ void main() {
     await _sizes(tester, shelf);
     await tester.pumpWidget(_page(shelf, saved));
     await settle(tester);
-    await tester.tap(find.bySemanticsLabel('Save video'));
+    await tester.tap(find.bySemanticsLabel('Share'));
     await settle(tester);
     await tester.tap(find.widgetWithText(PillButton, 'Save video'));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
