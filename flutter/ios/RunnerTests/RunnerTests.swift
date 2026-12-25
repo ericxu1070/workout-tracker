@@ -1,0 +1,94 @@
+import UserNotifications
+import XCTest
+
+@testable import Runner
+
+final class RunnerTests: XCTestCase {
+  func at(_ request: UNNotificationRequest) -> String {
+    guard let c = (request.trigger as? UNCalendarNotificationTrigger)?.dateComponents else {
+      return "none"
+    }
+    return String(
+      format: "%04ld-%02ld-%02ldT%02ld:%02ld", c.year ?? 0, c.month ?? 0, c.day ?? 0, c.hour ?? 0,
+      c.minute ?? 0)
+  }
+
+  func testRestFiresAtItsEndWithItsLabel() {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let request = Notices.restRequest(end: now.addingTimeInterval(90), label: "Squat set 2", now: now)
+    XCTAssertEqual(request.identifier, "rest")
+    XCTAssertEqual(request.content.title, "Rest over")
+    XCTAssertEqual(request.content.body, "Start the next set.")
+    XCTAssertEqual(request.content.userInfo["label"] as? String, "Squat set 2")
+    XCTAssertEqual((request.trigger as? UNTimeIntervalNotificationTrigger)?.timeInterval, 90)
+  }
+
+  func testRestAlreadyOverFiresAtOnce() {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let request = Notices.restRequest(end: now.addingTimeInterval(-5), label: "Bench", now: now)
+    XCTAssertEqual((request.trigger as? UNTimeIntervalNotificationTrigger)?.timeInterval, 1)
+  }
+
+  func testReminderAtItsLocalClockTime() {
+    let requests = Notices.reminderRequests(kind: "WEIGH_IN", times: ["2026-12-14T07:05"])
+    XCTAssertEqual(requests.map(\.identifier), ["WEIGH_IN-0"])
+    XCTAssertEqual(requests[0].content.title, "No weigh-in today")
+    XCTAssertEqual(requests[0].content.body, "Weigh in before breakfast.")
+    XCTAssertEqual(self.at(requests[0]), "2026-12-14T07:05")
+  }
+
+  func testRemindersKeepTheEarliestWithinTheBudget() {
+    let times = (1...20).map { String(format: "2026-12-%02ldT21:30", $0) }
+    let requests = Notices.reminderRequests(kind: "STRETCH", times: times)
+    XCTAssertEqual(requests.map(\.identifier), Array(Notices.slots("STRETCH").prefix(7)))
+    let fired = requests.map { self.at($0) }
+    XCTAssertEqual(fired, Array(times.prefix(7)))
+    XCTAssertEqual(Notices.budgets.count, 5)
+    XCTAssertLessThanOrEqual(Notices.budgets.values.reduce(0, +) + 1, 64)
+    XCTAssertLessThanOrEqual(Notices.budgets.values.max()!, Notices.slots("STRETCH").count)
+  }
+
+  func testMealTitleFollowsTheHour() {
+    let requests = Notices.reminderRequests(
+      kind: "MEAL", times: ["2026-12-14T08:20", "2026-12-14T12:50", "2026-12-14T19:10"])
+    XCTAssertEqual(
+      requests.map(\.content.title),
+      ["No breakfast logged", "No lunch logged", "No dinner logged"])
+  }
+
+  func testWaterWaitsNinetyMinutesWithinADay() {
+    let requests = Notices.reminderRequests(
+      kind: "WATER",
+      times: [
+        "2026-12-14T10:00", "2026-12-14T10:30", "2026-12-14T11:30", "2026-12-14T12:00",
+        "2026-12-15T10:00",
+      ])
+    let fired = requests.map { self.at($0) }
+    XCTAssertEqual(fired, ["2026-12-14T10:00", "2026-12-14T11:30", "2026-12-15T10:00"])
+  }
+
+  func testUnknownKindsAndBadTimesPostNothing() {
+    XCTAssertTrue(Notices.reminderRequests(kind: "NAP", times: ["2026-12-14T10:00"]).isEmpty)
+    XCTAssertTrue(Notices.reminderRequests(kind: "MEAL", times: ["tomorrow"]).isEmpty)
+  }
+
+  func testTheWeighInActionAndWhatCountsAsAllowed() {
+    XCTAssertEqual(Notices.logWeight, "dev.gzclp.tracker.LOG_WEIGHT")
+    XCTAssertTrue(Notices.allowed(.authorized))
+    XCTAssertTrue(Notices.allowed(.provisional))
+    XCTAssertFalse(Notices.allowed(.denied))
+    XCTAssertFalse(Notices.allowed(.notDetermined))
+  }
+
+  func testFilesDirIsApplicationSupportAndExists() throws {
+    let dir = try Channels.filesDir()
+    XCTAssertTrue(dir.path.hasSuffix("/Library/Application Support"))
+    var isDir: ObjCBool = false
+    XCTAssertTrue(FileManager.default.fileExists(atPath: dir.path, isDirectory: &isDir))
+    XCTAssertTrue(isDir.boolValue)
+    let log = dir.appendingPathComponent("gzclp-log.jsonl.test")
+    try Data("{}\n".utf8).write(to: log)
+    XCTAssertEqual(try Data(contentsOf: log), Data("{}\n".utf8))
+    try FileManager.default.removeItem(at: log)
+  }
+}
