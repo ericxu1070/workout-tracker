@@ -63,6 +63,8 @@ final class DayValues {
   ];
 }
 
+final _averages = Expando<DayValues>();
+
 extension BodyWeights on AppState {
   List<BodyWeight> weighIns() =>
       sortedWith(bodyWeights.values, (a, b) => a.at.compareTo(b.at));
@@ -76,7 +78,8 @@ extension BodyWeights on AppState {
   }
 
   /// The body weight every number made from one uses.
-  DayValues averageBodyWeight() => sevenDayAverage(dailyBodyWeight());
+  DayValues averageBodyWeight() =>
+      _averages[this] ??= sevenDayAverage(dailyBodyWeight());
 
   bool hasWeighIn(Day day) =>
       bodyWeights.values.any((w) => w.at.toLocalDate() == day);
