@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -24,11 +25,9 @@ import 'library.dart' show rowStill;
 /// ([ExercisesAhead.quiet]), so it waits out every touch, animation, scroll
 /// and drag. First it reads the figures saved on disk last time
 /// ([ExercisesAhead.saved]), which needs no move solved, then works out the
-/// tab's numbers while the moves solve in the background, then draws each
-/// figure in the tab's order. A figure that differs from the one saved
-/// replaces it, on screen and on disk, so an app that changed a move shows
-/// the new one once it is solved. It does nothing unless [on], which the
-/// app turns on as it starts.
+/// tab's numbers, then solves, draws and saves in the tab's order only the
+/// figures the disk did not have whole. It does nothing unless [on], which
+/// the app turns on as it starts.
 class ExercisesAhead extends StatefulWidget {
   const ExercisesAhead({
     super.key,
@@ -67,9 +66,15 @@ class ExercisesAhead extends StatefulWidget {
   /// Where the sets of saved figures are.
   static var root = Directory('${Directory.systemTemp.path}/repsilon-figures');
 
-  /// The folder the figures of [body] in [palette] at [dpr] are saved in.
-  static Directory saved(String body, Palette palette, double dpr) =>
-      Directory('${root.path}/$body-${palette.id}-${dpr.toStringAsFixed(3)}');
+  /// Which install of the app draws the figures. An update changes it, so
+  /// it draws its own rather than show those of the app before it.
+  static var install = '';
+
+  /// The folder this [install] saves the figures of [body] in [palette] at
+  /// [dpr] in.
+  static Directory saved(String body, Palette palette, double dpr) => Directory(
+    '${root.path}/$body-${palette.id}-${dpr.toStringAsFixed(3)}-$install',
+  );
 
   @override
   State<ExercisesAhead> createState() => _ExercisesAheadState();
@@ -144,12 +149,11 @@ Future<void> _ready(
   if (!current()) return;
   final ids = listedMoves(state);
   final dir = ExercisesAhead.saved(body, palette, dpr);
-  final read = <String>{};
   for (final id in ids) {
-    final (key, _, _, _) = rowStill(id, palette, dpr);
+    final (key, w, h, _) = rowStill(id, palette, dpr);
     if (Stills.kept(key) != null) continue;
     final bytes = await _try(File('${dir.path}/$id.png').readAsBytes());
-    final image = bytes == null ? null : await _try(_decode(bytes));
+    final image = bytes == null ? null : await _try(_decode(bytes, w, h));
     if (image == null) continue;
     if (!current() || Stills.kept(key) != null) {
       image.dispose();
@@ -157,15 +161,16 @@ Future<void> _ready(
       continue;
     }
     Stills.put(key, image);
-    read.add(id);
   }
   await _try(_used(dir));
   if (await _try(loadFigure(body).then((_) => true)) == null || !current()) {
     return;
   }
-  final solved = {
-    for (final id in ids) id: _try(Motions.solved(id).then((_) => true)),
-  };
+  for (final id in ids) {
+    if (Stills.kept(rowStill(id, palette, dpr).$1) == null) {
+      unawaited(_try(Motions.solved(id)));
+    }
+  }
   for (final step in steps) {
     await _quiet();
     if (!current()) return;
@@ -173,25 +178,17 @@ Future<void> _ready(
   }
   ExercisesAhead.prepared.value = state;
   for (final id in ids) {
-    if (await solved[id]! == null) continue;
     final (key, w, h, draw) = rowStill(id, palette, dpr);
     final file = File('${dir.path}/$id.png');
-    final kept = Stills.kept(key);
-    if (kept != null && !read.contains(id)) {
-      if (!file.existsSync()) await _try(_save(kept, file));
-      continue;
-    }
-    await _quiet();
-    if (!current()) return;
-    final fresh = Stills.draw(w, h, draw);
-    final same = kept != null && await _try(_alike(kept, fresh)) == true;
-    if (!current() || same) {
-      fresh.dispose();
+    if (Stills.kept(key) == null) {
+      if (await _try(Motions.solved(id)) == null) continue;
+      await _quiet();
       if (!current()) return;
-      continue;
+      if (Stills.kept(key) == null) Stills.put(key, Stills.draw(w, h, draw));
+      await _try(_save(Stills.kept(key)!, file));
+    } else if (!file.existsSync()) {
+      await _try(_save(Stills.kept(key)!, file));
     }
-    Stills.put(key, fresh);
-    await _try(_save(fresh, file));
   }
 }
 
@@ -201,28 +198,22 @@ Future<void> _ready(
 Future<T?> _try<T>(Future<T> work) =>
     work.then<T?>((v) => v, onError: (Object _) => null);
 
-Future<ui.Image> _decode(Uint8List bytes) async {
+/// The figure in [bytes], or null if it is not [w] by [h] pixels.
+Future<ui.Image?> _decode(Uint8List bytes, int w, int h) async {
   final codec = await ui.instantiateImageCodec(bytes);
-  final frame = await codec.getNextFrame();
+  final image = (await codec.getNextFrame()).image;
   codec.dispose();
-  return frame.image;
+  if (image.width == w && image.height == h) return image;
+  image.dispose();
+  return null;
 }
 
-Future<void> _save(ui.Image image, File file) async => file.writeAsBytes(
-  (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer
-      .asUint8List(),
-);
-
-/// Whether [a] and [b] differ by no more than one level in any channel, as
-/// one figure drawn twice can.
-Future<bool> _alike(ui.Image a, ui.Image b) async {
-  final x = (await a.toByteData())!.buffer.asUint8List();
-  final y = (await b.toByteData())!.buffer.asUint8List();
-  if (x.length != y.length) return false;
-  for (var i = 0; i < x.length; i++) {
-    if ((x[i] - y[i]).abs() > 1) return false;
-  }
-  return true;
+/// Saves [image] as [file], whole or not at all.
+Future<void> _save(ui.Image image, File file) async {
+  final png = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+  final part = await File('${file.path}.part')
+      .writeAsBytes(png.buffer.asUint8List());
+  await part.rename(file.path);
 }
 
 /// Marks [dir]'s set of figures used now, and deletes all but the [_sets]
