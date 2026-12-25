@@ -134,11 +134,15 @@ class NumberField extends StatefulWidget {
 
 class NumberFieldState extends State<NumberField> {
   final _card = OverlayPortalController();
-  final _wheel = GlobalKey<_WheelState>();
+  final _liveWheel = GlobalKey<_WheelState>();
+  final _cardWheel = GlobalKey<_WheelState>();
   bool _typing = false;
   bool _ring = false;
   double? _odd;
   (WheelRange, double?, List<double?>)? _made;
+
+  GlobalKey<_WheelState> get _wheel =>
+      _card.isShowing ? _cardWheel : _liveWheel;
 
   double? get _number => double.tryParse(widget.value);
 
@@ -333,62 +337,67 @@ class NumberFieldState extends State<NumberField> {
   Widget _closed(BuildContext context, double width, double mark) {
     final p = RepsilonTheme.of(context);
     final empty = widget.value.isEmpty;
-    return OverlayPortal(
-      controller: _card,
-      overlayChildBuilder: (context) {
-        final style = TextStyles.tabularOf(TextStyles.title2);
-        final widest = [
-          for (final i in [0, _index, _stops.length - 1])
-            textWidth(context, _shownAt(i), style),
-        ].reduce(math.max);
-        return _WheelCard(
-          anchor: _anchor(),
-          label: widget.label,
-          onType: _type,
-          onClose: _close,
-          wheel: (rows) => _adjustable(
-            SizedBox(
-              width: math.max(Sizes.tapTarget, widest + Space.sm),
-              child: _turning(
-                context,
-                style: style,
-                rows: rows,
-                alignment: Alignment.center,
-              ),
-            ),
-            _type,
-          ),
-        );
-      },
-      child: Opacity(
-        opacity: widget.enabled ? 1 : Motion.disabledOpacity,
-        child: _adjustable(
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.enabled ? open : null,
-            child: _box(
+    return Opacity(
+      opacity: widget.enabled ? 1 : Motion.disabledOpacity,
+      child: _adjustable(
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.enabled ? open : null,
+          child: _box(
+            context,
+            width,
+            _marked(
               context,
-              width,
-              _marked(
-                context,
-                Padding(
-                  padding: EdgeInsetsDirectional.only(start: mark),
-                  child: Align(
-                    heightFactor: 1,
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: Txt(
-                      empty ? widget.placeholder : widget.value,
-                      TextStyles.tabularOf(TextStyles.body),
-                      color: empty ? p.fg3 : widget.color ?? p.fg,
-                      maxLines: 1,
-                    ),
+              Container(
+                padding: EdgeInsetsDirectional.only(start: mark),
+                height: widget.live && widget.enabled
+                    ? wheelExtent(
+                            context,
+                            TextStyles.tabularOf(TextStyles.body),
+                          ) *
+                          3
+                    : null,
+                child: Align(
+                  heightFactor: 1,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Txt(
+                    empty ? widget.placeholder : widget.value,
+                    TextStyles.tabularOf(TextStyles.body),
+                    color: empty ? p.fg3 : widget.color ?? p.fg,
+                    maxLines: 1,
                   ),
                 ),
               ),
             ),
           ),
-          open,
         ),
+        open,
+      ),
+    );
+  }
+
+  Widget _opened(BuildContext context) {
+    final style = TextStyles.tabularOf(TextStyles.title2);
+    final widest = [
+      for (final i in [0, _index, _stops.length - 1])
+        textWidth(context, _shownAt(i), style),
+    ].reduce(math.max);
+    return _WheelCard(
+      anchor: _anchor(),
+      label: widget.label,
+      onType: _type,
+      onClose: _close,
+      wheel: (rows) => _adjustable(
+        SizedBox(
+          width: math.max(Sizes.tapTarget, widest + Space.sm),
+          child: _turning(
+            context,
+            style: style,
+            rows: rows,
+            alignment: Alignment.center,
+          ),
+        ),
+        _type,
       ),
     );
   }
@@ -441,7 +450,13 @@ class NumberFieldState extends State<NumberField> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => OverlayPortal(
+    controller: _card,
+    overlayChildBuilder: _opened,
+    child: _field(context),
+  );
+
+  Widget _field(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final style = TextStyles.tabularOf(TextStyles.body);
     final mark = widget.mark == null ? 0.0 : markWidth(context);
@@ -450,7 +465,7 @@ class NumberFieldState extends State<NumberField> {
         textWidth(context, shown, style) + Space.md * 2 + _caret + mark;
     final width = math.max(widget.width, need);
     if (widget.wheel != null && !_typing) {
-      return widget.live && widget.enabled
+      return widget.live && widget.enabled && !_card.isShowing
           ? _adjustable(
               _box(
                 context,
