@@ -82,6 +82,11 @@ String? _fieldTooltip(String value, String label) =>
 /// text needs; [mark] (L or R) sits at its start. Losing focus calls
 /// [onCommit], and so does leaving the app, which may end it. On iOS, whose
 /// number pad has no Done key, a tap outside lets go of the field.
+///
+/// With a [wheel] the number is turned, not typed: a tap opens the wheel over
+/// the field, and a [live] field is the wheel itself. [onChanged] then gets
+/// each number passing the middle and [onCommit] runs once as it comes to
+/// rest. A tap on the wheel's middle, or its keyboard button, types it.
 class NumberField extends StatefulWidget {
   const NumberField(
     this.value,
@@ -99,6 +104,8 @@ class NumberField extends StatefulWidget {
     this.focus,
     this.autofocus = false,
     this.enabled = true,
+    this.wheel,
+    this.live = false,
   });
 
   final String value;
@@ -118,12 +125,287 @@ class NumberField extends StatefulWidget {
   /// Off, the field shows its value dimmed, read-only, and takes no tap or
   /// focus.
   final bool enabled;
+  final WheelRange? wheel;
+  final bool live;
 
   @override
-  State<NumberField> createState() => _NumberFieldState();
+  State<NumberField> createState() => NumberFieldState();
 }
 
-class _NumberFieldState extends State<NumberField> {
+class NumberFieldState extends State<NumberField> {
+  final _card = OverlayPortalController();
+  final _liveWheel = GlobalKey<_WheelState>();
+  final _cardWheel = GlobalKey<_WheelState>();
+  bool _typing = false;
+  bool _ring = false;
+  double? _odd;
+  (WheelRange, double?, List<double?>)? _made;
+
+  GlobalKey<_WheelState> get _wheel =>
+      _card.isShowing ? _cardWheel : _liveWheel;
+
+  double? get _number => double.tryParse(widget.value);
+
+  List<double?> get _stops {
+    final range = widget.wheel!;
+    if (_made case (final r, final o, final stops)
+        when r == range && o == _odd) {
+      return stops;
+    }
+    final stops = range.stops(_odd);
+    _made = (range, _odd, stops);
+    return stops;
+  }
+
+  int get _index =>
+      math.max(0, _stops.indexOf(_number ?? widget.wheel!.start?.toDouble()));
+
+  void _keepOdd() {
+    if (_number case final n? when widget.wheel != null) {
+      if (_made == null || !_stops.contains(n)) _odd = n;
+    }
+  }
+
+  String _textAt(int i) => switch (_stops[i]) {
+    null => '',
+    final v when v % 1 == 0 => '${v.toInt()}',
+    final v => '$v',
+  };
+
+  String _shownAt(int i) {
+    if (widget.value.isEmpty && i == _index && widget.wheel!.start != null) {
+      return widget.placeholder;
+    }
+    final text = _textAt(i);
+    return text.isEmpty ? '–' : text;
+  }
+
+  void _turnTo(int i) => widget.onChanged(_textAt(i));
+
+  void _step(int by) {
+    final to = _index + by;
+    if (to < 0 || to >= _stops.length) return;
+    Haptics.selectionClick();
+    _turnTo(to);
+    widget.onCommit?.call();
+  }
+
+  /// Opens the wheel over the field.
+  void open() {
+    if (_card.isShowing) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(_card.show);
+  }
+
+  void _close() {
+    if (!_card.isShowing) return;
+    _wheel.currentState?.rest();
+    if (mounted) setState(_card.hide);
+  }
+
+  void _type() {
+    _close();
+    setState(() => _typing = true);
+    _text.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _text.text.length,
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
+  Rect _anchor() {
+    final box = context.findRenderObject()! as RenderBox;
+    final over = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    return box.localToGlobal(Offset.zero, ancestor: over) & box.size;
+  }
+
+  Widget _turning(
+    BuildContext context, {
+    required TextStyle style,
+    required int rows,
+    AlignmentGeometry alignment = AlignmentDirectional.centerEnd,
+  }) {
+    final p = RepsilonTheme.of(context);
+    return _Wheel(
+      key: _wheel,
+      count: _stops.length,
+      index: _index,
+      textOf: _shownAt,
+      onIndex: _turnTo,
+      onSettle: () => widget.onCommit?.call(),
+      onTap: _type,
+      style: style,
+      color: widget.value.isEmpty ? p.fg3 : widget.color ?? p.fg,
+      extent: wheelExtent(context, style),
+      rows: rows,
+      alignment: alignment,
+    );
+  }
+
+  /// [child] as one adjustable control: its number, a step either way, and
+  /// [onTap] on activating it.
+  Widget _adjustable(Widget child, VoidCallback onTap) {
+    final i = _index;
+    String say(int i) => _textAt(i).isEmpty ? 'Not set' : _textAt(i);
+    final up = widget.enabled && i < _stops.length - 1;
+    final down = widget.enabled && i > 0;
+    return Semantics(
+      container: true,
+      slider: true,
+      enabled: widget.enabled,
+      label: widget.label,
+      identifier: widget.label,
+      value: say(i),
+      hint: widget.value.isEmpty && widget.wheel!.start != null
+          ? 'Suggested'
+          : null,
+      increasedValue: up ? say(i + 1) : null,
+      decreasedValue: down ? say(i - 1) : null,
+      onIncrease: up ? () => _step(1) : null,
+      onDecrease: down ? () => _step(-1) : null,
+      onTap: widget.enabled ? onTap : null,
+      child: FocusableActionDetector(
+        enabled: widget.enabled,
+        onShowFocusHighlight: (v) => setState(() => _ring = v),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              onTap();
+              return null;
+            },
+          ),
+          DirectionalFocusIntent: CallbackAction<DirectionalFocusIntent>(
+            onInvoke: (i) {
+              switch (i.direction) {
+                case TraversalDirection.up:
+                  _step(1);
+                case TraversalDirection.down:
+                  _step(-1);
+                case final d:
+                  FocusManager.instance.primaryFocus?.focusInDirection(d);
+              }
+              return null;
+            },
+          ),
+        },
+        child: ExcludeSemantics(child: child),
+      ),
+    );
+  }
+
+  Widget _box(BuildContext context, double width, Widget child) {
+    final p = RepsilonTheme.of(context);
+    return Container(
+      width: width,
+      constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
+      padding: const EdgeInsets.symmetric(horizontal: Space.md),
+      decoration: BoxDecoration(
+        color: widget.fill ?? p.fill,
+        borderRadius: BorderRadius.circular(Radii.md),
+      ),
+      foregroundDecoration: _ring
+          ? BoxDecoration(
+              border: Border.all(color: p.accent, width: Sizes.focusRing),
+              borderRadius: BorderRadius.circular(Radii.md),
+            )
+          : null,
+      child: child,
+    );
+  }
+
+  Widget _marked(BuildContext context, Widget child) => Stack(
+    alignment: AlignmentDirectional.centerEnd,
+    children: [
+      if (widget.mark case final m?)
+        PositionedDirectional(
+          start: 0,
+          top: 0,
+          bottom: 0,
+          child: Center(
+            child: ExcludeSemantics(
+              child: Txt(
+                m,
+                TextStyles.footnote,
+                color: RepsilonTheme.of(context).fg2,
+                maxLines: 1,
+              ),
+            ),
+          ),
+        ),
+      child,
+    ],
+  );
+
+  Widget _closed(BuildContext context, double width, double mark) {
+    final p = RepsilonTheme.of(context);
+    final empty = widget.value.isEmpty;
+    return Opacity(
+      opacity: widget.enabled ? 1 : Motion.disabledOpacity,
+      child: _adjustable(
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.enabled ? open : null,
+          child: _box(
+            context,
+            width,
+            _marked(
+              context,
+              Container(
+                padding: EdgeInsetsDirectional.only(start: mark),
+                height: widget.live && widget.enabled
+                    ? wheelExtent(
+                            context,
+                            TextStyles.tabularOf(TextStyles.body),
+                          ) *
+                          3
+                    : null,
+                child: Align(
+                  heightFactor: 1,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Txt(
+                    empty ? widget.placeholder : widget.value,
+                    TextStyles.tabularOf(TextStyles.body),
+                    color: empty ? p.fg3 : widget.color ?? p.fg,
+                    maxLines: 1,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        open,
+      ),
+    );
+  }
+
+  Widget _opened(BuildContext context) {
+    final style = TextStyles.tabularOf(TextStyles.title2);
+    final widest = [
+      for (final i in [0, _index, _stops.length - 1])
+        textWidth(context, _shownAt(i), style),
+    ].reduce(math.max);
+    return _WheelCard(
+      anchor: _anchor(),
+      label: widget.label,
+      onType: _type,
+      onClose: _close,
+      wheel: (rows) => _adjustable(
+        SizedBox(
+          width: math.max(Sizes.tapTarget, widest + Space.sm),
+          child: _turning(
+            context,
+            style: style,
+            rows: rows,
+            alignment: Alignment.center,
+          ),
+        ),
+        _type,
+      ),
+    );
+  }
+
   late final _text = TextEditingController(text: widget.value);
   FocusNode? _own;
   FocusNode get _focus => widget.focus ?? (_own ??= FocusNode());
@@ -133,27 +415,33 @@ class _NumberFieldState extends State<NumberField> {
   @override
   void initState() {
     super.initState();
+    _keepOdd();
     _focus.addListener(_changed);
     _lifecycle = AppLifecycleListener(
       onInactive: () {
+        _wheel.currentState?.rest();
         if (_focused) _focus.unfocus();
       },
     );
   }
 
   void _changed() {
-    if (_focused && !_focus.hasFocus) widget.onCommit?.call();
+    final left = _focused && !_focus.hasFocus;
     _focused = _focus.hasFocus;
+    if (!left) return;
+    if (mounted) setState(() => _typing = false);
+    widget.onCommit?.call();
   }
 
   @override
-  void didUpdateWidget(NumberField old) {
-    super.didUpdateWidget(old);
-    if (old.focus != widget.focus) {
-      (old.focus ?? _own)?.removeListener(_changed);
+  void didUpdateWidget(NumberField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focus != widget.focus) {
+      (oldWidget.focus ?? _own)?.removeListener(_changed);
       _focus.addListener(_changed);
     }
     if (widget.value != _text.text) _text.text = widget.value;
+    _keepOdd();
   }
 
   @override
@@ -166,14 +454,33 @@ class _NumberFieldState extends State<NumberField> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => OverlayPortal(
+    controller: _card,
+    overlayChildBuilder: _opened,
+    child: _field(context),
+  );
+
+  Widget _field(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final style = TextStyles.tabularOf(TextStyles.body);
     final mark = widget.mark == null ? 0.0 : markWidth(context);
     final shown = widget.value.isEmpty ? widget.placeholder : widget.value;
     final need =
         textWidth(context, shown, style) + Space.md * 2 + _caret + mark;
-    return MergeSemantics(
+    final width = math.max(widget.width, need);
+    if (widget.wheel != null && !_typing) {
+      return widget.live && widget.enabled && !_card.isShowing
+          ? _adjustable(
+              _box(
+                context,
+                width,
+                _marked(context, _turning(context, style: style, rows: 3)),
+              ),
+              _type,
+            )
+          : _closed(context, width, mark);
+    }
+    final field = MergeSemantics(
       child: Semantics(
         label: widget.label,
         identifier: widget.label,
@@ -191,7 +498,7 @@ class _NumberFieldState extends State<NumberField> {
               child: GestureDetector(
                 onTap: widget.enabled ? _focus.requestFocus : null,
                 child: Container(
-                  width: math.max(widget.width, need),
+                  width: width,
                   constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
                   padding: const EdgeInsets.symmetric(horizontal: Space.md),
                   decoration: BoxDecoration(
@@ -234,6 +541,7 @@ class _NumberFieldState extends State<NumberField> {
                           textAlign: TextAlign.end,
                           textHeightBehavior: TextStyles.trim,
                           cursorColor: p.accent,
+                          selectionColor: withAlpha(p.accent, 0.3),
                           backgroundCursorColor: p.fg3,
                           maxLines: 1,
                           keyboardType: TextInputType.numberWithOptions(
@@ -262,6 +570,12 @@ class _NumberFieldState extends State<NumberField> {
         ),
       ),
     );
+    return widget.live
+        ? SizedBox(
+            height: wheelExtent(context, style) * 3,
+            child: Center(widthFactor: 1, child: field),
+          )
+        : field;
   }
 }
 
