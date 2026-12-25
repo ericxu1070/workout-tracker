@@ -1,0 +1,12 @@
+{
+  "rules": [
+    "unlogged_not_failed"
+  ],
+  "lines": {},
+  "dropped": [
+    148
+  ],
+  "steps": {
+    "16": 1
+  }
+}

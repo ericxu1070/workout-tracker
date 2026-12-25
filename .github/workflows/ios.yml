@@ -1,0 +1,30 @@
+name: iOS
+
+on:
+  pull_request:
+    paths:
+      - flutter/**
+      - .github/workflows/ios.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: flutter/pubspec.yaml
+      - run: flutter pub get
+      - name: Unsigned build for the simulator
+        run: flutter build ios --simulator --debug

@@ -1,0 +1,11 @@
+{
+  "rules": [
+    "barbell_from_45"
+  ],
+  "lines": {
+    "128": "{\"v\":2,\"seq\":128,\"ts\":\"2024-09-28T23:30:09+12:45\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"t2\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x10\"}",
+    "129": "{\"v\":2,\"seq\":129,\"ts\":\"2024-09-28T23:30:09+12:45\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"cycle\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x12\",\"cycle_week\":1,\"cycle_base\":45}",
+    "154": "{\"v\":2,\"seq\":154,\"ts\":\"2024-09-29T12:21:26+13:45\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"cycle\",\"kind\":\"week_advance\",\"from_weight\":45,\"to_weight\":50,\"from_stage\":\"3x12\",\"to_stage\":\"3x10\",\"session_id\":\"s1727541945\",\"cycle_week\":2,\"cycle_base\":45}"
+  },
+  "steps": {}
+}
