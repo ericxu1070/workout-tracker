@@ -1030,6 +1030,11 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     }
   }
 
+  /// Seconds set by hand end the timer that would write over them.
+  void _byHand(bool right) {
+    if (_timingRight == right) _ticker.stop();
+  }
+
   void _time(bool right) {
     final running = _ticker.isActive && _timingRight == right;
     _ticker.stop();
@@ -1167,7 +1172,10 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     );
     final rightField = NumberField(
       _rr,
-      (v) => setState(() => _rr = take(v, 3)),
+      (v) => setState(() {
+        _byHand(true);
+        _rr = take(v, 3);
+      }),
       label: '$name right $unit',
       placeholder: _r.isEmpty ? target : _r,
       width: cols.reps,
@@ -1237,7 +1245,10 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                   ),
                   NumberField(
                     _r,
-                    (v) => setState(() => _r = take(v, 3)),
+                    (v) => setState(() {
+                      _byHand(false);
+                      _r = take(v, 3);
+                    }),
                     label: w.oneSided ? '$name left $unit' : '$name $unit',
                     placeholder: target,
                     width: cols.reps,

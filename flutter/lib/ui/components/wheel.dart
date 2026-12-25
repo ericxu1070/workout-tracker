@@ -42,15 +42,15 @@ class WheelRange {
 }
 
 /// The numbers under a finger: [at] is where they stand, in stops, and moves
-/// with a drag, glides on after a fling and lands on a stop. [onPass] gets
-/// each stop as it reaches the middle; [onRest] runs once it lands.
+/// with a drag, glides on after a fling and lands on a stop, which [onRest]
+/// gets. As a [hint] it turns by itself and lands where it began.
 class _Turn {
   _Turn(
     TickerProvider vsync, {
     required this.stops,
     required int from,
     required this.glides,
-    this.onPass,
+    required this.hint,
     required this.onRest,
   }) : at = ValueNotifier(from.toDouble()),
        _stop = from {
@@ -62,35 +62,28 @@ class _Turn {
 
   final List<double?> stops;
   final bool glides;
-  final ValueChanged<int>? onPass;
-  final VoidCallback onRest;
+  final bool hint;
+  final ValueChanged<int> onRest;
   final ValueNotifier<double> at;
-  final finger = ValueNotifier<Offset?>(null);
   late final AnimationController _glide;
   int _stop;
   bool turned = false;
   bool over = false;
 
   void _to(double to) {
-    at.value = to.clamp(0, stops.length - 1).toDouble();
-    final i = at.value.round();
-    if (i == _stop || onPass == null) return;
-    _stop = i;
-    turned = true;
-    Haptics.selectionClick();
-    onPass!(i);
+    final x = to.clamp(0, stops.length - 1).toDouble();
+    final i = x.round();
+    if (i != _stop) {
+      _stop = i;
+      turned = true;
+      Haptics.selectionClick();
+    }
+    at.value = x;
   }
 
-  void grab(Offset finger) {
-    _glide.stop();
-    this.finger.value = finger;
-  }
+  void grab() => _glide.stop();
 
-  void drag(Offset to) {
-    final by = to.dy - finger.value!.dy;
-    finger.value = to;
-    _to(at.value - by / Sizes.wheelStop);
-  }
+  void drag(double by) => _to(at.value - by / Sizes.wheelStop);
 
   void drop(double speed) {
     final v = -speed / Sizes.wheelStop;
@@ -108,16 +101,24 @@ class _Turn {
         .then((_) => rest());
   }
 
-  /// Lands on the stop in the middle, now.
+  /// Lands on the stop in the middle, now. What is shown eases the rest of
+  /// the way there.
   void rest() {
     if (over) return;
     over = true;
-    _glide.stop();
-    at.value = at.value.roundToDouble();
-    onRest();
+    _glide
+      ..clearListeners()
+      ..value = at.value
+      ..addListener(() => at.value = _glide.value)
+      ..animateTo(
+        _stop.toDouble(),
+        duration: glides ? Motion.wheelOut : Duration.zero,
+        curve: Curves.easeOut,
+      );
+    onRest(_stop);
   }
 
-  /// Rolls up one stop and back, passing nothing.
+  /// Rolls up one stop and back.
   void show() {
     final from = at.value;
     final by = !glides
@@ -147,150 +148,167 @@ class _Turn {
   void dispose() {
     _glide.dispose();
     at.dispose();
-    finger.dispose();
   }
 }
 
-/// The popout over a [NumberField] while its number turns: the middle number
-/// large, the ones above and below smaller and fading out.
+/// A [NumberField]'s box grown into a wheel where it stands. At [grown] 0 it
+/// is the box, to the pixel; at 1 the box's number is large in the same
+/// place, with the ones above and below smaller and fading out. Near an edge
+/// of the screen that side is shorter.
 class _Popout extends StatelessWidget {
   const _Popout({
     required this.turn,
-    required this.shown,
+    required this.grown,
     required this.anchor,
     required this.textOf,
-    required this.color,
+    required this.colorOf,
+    required this.fill,
+    required this.mark,
+    required this.dash,
     required this.width,
     required this.touched,
   });
 
   final _Turn turn;
-  final Animation<double> shown;
+  final Animation<double> grown;
   final Rect Function() anchor;
   final String Function(int) textOf;
-  final Color color;
+  final Color Function(int) colorOf;
+  final Color fill;
+  final String? mark;
+
+  /// Whether the box shows the dash for no number, or nothing.
+  final bool dash;
   final double width;
   final Widget Function(Widget card) touched;
 
-  static final style = TextStyles.title1;
+  static final style = TextStyles.tabularOf(TextStyles.title1);
+  static final _boxed = TextStyles.tabularOf(TextStyles.body);
 
-  static double _scale(double d) => math.max(0.45, 1 - 0.32 * d);
+  static const _second = 1.85;
 
-  static double _fade(double d) => (1 - 0.45 * d).clamp(0.0, 1.0);
+  static double _scale(double d) => math.max(0.5, 1 - 0.18 * d);
+
+  static double _fade(double d) => (1 - 0.3 * d) * (3 - d).clamp(0.0, 1.0);
 
   static double _down(double d) =>
-      d.sign * (d.abs() <= 1 ? d.abs() * 0.95 : 0.95 + (d.abs() - 1) * 0.65);
+      d.sign * (d.abs() <= 1 ? d.abs() : 1 + (d.abs() - 1) * (_second - 1));
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: Listenable.merge([grown, turn.at]),
+    builder: _at,
+  );
+
+  Widget _at(BuildContext context, Widget? _) {
     final p = RepsilonTheme.of(context);
     final media = MediaQuery.of(context);
+    final pad = media.padding + media.viewInsets;
+    final g = grown.value;
+    final at = turn.at.value;
     final line = textHeight(context, '0', style);
-    final fade = CurvedAnimation(parent: shown, curve: const Interval(0, 0.6));
-    final card = PhysicalShape(
-      clipper: const ShapeBorderClipper(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(Radii.lg)),
-        ),
-      ),
-      elevation: Elevation.callout,
-      color: p.dark ? over(p.fillPressed, p.elevated) : p.elevated,
-      shadowColor: Shades.black,
-      child: SizedBox(
-        width: width,
-        height: line * 3.6,
-        child: ValueListenableBuilder(
-          valueListenable: turn.at,
-          builder: (context, at, _) => Stack(
-            alignment: Alignment.center,
-            children: [
-              for (
-                var i = math.max(0, at.ceil() - 2);
-                i <= math.min(turn.stops.length - 1, at.floor() + 2);
-                i++
-              )
-                Transform.translate(
-                  offset: Offset(0, _down(i - at) * line),
-                  child: Transform.scale(
-                    scale: _scale((i - at).abs()),
-                    child: Opacity(
-                      opacity: _fade((i - at).abs()),
-                      child: Txt(textOf(i), style, color: color, maxLines: 1),
+    final pitch = math.max(line * 0.95, Sizes.wheelPitch);
+    final box = anchor();
+    final mid = box.center;
+    final tall = _second * pitch + line * _scale(2) / 2 + Space.sm;
+    final open = Rect.fromLTRB(
+      math.max(mid.dx - width / 2, pad.left + Space.sm),
+      math.max(mid.dy - tall, pad.top + Space.sm),
+      math.min(mid.dx + width / 2, media.size.width - pad.right - Space.sm),
+      math.min(mid.dy + tall, media.size.height - pad.bottom - Space.sm),
+    ).expandToInclude(box);
+    final card = Rect.lerp(box, open, g)!;
+    final column = Rect.lerp(
+      Rect.fromLTRB(box.left + Space.md, mid.dy, box.right - Space.md, mid.dy),
+      Rect.fromCenter(center: mid, width: width, height: 0),
+      g,
+    )!.shift(-card.topLeft);
+    final text = TextStyle.lerp(_boxed, style, g)!;
+    return Stack(
+      children: [
+        Positioned.fromRect(
+          rect: card,
+          child: IgnorePointer(
+            ignoring: turn.hint || turn.over,
+            child: touched(
+              PhysicalShape(
+                clipper: ShapeBorderClipper(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      Radii.md + (Radii.lg - Radii.md) * g,
                     ),
                   ),
                 ),
-            ],
+                clipBehavior: Clip.antiAlias,
+                elevation: Elevation.callout * g,
+                color: Color.lerp(
+                  fill,
+                  p.dark ? over(p.fillPressed, p.elevated) : p.elevated,
+                  (g * 4).clamp(0, 1),
+                )!,
+                shadowColor: Shades.black,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    if (mark case final m?)
+                      Positioned(
+                        left: box.left - card.left + Space.md,
+                        top: box.top - card.top,
+                        height: box.height,
+                        child: Opacity(
+                          opacity: (1 - 2 * g).clamp(0, 1),
+                          child: Center(
+                            child: Txt(
+                              m,
+                              TextStyles.footnote,
+                              color: p.fg2,
+                              maxLines: 1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    for (
+                      var i = math.max(0, at.ceil() - 2);
+                      i <= math.min(turn.stops.length - 1, at.floor() + 2);
+                      i++
+                    )
+                      Positioned(
+                        left: column.left,
+                        width: column.width,
+                        top: column.top + _down(i - at) * pitch - line,
+                        height: line * 2,
+                        child: Align(
+                          alignment: Alignment(1 - g, 0),
+                          child: Transform.scale(
+                            scale: _scale((i - at).abs()),
+                            child: Opacity(
+                              opacity: _seen(i, (i - at).abs(), g),
+                              child: Txt(
+                                textOf(i),
+                                text,
+                                color: colorOf(i),
+                                maxLines: 1,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
-      ),
-    );
-    return ValueListenableBuilder(
-      valueListenable: turn.finger,
-      builder: (context, finger, child) => CustomSingleChildLayout(
-        delegate: _ByFinger(
-          anchor(),
-          finger,
-          media.padding + media.viewInsets,
-          line,
-        ),
-        child: child,
-      ),
-      child: FadeTransition(
-        opacity: fade,
-        child: ScaleTransition(
-          scale: Tween(begin: 0.85, end: 1.0).animate(fade),
-          child: touched(card),
-        ),
-      ),
-    );
-  }
-}
-
-/// Keeps the popout clear of the finger: above the field, riding up ahead of
-/// a finger that nears its middle number, or beside the finger where the
-/// field is too near the top. With no finger it sits over the field.
-class _ByFinger extends SingleChildLayoutDelegate {
-  _ByFinger(this.anchor, this.finger, this.pad, this.line);
-
-  final Rect anchor;
-  final Offset? finger;
-  final EdgeInsets pad;
-  final double line;
-
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints c) => c.loosen();
-
-  @override
-  Offset getPositionForChild(Size size, Size child) {
-    double keep(double at, double low, double high) =>
-        at.clamp(low, math.max(low, high));
-    final top = pad.top + Space.sm;
-    final above = anchor.top - Space.sm - child.height;
-    var x = anchor.center.dx - child.width / 2;
-    var y = anchor.center.dy - child.height / 2;
-    if (finger case final f?) {
-      if (above >= top + Space.x4 * 2) {
-        y = math.min(above, f.dy - line / 2 - Space.x4 - child.height / 2);
-      } else if (size.width - anchor.right >= anchor.left) {
-        x = math.max(anchor.right + Space.sm, f.dx + Space.x4);
-      } else {
-        x = math.min(anchor.left - Space.sm, f.dx - Space.x4) - child.width;
-      }
-    }
-    return Offset(
-      keep(
-        x,
-        pad.left + Space.sm,
-        size.width - child.width - pad.right - Space.sm,
-      ),
-      keep(y, top, size.height - child.height - pad.bottom - Space.sm),
+      ],
     );
   }
 
-  @override
-  bool shouldRelayout(_ByFinger old) =>
-      old.anchor != anchor ||
-      old.finger != finger ||
-      old.pad != pad ||
-      old.line != line;
+  /// In the box only the middle number shows, and the ones around it come in
+  /// as it grows.
+  double _seen(int i, double d, double g) {
+    final boxed = turn.stops[i] == null && !dash
+        ? 0.0
+        : (1 - 2 * d).clamp(0.0, 1.0);
+    return boxed + (_fade(d) - boxed) * g;
+  }
 }

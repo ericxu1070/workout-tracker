@@ -83,11 +83,11 @@ String? _fieldTooltip(String value, String label) =>
 /// [onCommit], and so does leaving the app, which may end it. On iOS, whose
 /// number pad has no Done key, a tap outside lets go of the field.
 ///
-/// With a [wheel] a drag up or down turns the number, in a popout by the
-/// finger: at once on a [live] field, and after a short hold on one whose
-/// page must scroll under a swipe. [onChanged] then gets each number passing
-/// the middle and [onCommit] runs once as it comes to rest. A tap types over
-/// it. While [onHint] is set the field shows once, by itself, that it turns,
+/// With a [wheel] a drag up or down turns the number, and the box grows into
+/// a wheel in its place while it does: at once on a [live] field, and after a
+/// short hold on one whose page must scroll under a swipe. [onChanged] and
+/// [onCommit] run once, as the number comes to rest, so nothing around it
+/// moves under the finger. A tap types over it. While [onHint] is set the field shows once, by itself, that it turns,
 /// and calls it then or at the first turn.
 class NumberField extends StatefulWidget {
   const NumberField(
@@ -140,6 +140,7 @@ class NumberFieldState extends State<NumberField>
     with TickerProviderStateMixin {
   final _card = OverlayPortalController();
   late final AnimationController _shown;
+  late final CurvedAnimation _grown;
   _Turn? _turn;
   Timer? _hintWait;
   bool _hinted = false;
@@ -149,6 +150,8 @@ class NumberFieldState extends State<NumberField>
   static bool _known = false;
   bool _caught = false;
   bool _dragging = false;
+  GestureRecognizer? _by;
+  double _moved = 0;
   Duration _downAt = Duration.zero;
   Duration _held = Duration.zero;
   bool _typing = false;
@@ -186,14 +189,16 @@ class NumberFieldState extends State<NumberField>
 
   String _textAt(int i) => _textOf(_stops[i]);
 
-  /// What the popout shows for [v]: the field's own gray text on the
+  /// What the wheel shows for [v]: the field's own gray text on the
   /// suggestion nobody has moved.
   String _shownOf(double? v) {
     if (v == null) return '–';
-    return widget.value.isEmpty && v == widget.wheel!.start?.toDouble()
+    return _suggesting && v == widget.wheel!.start?.toDouble()
         ? widget.placeholder
         : _textOf(v);
   }
+
+  bool get _suggesting => widget.value.isEmpty && !(_turn?.turned ?? false);
 
   void _turnTo(int i) => widget.onChanged(_textAt(i));
 
@@ -212,16 +217,18 @@ class NumberFieldState extends State<NumberField>
 
   void _start({required bool hint}) {
     _drop();
-    final stops = _stops;
     late final _Turn turn;
     turn = _turn = _Turn(
       this,
-      stops: stops,
+      stops: _stops,
       from: _index,
       glides: Motion.on(context),
-      onPass: hint ? null : (i) => widget.onChanged(_textOf(stops[i])),
-      onRest: () {
-        if (turn.turned) widget.onCommit?.call();
+      hint: hint,
+      onRest: (i) {
+        if (turn.turned) {
+          widget.onChanged(_textOf(turn.stops[i]));
+          widget.onCommit?.call();
+        }
         _shown.reverse().then((_) {
           if (_turn == turn) setState(_drop);
         });
@@ -240,7 +247,9 @@ class NumberFieldState extends State<NumberField>
     _turn = null;
   }
 
-  void _grab(Offset finger) {
+  /// [by] takes the number, unless another finger is turning it.
+  void _grab(GestureRecognizer by) {
+    if (_dragging && _turning) return;
     if (!_turning) {
       FocusManager.instance.primaryFocus?.unfocus();
       _known = true;
@@ -248,30 +257,33 @@ class NumberFieldState extends State<NumberField>
       _start(hint: false);
     }
     _dragging = true;
-    _turn!.grab(finger);
+    _by = by;
+    _moved = 0;
+    _turn!.grab();
   }
 
-  void _drag(Offset finger) {
-    if (_turning) _turn!.drag(finger);
+  void _drag(GestureRecognizer by, double dy) {
+    if (_by == by && _turning) _turn!.drag(dy);
   }
 
-  void _let(double speed) {
+  void _let(GestureRecognizer by, double speed) {
+    if (_by != by) return;
     _dragging = false;
+    _by = null;
     if (_turning) _turn!.drop(speed);
   }
 
   /// A touch on numbers still gliding stops them, and is no tap that types.
   void _down(PointerDownEvent e) {
     _downAt = e.timeStamp;
-    final hint = _turning && _turn!.onPass == null;
-    if (hint) _turn!.rest();
+    if (_turn case final t? when t.hint) t.rest();
     _caught = _turning;
-    if (_caught) _turn!.grab(e.position);
+    if (_caught) _turn!.grab();
   }
 
   void _up(PointerEvent e) {
     _held = e.timeStamp - _downAt;
-    if (_caught && !_dragging) _let(0);
+    if (_caught && !_dragging && _turning) _turn!.drop(0);
   }
 
   void _tap() {
@@ -353,9 +365,9 @@ class NumberFieldState extends State<NumberField>
               ..gestureSettings = const DeviceGestureSettings(
                 touchSlop: Sizes.wheelSlop,
               )
-              ..onStart = ((d) => _grab(d.globalPosition))
-              ..onUpdate = ((d) => _drag(d.globalPosition))
-              ..onEnd = ((d) => _let(d.velocity.pixelsPerSecond.dy)),
+              ..onStart = ((_) => _grab(r))
+              ..onUpdate = ((d) => _drag(r, d.delta.dy))
+              ..onEnd = ((d) => _let(r, d.velocity.pixelsPerSecond.dy)),
           )
     else
       LongPressGestureRecognizer:
@@ -363,22 +375,22 @@ class NumberFieldState extends State<NumberField>
             () => LongPressGestureRecognizer(duration: Motion.wheelHold),
             (r) {
               r
-                ..onLongPressStart = (d) {
+                ..onLongPressStart = (_) {
                   Haptics.selectionClick();
-                  _grab(d.globalPosition);
+                  _grab(r);
                 }
                 ..onLongPressMoveUpdate = (d) {
-                  _drag(d.globalPosition);
+                  final dy = d.offsetFromOrigin.dy;
+                  _drag(r, dy - _moved);
+                  _moved = dy;
                 }
                 ..onLongPressEnd = (d) {
                   final brief = _held < kLongPressTimeout;
                   final tap = brief && !_caught && !(_turn?.turned ?? true);
-                  _let(d.velocity.pixelsPerSecond.dy);
+                  _let(r, d.velocity.pixelsPerSecond.dy);
                   if (tap) _type();
                 }
-                ..onLongPressCancel = () {
-                  if (_dragging) _let(0);
-                };
+                ..onLongPressCancel = () => _let(r, 0);
             },
           ),
   };
@@ -538,10 +550,14 @@ class NumberFieldState extends State<NumberField>
     return ExcludeSemantics(
       child: _Popout(
         turn: turn,
-        shown: _shown,
+        grown: _grown,
         anchor: _anchor,
         textOf: (i) => _shownOf(turn.stops[i]),
-        color: widget.value.isEmpty ? p.fg3 : widget.color ?? p.fg,
+        colorOf: (i) =>
+            _suggesting || turn.stops[i] == null ? p.fg3 : widget.color ?? p.fg,
+        fill: widget.fill ?? p.fill,
+        mark: widget.mark,
+        dash: _rest == '–',
         width: math.max(Sizes.touchTarget * 2, widest + Space.xxl * 2),
         touched: (card) => TapRegion(
           groupId: this,
@@ -562,6 +578,11 @@ class NumberFieldState extends State<NumberField>
   void initState() {
     super.initState();
     _shown = AnimationController(vsync: this);
+    _grown = CurvedAnimation(
+      parent: _shown,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
     _waitToHint();
     _keepOdd();
     _focus.addListener(_changed);
@@ -598,6 +619,7 @@ class NumberFieldState extends State<NumberField>
     _lifecycle.dispose();
     _hintWait?.cancel();
     _turn?.dispose();
+    _grown.dispose();
     _shown.dispose();
     _focus.removeListener(_changed);
     _own?.dispose();
@@ -609,7 +631,11 @@ class NumberFieldState extends State<NumberField>
   Widget build(BuildContext context) => OverlayPortal(
     controller: _card,
     overlayChildBuilder: _popout,
-    child: _field(context),
+    child: Opacity(
+      opacity: _turn == null ? 1 : 0,
+      alwaysIncludeSemantics: true,
+      child: _field(context),
+    ),
   );
 
   Widget _field(BuildContext context) {
