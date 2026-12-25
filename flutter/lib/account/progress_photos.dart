@@ -1200,22 +1200,22 @@ class _ProgressScreenState extends State<ProgressScreen>
   }
 
   Future<void> _send(Shared kind, Meal shot) async {
-    final send = widget.send!;
+    // The sheet closed while the file was being made is a cancel.
+    Future<void> send(File file) async => mounted && _sharing
+        ? await widget.send!(file, made: true)
+        : file.deleteSync();
+    final make = widget.makeVideo;
     switch (kind) {
       case Shared.timelapse:
-        await _withVideo(
-          (v) async => send(await widget.makeVideo!(v), made: true),
-        );
+        await _withVideo((v) async => send(await make!(v)));
       case Shared.firstAndLast:
-        await _still(
-          () async => send(await firstAndLast(_album, _film), made: true),
-        );
+        await _still(() async => send(await firstAndLast(_album, _film)));
       case Shared.photo:
         await _still(() async {
           final photo = _now(shot).file;
           final name = photo.uri.pathSegments.last;
           final copy = await photo.copy('${Directory.systemTemp.path}/$name');
-          await send(copy, made: true);
+          await send(copy);
         });
     }
   }
