@@ -12,7 +12,7 @@ import '../workout/format.dart';
 Map<Lift, int?> parseFiveRms(Map<Lift, String> values) => {
   for (final lift in Lift.values)
     lift: switch (int.tryParse(values[lift] ?? '')) {
-      final v? when v >= 20 && v <= 1500 => v,
+      final v? when v >= 20 && v <= maxLb => v,
       _ => null,
     },
 };
@@ -117,7 +117,7 @@ class FiveRmRows extends StatelessWidget {
                 },
                 label: '${lift.label} 5-rep max',
                 placeholder: '5RM',
-                last: i == lifts.length - 1,
+                wheel: const WheelRange(20, maxLb, step: 5, near: 135),
               ),
               Txt(' lb', TextStyles.body, color: p.fg2),
             ],

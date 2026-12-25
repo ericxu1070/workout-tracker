@@ -678,7 +678,7 @@ class _MilestoneBadge extends StatelessWidget {
   }
 }
 
-/// "New record" in an accent pill over the check: it rises a little and
+/// "New record" in an accent tag over the check: it rises a little and
 /// fades. Still: the trophy beside the words, for a moment.
 class _RecordPill extends StatelessWidget {
   const _RecordPill(this.c, this.still, this.secs, this.dur);
@@ -692,10 +692,7 @@ class _RecordPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final pill = DecoratedBox(
-      decoration: ShapeDecoration(
-        color: p.accent,
-        shape: const StadiumBorder(),
-      ),
+      decoration: ShapeDecoration(color: p.accent, shape: Radii.control),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: Space.md,

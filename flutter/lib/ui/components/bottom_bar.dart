@@ -33,7 +33,7 @@ class BottomBar extends StatelessWidget {
                         children.length -
                     Space.xl * 2;
                 double widthOf(Widget c) => c is PillButton
-                    ? textWidth(context, c.text, TextStyles.headline) +
+                    ? textWidth(context, c.text, c.style) +
                           (c.glyph == null ? 0 : Sizes.smallGlyph + Space.sm)
                     : share;
                 final wraps =
@@ -44,29 +44,33 @@ class BottomBar extends StatelessWidget {
                     MediaQuery.textScalerOf(context).scale(10) > 13 ||
                     children.whereType<PillButton>().any(
                       (b) =>
-                          widestWord(context, b.text, TextStyles.headline) +
+                          widestWord(context, b.text, b.style) +
                               (b.glyph == null
                                   ? 0
                                   : Sizes.smallGlyph + Space.sm) >
                           share,
                     );
+                if (children.length == 1) return children.single;
                 return stack
                     ? Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         spacing: Space.sm,
                         children: children,
                       )
-                    : Row(
-                        spacing: Space.md,
-                        children: [
-                          for (final c in children)
-                            Expanded(
-                              flex: wraps
-                                  ? ((widthOf(c) + Space.xl * 2) * 10).round()
-                                  : 1,
-                              child: c,
-                            ),
-                        ],
+                    : IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: Space.md,
+                          children: [
+                            for (final c in children)
+                              Expanded(
+                                flex: wraps
+                                    ? ((widthOf(c) + Space.xl * 2) * 10).round()
+                                    : 1,
+                                child: c,
+                              ),
+                          ],
+                        ),
                       );
               },
             ),

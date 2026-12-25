@@ -68,9 +68,3 @@ class Txt extends StatelessWidget {
 
 const _stadium = StadiumBorder();
 const _circle = CircleBorder();
-const _rounded = RoundedRectangleBorder(
-  borderRadius: BorderRadius.all(Radius.circular(Radii.md)),
-);
-const _card = RoundedRectangleBorder(
-  borderRadius: BorderRadius.all(Radius.circular(Radii.xl)),
-);
