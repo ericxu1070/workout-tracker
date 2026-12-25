@@ -689,14 +689,13 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Space.sm,
           children: [
-            for (final (i, MapEntry(key: w, value: r)) in warm.entries.indexed)
-              WarmupRow(
-                key: ValueKey(('warm', state.active?.id, i)),
-                name: '${ex.name} warm-up ${i + 1}',
-                weight: w,
-                reps: r,
+            if (warm.isNotEmpty)
+              Warmups(
+                key: ValueKey(('warm', state.active?.id)),
+                name: ex.name,
+                sets: warm,
                 cols: cols,
-                plateLine: showPlates ? plates.perSideLabel(w) : null,
+                plates: showPlates ? plates : null,
               ),
             for (var i = 1; i <= ex.scheme.sets; i++)
               SetRow(
@@ -779,34 +778,84 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
   }
 }
 
-/// A warm-up: fixed weight and reps, and a check that lives only on screen.
-class WarmupRow extends StatefulWidget {
-  const WarmupRow({
+/// The round check that ends a row. Each state has its own shape, so none
+/// needs its color: an empty ring until [done], a check in a thick accent
+/// ring on the [current] set, a check alone once done, and a check on a red
+/// disc when done [short] of its target.
+class DoneCheck extends StatelessWidget {
+  const DoneCheck(
+    this.onTap, {
+    super.key,
+    required this.label,
+    required this.done,
+    this.short = false,
+    this.current = false,
+    this.writes = true,
+  });
+
+  final VoidCallback onTap;
+  final String label;
+  final bool done;
+  final bool short;
+  final bool current;
+  final bool writes;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Pressable(
+      onTap: onTap,
+      writes: writes,
+      shape: const CircleBorder(),
+      fill: short ? withAlpha(p.red, 0.18) : Shades.clear,
+      border: current
+          ? p.accent
+          : done
+          ? null
+          : p.edge,
+      borderWidth: current ? Sizes.focusRing : Sizes.hairline,
+      label: label,
+      scale: Motion.smallPressScale,
+      child: SizedBox.square(
+        dimension: checkSize,
+        child: done || current
+            ? Center(
+                child: GlyphIcon(Glyph.check, color: short ? p.red : p.fg2),
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+/// The warm-up [sets] before an exercise, weight to reps, and one check for
+/// all of them, which folds them to a line and unfolds them again. It lives
+/// only on screen: a warm-up is never logged.
+class Warmups extends StatefulWidget {
+  const Warmups({
     super.key,
     required this.name,
-    required this.weight,
-    required this.reps,
+    required this.sets,
     required this.cols,
-    required this.plateLine,
+    required this.plates,
   });
 
   final String name;
-  final int weight;
-  final int reps;
+  final Map<int, int> sets;
   final Cols cols;
-  final String? plateLine;
+  final Plates? plates;
 
   @override
-  State<WarmupRow> createState() => _WarmupRowState();
+  State<Warmups> createState() => _WarmupsState();
 }
 
-class _WarmupRowState extends State<WarmupRow> {
+class _WarmupsState extends State<Warmups> {
   bool _done = false;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final cols = widget.cols;
+    final Warmups(:name, :sets, :cols, :plates) = widget;
     final num = TextStyles.tabularOf(TextStyles.body);
     Widget cell(String text, double width) => SizedBox(
       width: width,
@@ -815,52 +864,65 @@ class _WarmupRowState extends State<WarmupRow> {
         child: Txt(text, num, color: p.fg2, align: TextAlign.end),
       ),
     );
+    Widget row(int weight, int reps) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          spacing: Space.md,
+          children: [
+            SizedBox(
+              width: cols.set,
+              child: Txt('W', TextStyles.headline, color: p.fg2),
+            ),
+            cell('$weight', cols.weight),
+            cell('$reps', cols.reps),
+          ],
+        ),
+        if (plates?.perSideLabel(weight) case final l?)
+          Padding(
+            padding: EdgeInsetsDirectional.only(start: cols.set + Space.md),
+            child: Txt(
+              l,
+              TextStyles.tabularOf(TextStyles.footnote),
+              color: p.fg2,
+              maxLines: 1,
+            ),
+          ),
+      ],
+    );
     return Row(
       children: [
         Expanded(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                spacing: Space.md,
-                children: [
-                  SizedBox(
-                    width: cols.set,
-                    child: Txt('W', TextStyles.headline, color: p.fg2),
-                  ),
-                  cell('${widget.weight}', cols.weight),
-                  cell('${widget.reps}', cols.reps),
-                ],
-              ),
-              if (widget.plateLine case final l?)
-                Padding(
-                  padding: EdgeInsetsDirectional.only(
-                    start: cols.set + Space.md,
-                  ),
-                  child: Txt(
-                    l,
-                    TextStyles.tabularOf(TextStyles.footnote),
-                    color: p.fg2,
-                    maxLines: 1,
-                  ),
+              Disclosed(
+                open: !_done,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Space.sm,
+                  children: [
+                    for (final MapEntry(key: w, value: r) in sets.entries)
+                      row(w, r),
+                  ],
                 ),
+              ),
+              Disclosed(
+                open: _done,
+                child: Txt(
+                  plural(sets.length, 'warm-up'),
+                  TextStyles.body,
+                  color: p.fg2,
+                ),
+              ),
             ],
           ),
         ),
-        Pressable(
-          onTap: () => setState(() => _done = !_done),
-          shape: const CircleBorder(),
-          fill: _done ? withAlpha(p.accent, 0.18) : Shades.clear,
-          border: _done ? null : p.edge,
-          borderWidth: Sizes.hairline,
-          label: _done ? 'Undo ${widget.name}' : 'Done ${widget.name}',
-          scale: Motion.smallPressScale,
-          child: SizedBox.square(
-            dimension: checkSize,
-            child: Center(
-              child: GlyphIcon(Glyph.check, color: _done ? p.accent : p.fg3),
-            ),
-          ),
+        DoneCheck(
+          () => setState(() => _done = !_done),
+          label: '${_done ? 'Undo' : 'Done'} $name warm-ups',
+          done: _done,
+          writes: false,
         ),
       ],
     );
@@ -1313,7 +1375,6 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     final cols = w.cols;
     final logged = _logged;
     final short = _short;
-    final hit = logged != null && !short;
     final name = _name;
     final fill = StepPill.fillOf(context, w.current);
     final twoTimers = w.oneSided && w.hold;
@@ -1366,40 +1427,13 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                   Expanded(
                     child: Align(
                       alignment: AlignmentDirectional.centerEnd,
-                      child: Pressable(
-                        onTap: () => _check(_checkKey),
-                        writes: true,
-                        shape: const CircleBorder(),
-                        fill: hit
-                            ? p.accent
-                            : short
-                            ? withAlpha(p.red, 0.18)
-                            : Shades.clear,
-                        pressedFill: hit ? Shades.pressedTint : p.fillPressed,
-                        border: w.current
-                            ? p.accent
-                            : hit || short
-                            ? null
-                            : p.edge,
-                        borderWidth: w.current
-                            ? Sizes.focusRing
-                            : Sizes.hairline,
+                      child: DoneCheck(
+                        key: _checkKey,
+                        () => _check(_checkKey),
                         label: logged != null ? 'Clear $name' : 'Log $name',
-                        scale: Motion.smallPressScale,
-                        child: SizedBox.square(
-                          key: _checkKey,
-                          dimension: checkSize,
-                          child: Center(
-                            child: GlyphIcon(
-                              Glyph.check,
-                              color: hit
-                                  ? p.onAccent
-                                  : short
-                                  ? p.red
-                                  : p.fg3,
-                            ),
-                          ),
-                        ),
+                        done: logged != null,
+                        short: short,
+                        current: w.current,
                       ),
                     ),
                   ),

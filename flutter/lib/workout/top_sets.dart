@@ -14,7 +14,6 @@ import '../log/time.dart';
 import '../ui/format.dart';
 import '../ui/components.dart';
 import '../ui/haptics.dart';
-import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/step_pill.dart';
 import '../ui/theme.dart';
@@ -613,7 +612,6 @@ class _TopRowState extends State<TopRow> {
       start: start,
     );
     final short = logged != null && logged.short;
-    final hit = logged != null && !short;
     final name = '${ex.name} top set';
     final nameStyle = TextStyles.subhead.copyWith(
       fontWeight: TextStyles.headline.fontWeight,
@@ -692,37 +690,12 @@ class _TopRowState extends State<TopRow> {
                     live: current,
                     onCommit: _commit,
                   ),
-                  Pressable(
-                    onTap: _check,
-                    writes: true,
-                    shape: const CircleBorder(),
-                    fill: hit
-                        ? p.accent
-                        : short
-                        ? withAlpha(p.red, 0.18)
-                        : Shades.clear,
-                    pressedFill: hit ? Shades.pressedTint : p.fillPressed,
-                    border: current
-                        ? p.accent
-                        : hit || short
-                        ? null
-                        : p.edge,
-                    borderWidth: current ? Sizes.focusRing : Sizes.hairline,
+                  DoneCheck(
+                    _check,
                     label: logged != null ? 'Clear $name' : 'Log $name',
-                    scale: Motion.smallPressScale,
-                    child: SizedBox.square(
-                      dimension: checkSize,
-                      child: Center(
-                        child: GlyphIcon(
-                          Glyph.check,
-                          color: hit
-                              ? p.onAccent
-                              : short
-                              ? p.red
-                              : p.fg3,
-                        ),
-                      ),
-                    ),
+                    done: logged != null,
+                    short: short,
+                    current: current,
                   ),
                 ],
               ),

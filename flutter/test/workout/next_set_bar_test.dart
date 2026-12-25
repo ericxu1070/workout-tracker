@@ -375,4 +375,24 @@ void main() {
       await close(t);
     });
   }
+
+  for (final what in ['weight', 'reps', 'RPE']) {
+    testWidgets('the phone turned sideways while $what turns keeps the '
+        'number', (t) async {
+      final (h, ex) = await start(t);
+      final g = await t.startGesture(t.getCenter(inBar(what)));
+      for (var i = 0; i < 12; i++) {
+        await g.moveBy(const Offset(0, -10));
+        await t.pump(const Duration(milliseconds: 30));
+      }
+      t.view.physicalSize = const Size(1600, 780);
+      await t.pump(const Duration(milliseconds: 50));
+      expect(t.takeException(), isNull);
+      await g.up();
+      await settle(t);
+      expect(shown(t, '${ex.name} set 1 $what'), isNotEmpty);
+      expect(h.batches, isEmpty);
+      await close(t);
+    });
+  }
 }
