@@ -4,7 +4,7 @@ The Kotlin app was the oracle for the Flutter port (ADR 37) until the cutover (A
 
 ## Log digest
 
-`flutter/lib/log/digest.dart`, `digest(lines, today)`, turns a log into the text the Kotlin app's `Digest.kt` printed, byte for byte. The rules below say how every value prints.
+`flutter/test/log/digest.dart`, `digest(lines, today)`, turns a log into the text the Kotlin app's `Digest.kt` printed, byte for byte. The rules below say how every value prints.
 
 ### Reading a file
 

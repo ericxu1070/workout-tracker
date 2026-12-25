@@ -609,7 +609,12 @@ List<String> play(
 
 /// The rules a script the port changes on purpose may be changed by
 /// (ADR 60).
-const rules = {'gzclp_total_reps', 'one_sided_hold', 'unlogged_not_failed'};
+const rules = {
+  'barbell_from_45',
+  'gzclp_total_reps',
+  'one_sided_hold',
+  'unlogged_not_failed',
+};
 
 /// A script the port changes on purpose (ADR 60), from
 /// `changed/NNNN.json` beside it: the [rules] that change it, the lines
@@ -805,6 +810,13 @@ String? explained(
             dart['tier'] == kotlin['tier'] &&
             moved.containsKey(dart['exercise']):
       return moved[dart['exercise']];
+    case 'progression'
+        when rules.contains('barbell_from_45') &&
+            kotlin['kind'] == 'initial' &&
+            Lift.values.any((l) => l.id == kotlin['exercise']) &&
+            kotlin.integer('to_weight') < 45 &&
+            jsonEncode({...kotlin, 'to_weight': 45}) == jsonEncode(dart):
+      return 'barbell_from_45';
     case 'progression' when rules.contains('gzclp_total_reps'):
       final same = ['exercise', 'tier', 'from_stage', 'from_weight'];
       if (same.any((k) => dart[k] != kotlin[k]) ||
@@ -1011,6 +1023,7 @@ void main() {
         wrong.add('$name: rules ${c.rules}, used $used');
       }
       if (c.steps.isNotEmpty &&
+          !c.rules.contains('barbell_from_45') &&
           !c.rules.contains('gzclp_total_reps') &&
           !c.rules.contains('unlogged_not_failed')) {
         wrong.add('$name: query results change with no progression change');

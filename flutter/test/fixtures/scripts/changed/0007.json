@@ -1,8 +1,11 @@
 {
   "rules": [
+    "barbell_from_45",
     "one_sided_hold"
   ],
   "lines": {
+    "124": "{\"v\":2,\"seq\":124,\"ts\":\"2024-03-31T21:32:26+09:00\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"t2\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x10\"}",
+    "125": "{\"v\":2,\"seq\":125,\"ts\":\"2024-03-31T21:32:26+09:00\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"cycle\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x12\",\"cycle_week\":1,\"cycle_base\":45}",
     "140": "{\"v\":2,\"seq\":140,\"ts\":\"2024-04-02T03:11:50+05:45\",\"type\":\"stretch_routine_define\",\"routine\":\"desk_reset\",\"name\":\"Desk reset\",\"moves\":[{\"move\":\"calves_wall_drive\",\"hold_sec\":5},{\"move\":\"calves_heel_drop\",\"hold_sec\":50},{\"move\":\"quads_standing\",\"hold_sec\":60},{\"move\":\"quads_couch\",\"hold_sec\":60},{\"move\":\"hamstrings_downward_dog\",\"hold_sec\":30},{\"move\":\"hips_pigeon\",\"hold_sec\":60},{\"move\":\"hamstrings_standing_fold\",\"hold_sec\":35},{\"move\":\"shoulders_overhead_triceps\",\"hold_sec\":60}]}"
   },
   "steps": {}

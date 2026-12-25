@@ -1,8 +1,11 @@
 {
   "rules": [
+    "barbell_from_45",
     "gzclp_total_reps"
   ],
   "lines": {
+    "130": "{\"v\":2,\"seq\":130,\"ts\":\"2024-03-29T14:54:42+05:45\",\"type\":\"progression\",\"exercise\":\"squat\",\"tier\":\"t2\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x10\"}",
+    "131": "{\"v\":2,\"seq\":131,\"ts\":\"2024-03-29T14:54:42+05:45\",\"type\":\"progression\",\"exercise\":\"squat\",\"tier\":\"cycle\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x12\",\"cycle_week\":1,\"cycle_base\":45}",
     "153": "{\"v\":2,\"seq\":153,\"ts\":\"2024-03-30T11:49:20+05:45\",\"type\":\"progression\",\"exercise\":\"bench\",\"tier\":\"t2\",\"kind\":\"weight_increase\",\"from_weight\":220,\"to_weight\":225,\"from_stage\":\"3x10\",\"to_stage\":\"3x10\",\"session_id\":\"s1711766700\"}"
   },
   "steps": {}
