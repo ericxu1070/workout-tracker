@@ -122,13 +122,13 @@ Matrix4 alignMatrix(Similarity s, double width) => Matrix4(
 final _sizes = <String, Future<Size>>{};
 final _known = <String, Size>{};
 
-/// [photo]'s size, upright as it shows; read once.
+/// [photo]'s size, upright as it shows, from its header; read once.
 Future<Size> photoSize(File photo) => _sizes[photo.path] ??= () async {
-  final codec = await ui.instantiateImageCodec(await photo.readAsBytes());
-  final image = (await codec.getNextFrame()).image;
+  final bytes = await ui.ImmutableBuffer.fromFilePath(photo.path);
+  final image = await ui.ImageDescriptor.encoded(bytes);
   final size = Size(image.width.toDouble(), image.height.toDouble());
   image.dispose();
-  codec.dispose();
+  bytes.dispose();
   return _known[photo.path] = size;
 }();
 
