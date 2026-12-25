@@ -156,30 +156,68 @@ void main() {
     expect(find.text('Delete'), findsOneWidget);
   });
 
-  testWidgets(
-    'Compare picks two photos and sets them side by side, older first, each dated',
-    (tester) async {
-      await screen(tester);
-      await tester.pumpWidget(_page(Shelf().seeded()));
-      await settle(tester);
-      await tester.tap(find.text('Compare'));
-      await settle(tester);
-      expect(find.text('Pick two photos to compare.'), findsOneWidget);
-      await tester.tap(find.text('Mar\u00a014'));
-      await tester.pump();
-      expect(find.text('Pick one more.'), findsOneWidget);
-      await tester.tap(find.text('Jan\u00a013'));
-      await tester.pump();
-      expect(find.text('Ready to compare.'), findsOneWidget);
-      await tester.tap(find.text('Compare').last);
-      await settle(tester);
-      final older = tester.getCenter(find.text('Jan\u00a013').last);
-      final newer = tester.getCenter(find.text('Mar\u00a014').last);
-      expect(older.dx, lessThan(newer.dx));
-      expect(older.dy, newer.dy);
-      expect(find.text('Feb\u00a012'), findsOneWidget);
-    },
-  );
+  testWidgets('Compare shows the first and the latest photo under one line; a '
+      'drag or a screen reader moves it, and the strip changes a photo', (
+    tester,
+  ) async {
+    await screen(tester);
+    final backs = <String>[];
+    await tester.pumpWidget(_page(Shelf().seeded(), backs: backs));
+    await settle(tester);
+    await tester.tap(find.text('Compare'));
+    await settle(tester);
+    final line = find.bySemanticsLabel(RegExp('^Line between '));
+    SemanticsNode node() => tester.semantics.find(line);
+    expect(node().label, 'Line between Jan\u00a013 and Mar\u00a014');
+    expect(node().value, '50% Jan\u00a013');
+    expect(
+      [
+        for (final a in SemanticsAction.values)
+          if (node().getSemanticsData().hasAction(a)) a,
+      ],
+      [SemanticsAction.increase, SemanticsAction.decrease],
+      reason: 'TalkBack scrolls a slider that offers a scroll',
+    );
+
+    final box = tester.getRect(line);
+    await tester.dragFrom(box.center, Offset(-box.width / 4, 0));
+    await tester.pump();
+    expect(node().value, '25% Jan\u00a013');
+    await tester.dragFrom(box.center, Offset(-box.width, 0));
+    await tester.pump();
+    expect(node().value, '10% Jan\u00a013', reason: 'clear of the edge');
+    node().owner!.performAction(node().id, SemanticsAction.increase);
+    await tester.pump();
+    expect(node().value, '20% Jan\u00a013');
+
+    SemanticsData strip() => tester.semantics
+        .find(find.bySemanticsLabel('Photos').last)
+        .getSemanticsData();
+    void step(SemanticsAction action) {
+      final n = tester.semantics.find(find.bySemanticsLabel('Photos').last);
+      n.owner!.performAction(n.id, action);
+    }
+
+    expect(strip().decreasedValue, 'Feb\u00a012');
+    step(SemanticsAction.decrease);
+    await tester.pump();
+    expect(node().label, 'Line between Jan\u00a013 and Feb\u00a012');
+    expect(strip().decreasedValue, '', reason: 'the other side has that photo');
+    expect(strip().hasAction(SemanticsAction.decrease), isFalse);
+
+    await tester.tap(find.text('Jan\u00a013').hitTestable().last);
+    await tester.pump();
+    expect(strip().increasedValue, 'Mar\u00a014', reason: 'past the other');
+    step(SemanticsAction.increase);
+    await tester.pump();
+    expect(node().label, 'Line between Feb\u00a012 and Mar\u00a014');
+
+    await tester.tap(find.bySemanticsLabel('Back').last);
+    await settle(tester);
+    expect(line, findsNothing);
+    expect(find.text('Compare'), findsOneWidget);
+    expect(backs, isEmpty);
+  });
 
   List<String> names(PhotoAlbum a, int? id) => [
     for (final m in a.of(id)) m.file.uri.pathSegments.last,
