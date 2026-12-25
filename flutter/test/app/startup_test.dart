@@ -1,11 +1,16 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/account/progress_photos.dart';
 import 'package:repsilon/app/app_model.dart';
 import 'package:repsilon/app/log_file.dart';
+import 'package:repsilon/app/pages.dart';
 import 'package:repsilon/app/startup.dart';
 import 'package:repsilon/food/food_log.dart';
+import 'package:repsilon/food_ui/food_screen.dart' show FoodScreen;
 import 'package:repsilon/food_ui/photos.dart' show CopyPhotoWriter;
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/programs.dart';
@@ -23,6 +28,7 @@ import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/ui/celebration.dart';
 
+import '../stretch_ui/harness.dart' show FakeCoach;
 import 'fakes.dart';
 
 final now = Stamp.parse('2030-03-11T06:00:00-08:00');
@@ -213,6 +219,18 @@ void main() {
       ]);
     });
 
+    test(
+      'not listed yet, still let the meal reminder be switched off',
+      () async {
+        alarms.reminders[HabitKind.meal] = [wall(11, 12, 20)];
+        final model = await start();
+        expect(alarms.reminders[HabitKind.meal], hasLength(1));
+        model.changeSettings((p) => p.mealReminder = false);
+        await pumpEventQueue();
+        expect(alarms.reminders[HabitKind.meal] ?? const [], isEmpty);
+      },
+    );
+
     test('that cannot be listed are the ones already known', () async {
       final model = await start();
       shelf.broken = true;
@@ -221,6 +239,71 @@ void main() {
       expect(model.meals, isEmpty);
       expect(alarms.reminders[HabitKind.meal], hasLength(3 * 14));
     });
+  });
+
+  testWidgets('progress photos and food open once, after the photos are '
+      'listed', (tester) async {
+    final folder = Directory('${dir.path}/progress');
+    for (final group in ['Body', 'Face']) {
+      File('${folder.path}/$group/20300304T120000-0800.jpg')
+          .createSync(recursive: true);
+    }
+    final groups = File('${folder.path}/$categoriesFile')
+      ..writeAsStringSync(
+        jsonEncode({
+          'version': 1,
+          'categories': [
+            {'id': 1, 'name': 'Body'},
+            {'id': 2, 'name': 'Face'},
+          ],
+          'photos': <String, Object?>{},
+        }),
+      );
+    final before = groups.readAsStringSync();
+    final shelf = _Shelf(folder);
+    final meals = _Shelf(Directory('${dir.path}/food')..createSync());
+    final kit = tempAccountKit();
+    final kept = (
+      pass: kit.pass,
+      album: PhotoAlbum(FoodLog(shelf, const CopyPhotoWriter()), groups),
+      gallery: kit.gallery,
+      photos: kit.photos,
+      scan: kit.scan,
+      saveVideo: kit.saveVideo,
+      lens: kit.lens,
+      findLandmarks: kit.findLandmarks,
+      brighten: kit.brighten,
+    );
+    final model = AppModel.memory(now, [])..prefs.onboarding = Onboarding.done;
+    Pages pages() => Pages(model, (_) => FakeCoach(), kept: kept);
+    final (one, other) = (pages(), pages());
+    final frame = Completer<void>();
+    listPhotos(
+      model,
+      shown: frame.future,
+      food: FoodLog(meals, const CopyPhotoWriter()),
+      album: kept.album.photos,
+    );
+    await tester.pumpWidget(Repsilon(model: model, kept: kept));
+    final home = tester.element(find.byType(HomeScreen));
+    unawaited(one.progress(home));
+    unawaited(one.progress(home));
+    unawaited(other.food(home));
+    await tester.pump(const Duration(seconds: 1));
+    expect((shelf.reads, meals.reads), (0, 0));
+    expect(find.byType(ProgressScreen, skipOffstage: false), findsNothing);
+    expect(find.byType(FoodScreen, skipOffstage: false), findsNothing);
+    expect(groups.readAsStringSync(), before);
+
+    frame.complete();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect((shelf.reads, meals.reads), (1, 1));
+    expect(model.photosRead, isNull);
+    expect(find.byType(ProgressScreen, skipOffstage: false), findsOneWidget);
+    expect(find.byType(FoodScreen, skipOffstage: false), findsOneWidget);
+    expect(kept.album.groups, [(id: 1, name: 'Body'), (id: 2, name: 'Face')]);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('a streak milestone waits for the meal photos', (tester) async {

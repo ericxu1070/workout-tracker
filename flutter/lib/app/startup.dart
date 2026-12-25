@@ -82,6 +82,16 @@ Future<AppModel> startApp({
   return model;
 }
 
+/// Lists the photos once [shown], the first frame, is up.
+void listPhotos(
+  AppModel model, {
+  required Future<void> shown,
+  required FoodLog food,
+  required FoodLog album,
+}) => model.photosRead = shown
+    .then((_) => Future.wait([album.load(), readMeals(model, food)]))
+    .whenComplete(() => model.photosRead = null);
+
 /// Reads the list of meal photos and tells [model] the meals, those it
 /// already knew of when the list cannot be read.
 Future<void> readMeals(AppModel model, FoodLog food) async {

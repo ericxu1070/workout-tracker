@@ -101,6 +101,12 @@ Future<void> main() async {
   ExercisesAhead.install = await _install();
   ExercisesAhead.on = true;
   Onboarding.playData = playDataAllowed(package);
+  listPhotos(
+    model,
+    shown: WidgetsBinding.instance.waitUntilFirstFrameRasterized,
+    food: foods.food,
+    album: kept.album.photos,
+  );
   runApp(
     Repsilon(
       model: model,
@@ -118,9 +124,6 @@ Future<void> main() async {
           : null,
     ),
   );
-  await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
-  unawaited(kept.album.photos.load());
-  await readMeals(model, foods.food);
 }
 
 /// Account's own things on the phone: [pass], the progress photos

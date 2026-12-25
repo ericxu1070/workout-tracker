@@ -83,6 +83,11 @@ final class AppModel extends ChangeNotifier {
 
   Stamp now() => clock();
 
+  /// The first listing of the photos, while it runs. A page that shows or
+  /// changes photos opens after it: from half a list, groups with photos look
+  /// empty and are dropped.
+  Future<void>? photosRead;
+
   /// The meal photos' times, which teach the meal reminder; null until the
   /// photos are first read.
   List<Stamp>? get meals => _meals;
@@ -343,7 +348,7 @@ final class AppModel extends ChangeNotifier {
       now(),
       offsetOf,
     );
-    if (_meals == null) times.remove(HabitKind.meal);
+    if (_meals == null && prefs.mealReminder) times.remove(HabitKind.meal);
     for (final MapEntry(:key, :value) in times.entries) {
       await alarms.scheduleReminder(key, value);
     }
