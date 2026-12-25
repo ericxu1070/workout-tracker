@@ -41,281 +41,221 @@ class WheelRange {
   int get hashCode => Object.hash(min, max, step, start, near);
 }
 
-/// With animations off a fling does not glide on: the wheel rests on the stop
-/// it was let go at.
-class _NoGlide extends FixedExtentScrollPhysics {
-  const _NoGlide({super.parent});
-
-  @override
-  _NoGlide applyTo(ScrollPhysics? ancestor) =>
-      _NoGlide(parent: buildParent(ancestor));
-
-  @override
-  Simulation? createBallisticSimulation(ScrollMetrics p, double velocity) =>
-      super.createBallisticSimulation(p, 0);
-}
-
-/// The height of one stop on a wheel in [style].
-double wheelExtent(BuildContext context, TextStyle style) =>
-    textHeight(context, '0', style) + Space.sm;
-
-/// Numbers that turn under a finger and snap, [rows] of them in sight, the
-/// one at [index] in the middle and the rest faded. Each number passing the
-/// middle ticks and calls [onIndex]; coming to rest calls [onSettle] once
-/// when that changed the number. A tap on a number beside the middle turns
-/// to it, and one on the middle calls [onTap].
-class _Wheel extends StatefulWidget {
-  const _Wheel({
-    super.key,
-    required this.count,
-    required this.index,
-    required this.textOf,
-    required this.onIndex,
-    required this.onSettle,
-    required this.onTap,
-    required this.style,
-    required this.color,
-    required this.extent,
-    this.rows = 3,
-    this.alignment = AlignmentDirectional.centerEnd,
-  });
-
-  final int count;
-  final int index;
-  final String Function(int) textOf;
-  final ValueChanged<int> onIndex;
-  final VoidCallback onSettle;
-  final VoidCallback onTap;
-  final TextStyle style;
-  final Color color;
-  final double extent;
-  final int rows;
-  final AlignmentGeometry alignment;
-
-  @override
-  State<_Wheel> createState() => _WheelState();
-}
-
-class _WheelState extends State<_Wheel> {
-  late final _scroll = FixedExtentScrollController(initialItem: widget.index);
-  late int _at = widget.index;
-  bool _jumping = false;
-  bool _turned = false;
-  bool _tapCounts = false;
-
-  bool get _resting => (_scroll.offset - _at * widget.extent).abs() < 0.5;
-
-  @override
-  void didUpdateWidget(_Wheel old) {
-    super.didUpdateWidget(old);
-    if (widget.index != _at) _jump(widget.index);
+/// The numbers under a finger: [at] is where they stand, in stops, and moves
+/// with a drag, glides on after a fling and lands on a stop. [onPass] gets
+/// each stop as it reaches the middle; [onRest] runs once it lands.
+class _Turn {
+  _Turn(
+    TickerProvider vsync, {
+    required this.stops,
+    required int from,
+    required this.glides,
+    this.onPass,
+    required this.onRest,
+  }) : at = ValueNotifier(from.toDouble()),
+       _stop = from {
+    _glide = AnimationController.unbounded(vsync: vsync)
+      ..addListener(() => _to(_glide.value));
   }
 
-  void _jump(int to) {
-    _at = to;
-    _jumping = true;
-    _scroll.jumpToItem(to);
-    _jumping = false;
-  }
+  static const _drag = 0.05;
 
-  /// Stops on the number in the middle and settles it.
-  void rest() {
-    if (_scroll.hasClients && !_resting) _jump(_at);
-    _settle();
-  }
+  final List<double?> stops;
+  final bool glides;
+  final ValueChanged<int>? onPass;
+  final VoidCallback onRest;
+  final ValueNotifier<double> at;
+  final finger = ValueNotifier<Offset?>(null);
+  late final AnimationController _glide;
+  int _stop;
+  bool turned = false;
+  bool over = false;
 
-  void _settle() {
-    if (!_turned) return;
-    _turned = false;
-    widget.onSettle();
-  }
-
-  void _passed(int i) {
-    if (_jumping || i == _at) return;
-    _at = i;
-    _turned = true;
+  void _to(double to) {
+    at.value = to.clamp(0, stops.length - 1).toDouble();
+    final i = at.value.round();
+    if (i == _stop || onPass == null) return;
+    _stop = i;
+    turned = true;
     Haptics.selectionClick();
-    widget.onIndex(i);
+    onPass!(i);
   }
 
-  bool _scrolled(ScrollNotification n) {
-    if (n is ScrollEndNotification && !_jumping && _resting) _settle();
-    return true;
+  void grab(Offset finger) {
+    _glide.stop();
+    this.finger.value = finger;
   }
 
-  void _tap(TapUpDetails d) {
-    if (!_tapCounts) return;
-    final middle = widget.rows * widget.extent / 2;
-    final by = ((d.localPosition.dy - middle) / widget.extent).round();
-    if (by == 0) return widget.onTap();
-    final to = (_at + by).clamp(0, widget.count - 1);
-    if (Motion.on(context)) {
-      _scroll.animateToItem(
-        to,
-        duration: Motion.pagesSettle,
-        curve: Curves.easeOut,
-      );
-    } else {
-      _scroll.jumpToItem(to);
-    }
+  void drag(Offset to) {
+    final by = to.dy - finger.value!.dy;
+    finger.value = to;
+    _to(at.value - by / Sizes.wheelStop);
   }
 
-  @override
+  void drop(double speed) {
+    final v = -speed / Sizes.wheelStop;
+    final x = at.value;
+    final reach = glides ? FrictionSimulation(_drag, x, v).finalX : x;
+    final to = reach.round().clamp(0, stops.length - 1).toDouble();
+    if (!glides || to == x) return rest();
+    final flung = v.abs() > 2 && v.sign == (to - x).sign;
+    _glide
+        .animateWith(
+          flung
+              ? FrictionSimulation.through(x, to, v, v.sign)
+              : SpringSimulation(Motion.pages, x, to, 0),
+        )
+        .then((_) => rest());
+  }
+
+  /// Lands on the stop in the middle, now.
+  void rest() {
+    if (over) return;
+    over = true;
+    _glide.stop();
+    at.value = at.value.roundToDouble();
+    onRest();
+  }
+
+  /// Rolls up one stop and back, passing nothing.
+  void show() {
+    final from = at.value;
+    final by = !glides
+        ? 0
+        : from < stops.length - 1
+        ? 1
+        : -1;
+    final path = TweenSequence([
+      TweenSequenceItem(tween: ConstantTween(0.0), weight: 15),
+      TweenSequenceItem(tween: _eased(0, 1), weight: 28),
+      TweenSequenceItem(tween: ConstantTween(1.0), weight: 12),
+      TweenSequenceItem(tween: _eased(1, 0), weight: 28),
+      TweenSequenceItem(tween: ConstantTween(0.0), weight: 17),
+    ]);
+    _glide
+      ..clearListeners()
+      ..value = 0
+      ..addListener(
+        () => at.value = from + by * path.transform(_glide.value.clamp(0, 1)),
+      )
+      ..animateTo(1, duration: Motion.wheelHint).then((_) => rest());
+  }
+
+  static Animatable<double> _eased(double a, double b) =>
+      Tween(begin: a, end: b).chain(CurveTween(curve: Curves.easeInOut));
+
   void dispose() {
-    _scroll.dispose();
-    super.dispose();
+    _glide.dispose();
+    at.dispose();
+    finger.dispose();
   }
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: widget.rows * widget.extent,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => _tapCounts = _resting,
-      onTapUp: _tap,
-      child: NotificationListener<ScrollNotification>(
-        onNotification: _scrolled,
-        child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            gestureSettings: const DeviceGestureSettings(
-              touchSlop: Sizes.wheelSlop,
-            ),
-          ),
-          child: ListWheelScrollView.useDelegate(
-            controller: _scroll,
-            physics: Motion.on(context)
-                ? const FixedExtentScrollPhysics()
-                : const _NoGlide(),
-            itemExtent: widget.extent,
-            diameterRatio: 8,
-            overAndUnderCenterOpacity: Motion.disabledOpacity,
-            onSelectedItemChanged: _passed,
-            childDelegate: ListWheelChildBuilderDelegate(
-              childCount: widget.count,
-              builder: (context, i) => Align(
-                alignment: widget.alignment,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Txt(
-                    widget.textOf(i),
-                    widget.style,
-                    color: widget.color,
-                    maxLines: 1,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
-/// A closed [NumberField]'s wheel over it, five numbers tall or three where
-/// the screen is short, with a button that types the number instead. A tap
-/// outside it or Back closes it.
-class _WheelCard extends StatelessWidget {
-  const _WheelCard({
+/// The popout over a [NumberField] while its number turns: the middle number
+/// large, the ones above and below smaller and fading out.
+class _Popout extends StatelessWidget {
+  const _Popout({
+    required this.turn,
+    required this.shown,
     required this.anchor,
-    required this.label,
-    required this.wheel,
-    required this.onType,
-    required this.onClose,
+    required this.textOf,
+    required this.color,
+    required this.width,
+    required this.touched,
   });
 
-  final Rect anchor;
-  final String label;
-  final Widget Function(int rows) wheel;
-  final VoidCallback onType;
-  final VoidCallback onClose;
+  final _Turn turn;
+  final Animation<double> shown;
+  final Rect Function() anchor;
+  final String Function(int) textOf;
+  final Color color;
+  final double width;
+  final Widget Function(Widget card) touched;
+
+  static final style = TextStyles.title1;
+
+  static double _scale(double d) => math.max(0.45, 1 - 0.32 * d);
+
+  static double _fade(double d) => (1 - 0.45 * d).clamp(0.0, 1.0);
+
+  static double _down(double d) =>
+      d.sign * (d.abs() <= 1 ? d.abs() * 0.95 : 0.95 + (d.abs() - 1) * 0.65);
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final media = MediaQuery.of(context);
-    final room =
-        media.size.height -
-        media.padding.vertical -
-        media.viewInsets.bottom -
-        Space.lg * 2;
-    final tall =
-        room >=
-        wheelExtent(context, TextStyles.tabularOf(TextStyles.title2)) * 5;
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) onClose();
-      },
-      child: CallbackShortcuts(
-        bindings: {const SingleActivator(LogicalKeyboardKey.escape): onClose},
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                excludeFromSemantics: true,
-                onTap: onClose,
-              ),
-            ),
-            CustomSingleChildLayout(
-              delegate: _OverPlace(anchor, media.padding + media.viewInsets),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: Motion.of(context, Motion.fadeIn),
-                builder: (context, t, child) =>
-                    Opacity(opacity: t, child: child),
-                child: Semantics(
-                  label: label,
-                  scopesRoute: true,
-                  namesRoute: true,
-                  explicitChildNodes: true,
-                  onDismiss: onClose,
-                  child: PhysicalShape(
-                    clipper: const ShapeBorderClipper(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.all(
-                          Radius.circular(Radii.lg),
-                        ),
-                      ),
-                    ),
-                    elevation: Elevation.callout,
-                    color: p.elevated,
-                    shadowColor: Shades.black,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: Space.sm,
-                        children: [
-                          const SizedBox(width: Sizes.tapTarget),
-                          wheel(tall ? 5 : 3),
-                          IconButton(
-                            Glyph.keyboard,
-                            'Type $label',
-                            onType,
-                            tint: p.fg2,
-                          ),
-                        ],
-                      ),
+    final line = textHeight(context, '0', style);
+    final fade = CurvedAnimation(parent: shown, curve: const Interval(0, 0.6));
+    final card = PhysicalShape(
+      clipper: const ShapeBorderClipper(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(Radii.lg)),
+        ),
+      ),
+      elevation: Elevation.callout,
+      color: p.dark ? over(p.fillPressed, p.elevated) : p.elevated,
+      shadowColor: Shades.black,
+      child: SizedBox(
+        width: width,
+        height: line * 3.6,
+        child: ValueListenableBuilder(
+          valueListenable: turn.at,
+          builder: (context, at, _) => Stack(
+            alignment: Alignment.center,
+            children: [
+              for (
+                var i = math.max(0, at.ceil() - 2);
+                i <= math.min(turn.stops.length - 1, at.floor() + 2);
+                i++
+              )
+                Transform.translate(
+                  offset: Offset(0, _down(i - at) * line),
+                  child: Transform.scale(
+                    scale: _scale((i - at).abs()),
+                    child: Opacity(
+                      opacity: _fade((i - at).abs()),
+                      child: Txt(textOf(i), style, color: color, maxLines: 1),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ],
+            ],
+          ),
+        ),
+      ),
+    );
+    return ValueListenableBuilder(
+      valueListenable: turn.finger,
+      builder: (context, finger, child) => CustomSingleChildLayout(
+        delegate: _ByFinger(
+          anchor(),
+          finger,
+          media.padding + media.viewInsets,
+          line,
+        ),
+        child: child,
+      ),
+      child: FadeTransition(
+        opacity: fade,
+        child: ScaleTransition(
+          scale: Tween(begin: 0.85, end: 1.0).animate(fade),
+          child: touched(card),
         ),
       ),
     );
   }
 }
 
-/// Centers a card over [anchor], kept [Space.lg] inside the screen.
-class _OverPlace extends SingleChildLayoutDelegate {
-  _OverPlace(this.anchor, this.pad);
+/// Keeps the popout clear of the finger: above the field, riding up ahead of
+/// a finger that nears its middle number, or beside the finger where the
+/// field is too near the top. With no finger it sits over the field.
+class _ByFinger extends SingleChildLayoutDelegate {
+  _ByFinger(this.anchor, this.finger, this.pad, this.line);
 
   final Rect anchor;
+  final Offset? finger;
   final EdgeInsets pad;
+  final double line;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints c) => c.loosen();
@@ -324,20 +264,33 @@ class _OverPlace extends SingleChildLayoutDelegate {
   Offset getPositionForChild(Size size, Size child) {
     double keep(double at, double low, double high) =>
         at.clamp(low, math.max(low, high));
+    final top = pad.top + Space.sm;
+    final above = anchor.top - Space.sm - child.height;
+    var x = anchor.center.dx - child.width / 2;
+    var y = anchor.center.dy - child.height / 2;
+    if (finger case final f?) {
+      if (above >= top + Space.x4 * 2) {
+        y = math.min(above, f.dy - line / 2 - Space.x4 - child.height / 2);
+      } else if (size.width - anchor.right >= anchor.left) {
+        x = math.max(anchor.right + Space.sm, f.dx + Space.x4);
+      } else {
+        x = math.min(anchor.left - Space.sm, f.dx - Space.x4) - child.width;
+      }
+    }
     return Offset(
       keep(
-        anchor.center.dx - child.width / 2,
-        pad.left + Space.lg,
-        size.width - child.width - pad.right - Space.lg,
+        x,
+        pad.left + Space.sm,
+        size.width - child.width - pad.right - Space.sm,
       ),
-      keep(
-        anchor.center.dy - child.height / 2,
-        pad.top + Space.lg,
-        size.height - child.height - pad.bottom - Space.lg,
-      ),
+      keep(y, top, size.height - child.height - pad.bottom - Space.sm),
     );
   }
 
   @override
-  bool shouldRelayout(_OverPlace old) => old.anchor != anchor || old.pad != pad;
+  bool shouldRelayout(_ByFinger old) =>
+      old.anchor != anchor ||
+      old.finger != finger ||
+      old.pad != pad ||
+      old.line != line;
 }

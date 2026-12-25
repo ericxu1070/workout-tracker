@@ -148,6 +148,7 @@ class SessionScreen extends StatelessWidget {
     this.onBack,
     this.formSeen,
     this.onFormSeen,
+    this.onWheelHint,
   });
 
   final AppState state;
@@ -175,6 +176,9 @@ class SessionScreen extends StatelessWidget {
   /// them, and [onFormSeen] then gets it.
   final Set<String>? formSeen;
   final ValueChanged<String>? onFormSeen;
+
+  /// Set until the next set's weight has shown once that a drag turns it.
+  final VoidCallback? onWheelHint;
 
   /// The effort check's weight for the sets after the set it rated, by
   /// exercise and tier: that set's index and the weight.
@@ -243,6 +247,7 @@ class SessionScreen extends StatelessWidget {
                   start: startWeights[(ex.id, ex.tier)],
                   formOnce: formOnce == ex.id && next?.tier == ex.tier,
                   onFormSeen: () => onFormSeen?.call(ex.id),
+                  onWheelHint: onWheelHint,
                   effort: efforts[(ex.id, ex.tier)],
                 ),
               ],
@@ -401,6 +406,7 @@ class ExerciseBlock extends StatefulWidget {
     this.start,
     this.formOnce = false,
     this.onFormSeen,
+    this.onWheelHint,
     this.effort,
   });
 
@@ -424,6 +430,7 @@ class ExerciseBlock extends StatefulWidget {
   /// Whether its form opens by itself, then running [onFormSeen].
   final bool formOnce;
   final VoidCallback? onFormSeen;
+  final VoidCallback? onWheelHint;
 
   /// The set the effort check rated and the weight the sets after it start
   /// at, until another set is logged.
@@ -701,6 +708,7 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
                 defaultReps: _guess(i).reps,
                 weightStep: state.step(ex.id).abs(),
                 nearRpe: _lastRpe,
+                onWheelHint: widget.onWheelHint,
                 onWeight: (w) => setState(() {
                   _guesses = null;
                   if (w == null) {
@@ -891,6 +899,7 @@ class SetRow extends StatefulWidget {
     this.loadOf = _plainLoad,
     this.holdRecord,
     this.kept = false,
+    this.onWheelHint,
   });
 
   final int index;
@@ -944,6 +953,9 @@ class SetRow extends StatefulWidget {
   /// [logged] is a set kept from the exercise this slot held before a swap:
   /// its fields are read-only, and it can only be cleared.
   final bool kept;
+
+  /// Set until this workout's next set has shown that its weight turns.
+  final VoidCallback? onWheelHint;
 
   @override
   State<SetRow> createState() => _SetRowState();
@@ -1215,6 +1227,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                     onCommit: _commit,
                     enabled: !w.kept,
                     live: live,
+                    onHint: live ? w.onWheelHint : null,
                     wheel: WheelRange(
                       0,
                       maxLb,

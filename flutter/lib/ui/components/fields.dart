@@ -83,10 +83,12 @@ String? _fieldTooltip(String value, String label) =>
 /// [onCommit], and so does leaving the app, which may end it. On iOS, whose
 /// number pad has no Done key, a tap outside lets go of the field.
 ///
-/// With a [wheel] the number is turned, not typed: a tap opens the wheel over
-/// the field, and a [live] field is the wheel itself. [onChanged] then gets
-/// each number passing the middle and [onCommit] runs once as it comes to
-/// rest. A tap on the wheel's middle, or its keyboard button, types it.
+/// With a [wheel] a drag up or down turns the number, in a popout by the
+/// finger: at once on a [live] field, and after a short hold on one whose
+/// page must scroll under a swipe. [onChanged] then gets each number passing
+/// the middle and [onCommit] runs once as it comes to rest. A tap types over
+/// it. While [onHint] is set the field shows once, by itself, that it turns,
+/// and calls it then or at the first turn.
 class NumberField extends StatefulWidget {
   const NumberField(
     this.value,
@@ -105,7 +107,8 @@ class NumberField extends StatefulWidget {
     this.autofocus = false,
     this.enabled = true,
     this.wheel,
-    this.live = false,
+    this.live = true,
+    this.onHint,
   });
 
   final String value;
@@ -127,22 +130,31 @@ class NumberField extends StatefulWidget {
   final bool enabled;
   final WheelRange? wheel;
   final bool live;
+  final VoidCallback? onHint;
 
   @override
   State<NumberField> createState() => NumberFieldState();
 }
 
-class NumberFieldState extends State<NumberField> {
+class NumberFieldState extends State<NumberField>
+    with TickerProviderStateMixin {
   final _card = OverlayPortalController();
-  final _liveWheel = GlobalKey<_WheelState>();
-  final _cardWheel = GlobalKey<_WheelState>();
+  late final AnimationController _shown;
+  _Turn? _turn;
+  Timer? _hintWait;
+  bool _hinted = false;
+
+  /// Whether any number has turned since the app started, which tells all
+  /// the hint would.
+  static bool _known = false;
+  bool _caught = false;
+  bool _dragging = false;
+  Duration _downAt = Duration.zero;
+  Duration _held = Duration.zero;
   bool _typing = false;
   bool _ring = false;
   double? _odd;
   (WheelRange, double?, List<double?>)? _made;
-
-  GlobalKey<_WheelState> get _wheel =>
-      _card.isShowing ? _cardWheel : _liveWheel;
 
   double? get _number => double.tryParse(widget.value);
 
@@ -166,18 +178,21 @@ class NumberFieldState extends State<NumberField> {
     }
   }
 
-  String _textAt(int i) => switch (_stops[i]) {
+  String _textOf(double? v) => switch (v) {
     null => '',
     final v when v % 1 == 0 => '${v.toInt()}',
     final v => '$v',
   };
 
-  String _shownAt(int i) {
-    if (widget.value.isEmpty && i == _index && widget.wheel!.start != null) {
-      return widget.placeholder;
-    }
-    final text = _textAt(i);
-    return text.isEmpty ? '–' : text;
+  String _textAt(int i) => _textOf(_stops[i]);
+
+  /// What the popout shows for [v]: the field's own gray text on the
+  /// suggestion nobody has moved.
+  String _shownOf(double? v) {
+    if (v == null) return '–';
+    return widget.value.isEmpty && v == widget.wheel!.start?.toDouble()
+        ? widget.placeholder
+        : _textOf(v);
   }
 
   void _turnTo(int i) => widget.onChanged(_textAt(i));
@@ -190,21 +205,115 @@ class NumberFieldState extends State<NumberField> {
     widget.onCommit?.call();
   }
 
-  /// Opens the wheel over the field.
-  void open() {
-    if (_card.isShowing) return;
-    FocusManager.instance.primaryFocus?.unfocus();
+  /// Opens the number pad on the field.
+  void open() => _type();
+
+  bool get _turning => _turn != null && !_turn!.over;
+
+  void _start({required bool hint}) {
+    _drop();
+    final stops = _stops;
+    late final _Turn turn;
+    turn = _turn = _Turn(
+      this,
+      stops: stops,
+      from: _index,
+      glides: Motion.on(context),
+      onPass: hint ? null : (i) => widget.onChanged(_textOf(stops[i])),
+      onRest: () {
+        if (turn.turned) widget.onCommit?.call();
+        _shown.reverse().then((_) {
+          if (_turn == turn) setState(_drop);
+        });
+      },
+    );
     setState(_card.show);
+    _shown
+      ..duration = Motion.of(context, Motion.wheelIn)
+      ..reverseDuration = Motion.of(context, Motion.wheelOut)
+      ..forward();
   }
 
-  void _close() {
-    if (!_card.isShowing) return;
-    _wheel.currentState?.rest();
-    if (mounted) setState(_card.hide);
+  void _drop() {
+    if (_card.isShowing) _card.hide();
+    _turn?.dispose();
+    _turn = null;
+  }
+
+  void _grab(Offset finger) {
+    if (!_turning) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      _known = true;
+      _wasHinted();
+      _start(hint: false);
+    }
+    _dragging = true;
+    _turn!.grab(finger);
+  }
+
+  void _drag(Offset finger) {
+    if (_turning) _turn!.drag(finger);
+  }
+
+  void _let(double speed) {
+    _dragging = false;
+    if (_turning) _turn!.drop(speed);
+  }
+
+  /// A touch on numbers still gliding stops them, and is no tap that types.
+  void _down(PointerDownEvent e) {
+    _downAt = e.timeStamp;
+    final hint = _turning && _turn!.onPass == null;
+    if (hint) _turn!.rest();
+    _caught = _turning;
+    if (_caught) _turn!.grab(e.position);
+  }
+
+  void _up(PointerEvent e) {
+    _held = e.timeStamp - _downAt;
+    if (_caught && !_dragging) _let(0);
+  }
+
+  void _tap() {
+    if (!_caught) _type();
+  }
+
+  void _wasHinted() {
+    _hintWait?.cancel();
+    if (_hinted) return;
+    _hinted = true;
+    widget.onHint?.call();
+  }
+
+  void _waitToHint() {
+    if (widget.onHint == null || _hinted || (_hintWait?.isActive ?? false)) {
+      return;
+    }
+    _hintWait = Timer(Motion.wheelHintWait, () {
+      if (!mounted || _typing || _turn != null) return;
+      if (_known) return _wasHinted();
+      if (!_inSight()) return;
+      _wasHinted();
+      _start(hint: true);
+      _turn!.show();
+    });
+  }
+
+  /// Whether a finger on the field would reach it: it is on the screen, with
+  /// no bar, sheet or page over it.
+  bool _inSight() {
+    final box = context.findRenderObject()! as RenderBox;
+    final hit = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(
+      hit,
+      box.localToGlobal(box.size.center(Offset.zero)),
+      View.of(context).viewId,
+    );
+    return hit.path.any((e) => e.target == box);
   }
 
   void _type() {
-    _close();
+    _turn?.rest();
     setState(() => _typing = true);
     _text.selection = TextSelection(
       baseOffset: 0,
@@ -221,32 +330,60 @@ class NumberFieldState extends State<NumberField> {
     return box.localToGlobal(Offset.zero, ancestor: over) & box.size;
   }
 
-  Widget _turning(
-    BuildContext context, {
-    required TextStyle style,
-    required int rows,
-    AlignmentGeometry alignment = AlignmentDirectional.centerEnd,
-  }) {
-    final p = RepsilonTheme.of(context);
-    return _Wheel(
-      key: _wheel,
-      count: _stops.length,
-      index: _index,
-      textOf: _shownAt,
-      onIndex: _turnTo,
-      onSettle: () => widget.onCommit?.call(),
-      onTap: _type,
-      style: style,
-      color: widget.value.isEmpty ? p.fg3 : widget.color ?? p.fg,
-      extent: wheelExtent(context, style),
-      rows: rows,
-      alignment: alignment,
-    );
-  }
+  Widget _touched(Map<Type, GestureRecognizerFactory> gestures, Widget child) =>
+      Listener(
+        onPointerDown: _down,
+        onPointerUp: _up,
+        onPointerCancel: _up,
+        child: RawGestureDetector(
+          behavior: HitTestBehavior.opaque,
+          gestures: gestures,
+          child: child,
+        ),
+      );
+
+  Map<Type, GestureRecognizerFactory> _gestures({required bool atOnce}) => {
+    if (atOnce)
+      VerticalDragGestureRecognizer:
+          GestureRecognizerFactoryWithHandlers<VerticalDragGestureRecognizer>(
+            VerticalDragGestureRecognizer.new,
+            (r) => r
+              ..gestureSettings = const DeviceGestureSettings(
+                touchSlop: Sizes.wheelSlop,
+              )
+              ..onStart = ((d) => _grab(d.globalPosition))
+              ..onUpdate = ((d) => _drag(d.globalPosition))
+              ..onEnd = ((d) => _let(d.velocity.pixelsPerSecond.dy)),
+          )
+    else
+      LongPressGestureRecognizer:
+          GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+            () => LongPressGestureRecognizer(duration: Motion.wheelHold),
+            (r) {
+              r
+                ..onLongPressStart = (d) {
+                  Haptics.selectionClick();
+                  _grab(d.globalPosition);
+                }
+                ..onLongPressMoveUpdate = (d) {
+                  _drag(d.globalPosition);
+                }
+                ..onLongPressEnd = (d) {
+                  final brief = _held < kLongPressTimeout;
+                  final tap = brief && !_caught && !(_turn?.turned ?? true);
+                  _let(d.velocity.pixelsPerSecond.dy);
+                  if (tap) _type();
+                }
+                ..onLongPressCancel = () {
+                  if (_dragging) _let(0);
+                };
+            },
+          ),
+  };
 
   /// [child] as one adjustable control: its number, a step either way, and
-  /// [onTap] on activating it.
-  Widget _adjustable(Widget child, VoidCallback onTap) {
+  /// the number pad on activating it.
+  Widget _adjustable(Widget child) {
     final i = _index;
     String say(int i) => _textAt(i).isEmpty ? 'Not set' : _textAt(i);
     final up = widget.enabled && i < _stops.length - 1;
@@ -265,14 +402,14 @@ class NumberFieldState extends State<NumberField> {
       decreasedValue: down ? say(i - 1) : null,
       onIncrease: up ? () => _step(1) : null,
       onDecrease: down ? () => _step(-1) : null,
-      onTap: widget.enabled ? onTap : null,
+      onTap: widget.enabled ? _type : null,
       child: FocusableActionDetector(
         enabled: widget.enabled,
         onShowFocusHighlight: (v) => setState(() => _ring = v),
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) {
-              onTap();
+              _type();
               return null;
             },
           ),
@@ -344,64 +481,71 @@ class NumberFieldState extends State<NumberField> {
     return Opacity(
       opacity: widget.enabled ? 1 : Motion.disabledOpacity,
       child: _adjustable(
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.enabled ? open : null,
-          child: _box(
-            context,
-            width,
-            _marked(
+        TapRegion(
+          groupId: this,
+          child: _touched(
+            {
+              if (widget.enabled) ...{
+                ..._gestures(atOnce: widget.live),
+                TapGestureRecognizer:
+                    GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                      TapGestureRecognizer.new,
+                      (r) => r.onTap = _tap,
+                    ),
+              },
+            },
+            _box(
               context,
-              Container(
-                padding: EdgeInsetsDirectional.only(start: mark),
-                height: widget.live && widget.enabled
-                    ? wheelExtent(
-                            context,
-                            TextStyles.tabularOf(TextStyles.body),
-                          ) *
-                          3
-                    : null,
-                child: Align(
-                  heightFactor: 1,
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Txt(
-                    empty ? widget.placeholder : widget.value,
-                    TextStyles.tabularOf(TextStyles.body),
-                    color: empty ? p.fg3 : widget.color ?? p.fg,
-                    maxLines: 1,
+              width,
+              _marked(
+                context,
+                Padding(
+                  padding: EdgeInsetsDirectional.only(start: mark),
+                  child: Align(
+                    heightFactor: 1,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Txt(
+                      empty ? _rest : widget.value,
+                      TextStyles.tabularOf(TextStyles.body),
+                      color: empty ? p.fg3 : widget.color ?? p.fg,
+                      maxLines: 1,
+                    ),
                   ),
                 ),
               ),
             ),
           ),
         ),
-        open,
       ),
     );
   }
 
-  Widget _opened(BuildContext context) {
-    final style = TextStyles.tabularOf(TextStyles.title2);
+  /// The gray text with nothing entered: a dash on a [NumberField.live] one
+  /// with nothing to suggest.
+  String get _rest =>
+      widget.placeholder.isEmpty && widget.live ? '–' : widget.placeholder;
+
+  Widget _popout(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final turn = _turn;
+    if (turn == null) return const SizedBox.shrink();
     final widest = [
-      for (final i in [0, _index, _stops.length - 1])
-        textWidth(context, _shownAt(i), style),
+      for (final v in {turn.stops.first, turn.stops.last, _number})
+        textWidth(context, _shownOf(v), _Popout.style),
     ].reduce(math.max);
-    return _WheelCard(
-      anchor: _anchor(),
-      label: widget.label,
-      onType: _type,
-      onClose: _close,
-      wheel: (rows) => _adjustable(
-        SizedBox(
-          width: math.max(Sizes.tapTarget, widest + Space.sm),
-          child: _turning(
-            context,
-            style: style,
-            rows: rows,
-            alignment: Alignment.center,
-          ),
+    return ExcludeSemantics(
+      child: _Popout(
+        turn: turn,
+        shown: _shown,
+        anchor: _anchor,
+        textOf: (i) => _shownOf(turn.stops[i]),
+        color: widget.value.isEmpty ? p.fg3 : widget.color ?? p.fg,
+        width: math.max(Sizes.touchTarget * 2, widest + Space.xxl * 2),
+        touched: (card) => TapRegion(
+          groupId: this,
+          onTapOutside: (_) => _turn?.rest(),
+          child: _touched(_gestures(atOnce: true), card),
         ),
-        _type,
       ),
     );
   }
@@ -415,11 +559,13 @@ class NumberFieldState extends State<NumberField> {
   @override
   void initState() {
     super.initState();
+    _shown = AnimationController(vsync: this);
+    _waitToHint();
     _keepOdd();
     _focus.addListener(_changed);
     _lifecycle = AppLifecycleListener(
       onInactive: () {
-        _wheel.currentState?.rest();
+        _turn?.rest();
         if (_focused) _focus.unfocus();
       },
     );
@@ -442,11 +588,15 @@ class NumberFieldState extends State<NumberField> {
     }
     if (widget.value != _text.text) _text.text = widget.value;
     _keepOdd();
+    _waitToHint();
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _hintWait?.cancel();
+    _turn?.dispose();
+    _shown.dispose();
     _focus.removeListener(_changed);
     _own?.dispose();
     _text.dispose();
@@ -456,7 +606,7 @@ class NumberFieldState extends State<NumberField> {
   @override
   Widget build(BuildContext context) => OverlayPortal(
     controller: _card,
-    overlayChildBuilder: _opened,
+    overlayChildBuilder: _popout,
     child: _field(context),
   );
 
@@ -469,16 +619,7 @@ class NumberFieldState extends State<NumberField> {
         textWidth(context, shown, style) + Space.md * 2 + _caret + mark;
     final width = math.max(widget.width, need);
     if (widget.wheel != null && !_typing) {
-      return widget.live && widget.enabled && !_card.isShowing
-          ? _adjustable(
-              _box(
-                context,
-                width,
-                _marked(context, _turning(context, style: style, rows: 3)),
-              ),
-              _type,
-            )
-          : _closed(context, width, mark);
+      return _closed(context, width, mark);
     }
     final field = MergeSemantics(
       child: Semantics(
@@ -570,12 +711,7 @@ class NumberFieldState extends State<NumberField> {
         ),
       ),
     );
-    return widget.live
-        ? SizedBox(
-            height: wheelExtent(context, style) * 3,
-            child: Center(widthFactor: 1, child: field),
-          )
-        : field;
+    return field;
   }
 }
 
