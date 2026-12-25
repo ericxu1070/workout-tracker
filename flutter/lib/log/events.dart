@@ -1264,16 +1264,12 @@ abstract final class LogCodec {
       if (obj is! JsonObject) return null;
       final v = obj.fields['v'];
       if (v == null || _Fields._int(v) != version) return null;
-      final body = Map.of(obj.fields)
-        ..remove('v')
-        ..remove('seq')
-        ..remove('ts');
-      final type = switch (body['type']) {
+      final type = switch (obj.fields['type']) {
         JsonLiteral(:final content) => content,
         JsonNull() || null => throw const JsonReject('No type'),
         _ => throw const JsonReject('Type is not a primitive'),
       };
-      final event = _decodeEvent(_Fields(body), type);
+      final event = _decodeEvent(_Fields(obj.fields), type);
       final seq = obj.fields['seq'];
       final ts = obj.fields['ts'];
       if (seq == null || ts == null) return null;

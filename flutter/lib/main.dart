@@ -65,11 +65,15 @@ final _phone = Platform.isAndroid || Platform.isIOS;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final android = Platform.isAndroid;
-  final stores = await openStores();
-  final dir = await filesDir();
-  final package = _phone
-      ? await filesChannel.invokeMethod<String>('packageName')
-      : null;
+  final (stores, (dir, package, passes)) = await openStores(
+    () => (
+      filesDir(),
+      _phone
+          ? filesChannel.invokeMethod<String>('packageName')
+          : Future<String?>.value(),
+      openFile(passFile),
+    ).wait,
+  );
   final gallery = _phone ? Gallery(filesChannel, galleryRootOf(package)) : null;
   if (android && gallery != null) {
     await moveIntoGallery(
@@ -81,9 +85,8 @@ Future<void> main() async {
     ).onError((_, _) => (moved: 0, kept: 0, folded: 0));
   }
   final foods = deviceFoods(dir, gallery);
-  final pass = PassStore(await openFile(passFile));
+  final pass = PassStore(passes);
   final kept = deviceAccountKit(dir, pass, gallery);
-  await Future.wait([foods.food.load(), kept.album.photos.load()]);
   if (_phone) {
     void widgets() => unawaited(showPassesOnWidgets(pass.passes));
     pass.addListener(widgets);
@@ -99,6 +102,12 @@ Future<void> main() async {
   ExercisesAhead.install = await _install();
   ExercisesAhead.on = true;
   Onboarding.playData = playDataAllowed(package);
+  listPhotos(
+    model,
+    shown: WidgetsBinding.instance.waitUntilFirstFrameRasterized,
+    food: foods.food,
+    album: kept.album.photos,
+  );
   runApp(
     Repsilon(
       model: model,
@@ -612,8 +621,11 @@ class _RepsilonState extends State<Repsilon>
 
   /// Queues the streak's milestone if it just reached one: after every
   /// write and meal, and as the app opens.
-  void _milestone() =>
-      celebrations.streak(streak(model.state, model.meals, model.now().date));
+  void _milestone() {
+    if (model.meals case final meals?) {
+      celebrations.streak(streak(model.state, meals, model.now().date));
+    }
+  }
 
   @override
   void dispose() {
@@ -719,6 +731,7 @@ class _RepsilonState extends State<Repsilon>
       state: model.state,
       now: now,
       meals: model.meals,
+      lastMeals: model.meals ?? model.prefs.lastMeals,
       waterGoalMl: WaterLog.goalMl(
         model.state,
         now.date,

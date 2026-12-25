@@ -735,12 +735,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Day get _today => nav.model.now().date;
 
   /// Each meal's time: set by hand, else the user's usual one, else the
-  /// reminders' fixed one.
+  /// reminders' fixed one; none until the photos are read.
   List<LearnedTime> _mealTimes() {
-    final meals = mealTimes(
-      nav.model.state.foodEstimates.values,
-      nav.model.meals,
-    );
+    final photos = nav.model.meals;
+    if (photos == null) return const [];
+    final meals = mealTimes(nav.model.state.foodEstimates.values, photos);
     return [
       for (final g in MealGroup.values)
         if ((prefs.mealMinutes(g.name), usualMealMinutes(meals, g, _today))
@@ -760,7 +759,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final state = nav.model.state;
     final wake = rebuildHabits(
       state,
-      nav.model.meals,
+      const [],
       nav.model.offsetOf,
     ).predictedWakeTime(_today);
     final pace = WaterLog.paceHours(

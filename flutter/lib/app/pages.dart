@@ -340,7 +340,7 @@ final class Pages {
       });
 
   /// Progress photos, from the Account tab.
-  Future<void> progress(BuildContext context) => _push(
+  Future<void> progress(BuildContext context) => _pushPhotos(
     context,
     (context) => ProgressScreen(
       album: kept.album,
@@ -450,6 +450,25 @@ final class Pages {
         s.remove(x.id);
       },
     );
+  }
+
+  var _waiting = false;
+
+  /// [_push] for a page of photos, once they are first listed; taps while it
+  /// waits open it once.
+  Future<void> _pushPhotos(
+    BuildContext context,
+    WidgetBuilder page, {
+    Offset? from,
+  }) async {
+    if (_waiting) return;
+    if (model.photosRead case final reading?) {
+      _waiting = true;
+      await reading;
+      _waiting = false;
+      if (!context.mounted) return;
+    }
+    return _push(context, page, from: from);
   }
 
   Future<void> _push(
@@ -584,7 +603,7 @@ final class Pages {
   ({int wakeSec, int hours}) _pace(Day day) {
     final wake = rebuildHabits(
       model.state,
-      model.meals,
+      const [],
       model.offsetOf,
     ).predictedWakeTime(day);
     return WaterLog.paceHours(
@@ -632,7 +651,7 @@ final class Pages {
   /// Home's Meals and Track's Food: the day's water, packaged food and
   /// meals.
   Future<void> food(BuildContext context, {Offset? from}) =>
-      _push(context, from: from, (context) {
+      _pushPhotos(context, from: from, (context) {
         final prefs = model.prefs;
         final kit = foods;
         final cup = _cup();
@@ -671,7 +690,7 @@ final class Pages {
     now: model.now,
     apply: model.apply,
     pickTime: pickTime,
-    meals: model.meals,
+    meals: model.meals ?? const [],
     onOpen: (id) => session(context, id, pickTime),
     onExercise: (id) => lift(context, id),
   );

@@ -28,15 +28,17 @@ double stretchFor(double velocity) => maxStretch * _tanh(velocity.abs() / 5);
   return (s, 1 / s);
 }
 
-/// The pill for a thumb centered at [cx], [cy] in a [w] by [h] segment.
+/// The thumb centered at [cx], [cy] in a [w] by [h] segment, a pill where
+/// [corner] is null.
 RRect thumbPill(
   double cx,
   double cy,
   double w,
   double h,
   double lift,
-  double stretch,
-) {
+  double stretch, [
+  double? corner,
+]) {
   final (sx, sy) = thumbScale(stretch);
   final pw = w * (1 + liftGrowX * lift) * sx;
   final ph = h * (1 + liftGrowY * lift) * sy;
@@ -45,7 +47,7 @@ RRect thumbPill(
     cy - ph / 2,
     cx + pw / 2,
     cy + ph / 2,
-    Radius.circular(ph / 2),
+    Radius.circular(corner ?? ph / 2),
   );
 }
 
@@ -138,6 +140,7 @@ class ThumbRow extends StatefulWidget {
     this.onDown = false,
     this.ring,
     this.pager,
+    this.corner,
   });
 
   final int count;
@@ -151,6 +154,7 @@ class ThumbRow extends StatefulWidget {
   final bool onDown;
   final Color? ring;
   final PageController? pager;
+  final double? corner;
 
   @override
   State<ThumbRow> createState() => _ThumbRowState();
@@ -363,6 +367,7 @@ class _ThumbRowState extends State<ThumbRow> with TickerProviderStateMixin {
       inner.height,
       _lift.value,
       motion.stretch,
+      widget.corner,
     );
   }
 

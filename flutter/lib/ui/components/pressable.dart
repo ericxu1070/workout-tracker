@@ -19,6 +19,7 @@ class Pressable extends StatefulWidget {
     this.fill = Shades.clear,
     this.pressedFill,
     this.border,
+    this.borderWidth = Sizes.focusRing,
     this.enabled = true,
     this.onLongPress,
     this.label,
@@ -38,6 +39,7 @@ class Pressable extends StatefulWidget {
   final Color fill;
   final Color? pressedFill;
   final Color? border;
+  final double borderWidth;
   final bool enabled;
   final VoidCallback? onLongPress;
   final String? label;
@@ -137,7 +139,10 @@ class _PressableState extends State<Pressable>
     final shape = ring == null
         ? widget.shape
         : widget.shape.copyWith(
-            side: BorderSide(color: ring, width: Sizes.focusRing),
+            side: BorderSide(
+              color: ring,
+              width: _focused ? Sizes.focusRing : widget.borderWidth,
+            ),
           );
     final long = widget.repeat || widget.onLongPress != null;
     final painted = AnimatedBuilder(
