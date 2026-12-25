@@ -123,7 +123,7 @@ void main() {
     );
     double offset() =>
         tester.state<ScrollableState>(list.first).position.pixels;
-    await tester.drag(list.first, const Offset(0, -200));
+    await tester.drag(list.first, const Offset(0, -80));
     await tester.pumpAndSettle();
     final row = find
         .descendant(
@@ -145,7 +145,11 @@ void main() {
     );
     double strengthOffset() =>
         tester.state<ScrollableState>(strength.first).position.pixels;
-    await tester.ensureVisible(find.text('Strength').first);
+    await tester.scrollUntilVisible(
+      find.text('Strength'),
+      200,
+      scrollable: list.first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Strength').hitTestable().first);
     await tester.pumpAndSettle();
