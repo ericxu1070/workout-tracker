@@ -135,24 +135,29 @@ Size _measure(String label, TextScaler text, double wrap) {
 }
 
 /// Where the bubbles rest: the arc of [labels] around the + button's
-/// center [plus], scaled by the width over 360 dp and pulled in until every
-/// caption stays on screen; a bubble rises clear of the ring under it; the
-/// whole rises until every caption clears [floor]. Then [subLabels] over the
-/// middle bubble, the outer two spread to leave the middle one's caption
-/// room and pulled in the same way, the outer pair and then the middle one
-/// rising clear of what is under them;
-/// they are drawn toward it only if they would cross [ceiling], and their
-/// captions wrap only if that is not enough.
+/// center [plus], scaled by the screen's shorter side over 360 dp and pulled
+/// in until every caption stays on screen; a bubble rises clear of the ring
+/// under it; the whole rises until every caption clears [floor]. On a screen
+/// wider than tall the bubbles spread evenly, and the arc flattens as far as
+/// it must to fit under [ceiling]. Then [subLabels] over the middle bubble,
+/// the outer two spread to leave the middle one's caption room and pulled in
+/// the same way, the outer pair and then the middle one rising clear of what
+/// is under them; they are drawn toward it only if they would cross
+/// [ceiling], and on a tall screen their captions wrap only if that is not
+/// enough. What still crosses it comes down over the bars [lift] clears.
 List<_Spot> _arrange({
-  required double width,
+  required Size size,
   required Offset plus,
   required double floor,
+  required double lift,
   required double ceiling,
   required TextScaler text,
   required List<String> labels,
   required List<String> subLabels,
 }) {
-  final s = width / 360;
+  final width = size.width;
+  final wide = width > size.height;
+  final s = size.shortestSide / 360;
   _Spot spot(Offset at, double bubble, String label, double wrap) => (
     at: at,
     bubble: bubble,
@@ -188,46 +193,58 @@ List<_Spot> _arrange({
     return _moved(p, p.at.translate(0, -rise));
   }
 
-  var main = fit([
-    for (final (i, a) in _arc.indexed)
-      spot(
-        plus +
-            Offset(
-                  math.cos(a.deg * math.pi / 180),
-                  -math.sin(a.deg * math.pi / 180),
-                ) *
-                a.r *
-                s,
-        Sizes.bubble,
-        labels[i],
-        double.infinity,
-      ),
-  ]);
-  for (final ring in [1, 2]) {
-    for (final i in [
-      for (var i = 0; i < main.length; i++)
-        if (_ring(i) == ring) i,
-    ]) {
-      main[i] = above(main[i], [
-        for (final (j, m) in main.indexed)
-          if (_ring(j) < ring) m,
-      ]);
+  final pitch = [
+    _subs[2].dx * s,
+    for (final l in labels) _measure(l, text, double.infinity).width + Space.sm,
+  ].reduce(math.max);
+  List<_Spot> arc(double bend) {
+    final main = fit([
+      for (final (i, a) in _arc.indexed)
+        spot(
+          plus +
+              Offset(
+                wide
+                    ? (i - _middle) * pitch
+                    : math.cos(a.deg * math.pi / 180) * a.r * s,
+                -math.sin(a.deg * math.pi / 180) * a.r * s * bend,
+              ),
+          Sizes.bubble,
+          labels[i],
+          double.infinity,
+        ),
+    ]);
+    for (final ring in [1, 2]) {
+      for (final i in [
+        for (var i = 0; i < main.length; i++)
+          if (_ring(i) == ring) i,
+      ]) {
+        main[i] = above(main[i], [
+          for (final (j, m) in main.indexed)
+            if (_ring(j) < ring) m,
+        ]);
+      }
     }
+    final low = main.expand(_shapes).map((r) => r.bottom).reduce(math.max);
+    final rise = math.max(0.0, low - floor);
+    return [for (final m in main) _moved(m, m.at.translate(0, -rise))];
   }
-  final low = main.expand(_shapes).map((r) => r.bottom).reduce(math.max);
-  final rise = math.max(0.0, low - floor);
-  main = [for (final m in main) _moved(m, m.at.translate(0, -rise))];
-  if (subLabels.isEmpty) return main;
 
-  final w = main[_middle].at;
   final room = 88 * s - Space.sm;
-  List<_Spot> subs(double squeeze, {required bool wrap}) {
+  List<_Spot> subs(List<_Spot> main, double squeeze, {required bool wrap}) {
+    if (subLabels.isEmpty) return const [];
+    final w = main[_middle].at;
     double within(String label) =>
         wrap ? math.max(room, _longestWord(label, text)) : double.infinity;
     final middle = _measure(subLabels[1], text, within(subLabels[1]));
+    final side = [
+      Sizes.subBubble + 2 * Space.sm,
+      if (wide)
+        for (final l in [subLabels[0], subLabels[2]])
+          _measure(l, text, within(l)).width,
+    ].reduce(math.max);
     final apart = math.max(
       1.0,
-      (middle.width / 2 + Space.md + Sizes.subBubble / 2) / (_subs[2].dx * s),
+      (middle.width / 2 + Space.xs + side / 2) / (_subs[2].dx * s),
     );
     final row = fit([
       for (final (j, o) in _subs.indexed)
@@ -248,15 +265,21 @@ List<_Spot> _arrange({
     ];
   }
 
-  for (final wrap in [false, true]) {
-    for (var squeeze = 10; squeeze > 0; squeeze--) {
-      final row = subs(squeeze / 10, wrap: wrap);
-      if (row.expand(_shapes).every((r) => r.top >= ceiling)) {
-        return [...main, ...row];
+  bool fits(List<_Spot> all) =>
+      all.expand(_shapes).every((r) => r.top >= ceiling);
+  final bends = [for (var b = 4; b >= (wide ? 0 : 4); b--) arc(b / 4)];
+  for (final wrap in [false, if (!wide) true]) {
+    for (final main in bends) {
+      for (var squeeze = 10; squeeze > 0; squeeze--) {
+        final all = [...main, ...subs(main, squeeze / 10, wrap: wrap)];
+        if (fits(all)) return all;
       }
     }
   }
-  return [...main, ...subs(0, wrap: true)];
+  final all = [...bends.last, ...subs(bends.last, 0, wrap: !wide)];
+  final top = all.expand(_shapes).map((r) => r.top).reduce(math.min);
+  final drop = (ceiling - top).clamp(0.0, lift);
+  return [for (final p in all) _moved(p, p.at.translate(0, drop))];
 }
 
 double _longestWord(String label, TextScaler text) => label
@@ -568,6 +591,13 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     widget.open.addListener(_moved);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    MediaQuery.sizeOf(context);
+    if (_shown.value) _snapNext();
   }
 
   @override
@@ -887,7 +917,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
       size.height - space + Sizes.tabBar / 2 - Sizes.trackRise,
     );
     _spots = _arrange(
-      width: size.width,
+      size: size,
       plus: _plus,
       floor:
           size.height -
@@ -895,6 +925,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
           widget.lift -
           Space.xs -
           (_capture - 1) * Sizes.bubble / 2,
+      lift: widget.lift,
       ceiling: MediaQuery.paddingOf(context).top + Space.sm,
       text: MediaQuery.textScalerOf(context),
       labels: [for (final o in widget.options) o.label],
