@@ -841,7 +841,6 @@ class _RepsilonState extends State<Repsilon>
     return ListenableBuilder(
       listenable: model,
       builder: (context, _) {
-        final now = model.now();
         return MaterialApp(
           title: 'Repsilon',
           debugShowCheckedModeBanner: false,
@@ -887,37 +886,53 @@ class _RepsilonState extends State<Repsilon>
               ),
             ),
           ),
-          home: Builder(
-            builder: (context) => ColoredBox(
-              color: RepsilonTheme.of(context).bg,
-              child: onboarding.step != null
-                  ? OnboardingScreen(
-                      flow: onboarding,
-                      nav: pages.settings,
-                      account: account,
-                      loadPlayData: widget.loadPlayData,
-                      onDone: () {
-                        setState(() => _tab = Tab.home);
-                        _act();
-                      },
-                      onStart: () =>
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (_nav.currentContext case final c?) {
-                              unawaited(_workout(c, start: true));
-                            }
-                          }),
-                    )
-                  : ExercisesAhead(
-                      state: model.state,
-                      female: model.prefs.bodyFemale,
-                      birthYear: model.prefs.birthYear,
-                      today: now.date,
-                      child: _shell(context, now),
-                    ),
-            ),
-          ),
+          onGenerateRoute: (settings) =>
+              settings.name == Navigator.defaultRouteName
+              ? PushRoute<void>(
+                  forward: Duration.zero,
+                  reverse: Duration.zero,
+                  settings: settings,
+                  pageBuilder: (context, _, _) => _first(context),
+                )
+              : null,
         );
       },
+    );
+  }
+
+  /// The page under every other: the first-run setup, or the shell.
+  Widget _first(BuildContext context) {
+    final now = model.now();
+    return Semantics(
+      scopesRoute: true,
+      explicitChildNodes: true,
+      child: ColoredBox(
+        color: RepsilonTheme.of(context).bg,
+        child: onboarding.step != null
+            ? OnboardingScreen(
+                flow: onboarding,
+                nav: pages.settings,
+                account: account,
+                loadPlayData: widget.loadPlayData,
+                onDone: () {
+                  setState(() => _tab = Tab.home);
+                  _act();
+                },
+                onStart: () =>
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (_nav.currentContext case final c?) {
+                        unawaited(_workout(c, start: true));
+                      }
+                    }),
+              )
+            : ExercisesAhead(
+                state: model.state,
+                female: model.prefs.bodyFemale,
+                birthYear: model.prefs.birthYear,
+                today: now.date,
+                child: _shell(context, now),
+              ),
+      ),
     );
   }
 }
