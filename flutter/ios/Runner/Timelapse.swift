@@ -48,10 +48,8 @@ enum Timelapse {
         throw PhotoError("Photos is not allowed", code: "not_allowed")
       }
     }
-    let out = FileManager.default.temporaryDirectory
-      .appendingPathComponent("timelapse-\(Int(Date().timeIntervalSince1970 * 1000)).mp4")
+    let out = try await make(photos: photos, dates: dates, slotMs: slotMs, fade: fade, aligns: aligns)
     defer { try? FileManager.default.removeItem(at: out) }
-    try await encode(photos: photos, dates: dates, slotMs: slotMs, fade: fade, aligns: aligns, out: out)
     var id: String?
     try await PHPhotoLibrary.shared().performChanges {
       guard
@@ -63,6 +61,20 @@ enum Timelapse {
     }
     guard let id else { throw PhotoError("Could not save to Photos") }
     return id
+  }
+
+  static func make(
+    photos: [URL], dates: [String], slotMs: Int, fade: Bool, aligns: [CGAffineTransform?]
+  ) async throws -> URL {
+    let out = FileManager.default.temporaryDirectory
+      .appendingPathComponent("timelapse-\(Int(Date().timeIntervalSince1970 * 1000)).mp4")
+    do {
+      try await encode(photos: photos, dates: dates, slotMs: slotMs, fade: fade, aligns: aligns, out: out)
+    } catch {
+      try? FileManager.default.removeItem(at: out)
+      throw error
+    }
+    return out
   }
 
   static func encode(

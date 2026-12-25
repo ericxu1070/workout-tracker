@@ -14,14 +14,18 @@ Widget _film(Shelf shelf) => Overlay.wrap(
     takenAt: (_) async => null,
     onBack: () {},
     lens: FakeLens(shelf),
+    saveVideo: (_) async {},
+    makeVideo: (_) async => shelf.picked(),
+    send: (_, {made = false}) async {},
   ),
 );
 
 void main() {
   for (final (name, way, shown) in [
-    ('Progress photos', <String>[], ['Edit', 'Add photo']),
+    ('Progress photos', <String>[], ['Share', 'Edit', 'Add photo']),
     ('The progress camera', ['Add photo'], ['Library', 'Take photo']),
     ('All photos', ['Edit', 'All photos'], <String>[]),
+    ('Share', ['Share'], ['Save video', 'Send']),
   ]) {
     Future<void> open(WidgetTester tester) async {
       await settle(tester);
@@ -57,7 +61,12 @@ void main() {
           await tester.pump();
           expect(tester.takeException(), isNull, reason: at);
           expectWhole(at, width);
-          for (final label in ['Back', ...shown]) {
+          for (final label in [if (name != 'Share') 'Back', ...shown]) {
+            // A sheet taller than the screen scrolls to its buttons.
+            if (name == 'Share') {
+              await tester.ensureVisible(find.bySemanticsLabel(label));
+              await tester.pump();
+            }
             expect(
               find.bySemanticsLabel(label).hitTestable(),
               findsOneWidget,

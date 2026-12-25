@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/align.dart';
+import 'package:repsilon/account/film.dart';
 import 'package:repsilon/account/framing.dart';
 import 'package:repsilon/account/progress_photos.dart';
 import 'package:repsilon/food/food_log.dart';
@@ -177,6 +178,73 @@ void main() {
       expect(r.image!.height, lessThan(200));
       expect(r.image!.height, greaterThanOrEqualTo(48 * 2));
     }
+  });
+
+  testWidgets('Share decodes This photo as large as its tile', (tester) async {
+    await screen(tester);
+    final shelf = _many();
+    await tester.pumpWidget(
+      host(
+        ProgressScreen(
+          album: shelf.album,
+          source: shelf.source,
+          now: () => now,
+          takenAt: (_) async => null,
+          onBack: () {},
+          makeVideo: (_) async => shelf.picked(),
+          send: (_, {made = false}) async {},
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Share'));
+    await settle(tester);
+    final tile = find.descendant(
+      of: find.byType(ShareChoices),
+      matching: find.byWidgetPredicate(
+        (w) => w is Image && w.image is TileImage,
+      ),
+    );
+    final image = (await decoded(tester, tile)).single.image!;
+    final wide = tester.getSize(tile).width * 2;
+    expect(image.width, inInclusiveRange(wide.floor(), wide.ceil() + 1));
+  });
+
+  testWidgets('First and last puts the first photo left, the last right', (
+    tester,
+  ) async {
+    final shelf = Shelf().seeded();
+    final album = shelf.album;
+    final shots = album.photos.meals()
+      ..sort((a, b) => a.file.path.compareTo(b.file.path));
+    await tester.runAsync(() async {
+      Future<(ui.Image, List<int>)> read(File f) async {
+        final codec = await ui.instantiateImageCodec(f.readAsBytesSync());
+        final image = (await codec.getNextFrame()).image;
+        final raw = await image.toByteData();
+        return (image, raw!.buffer.asUint8List());
+      }
+
+      final file = await firstAndLast(album, shots, width: 60);
+      final (both, all) = await read(file);
+      file.deleteSync();
+      expect((both.width, both.height), (120, 80));
+      final twice = await firstAndLast(album, [
+        shots.first,
+        shots.first,
+      ], width: 60);
+      final (_, same) = await read(twice);
+      twice.deleteSync();
+      List<int> half(List<int> px, int side) => [
+        for (var y = 0; y < 80; y++)
+          ...px.sublist(
+            (y * 120 + side * 60) * 4,
+            (y * 120 + side * 60 + 60) * 4,
+          ),
+      ];
+      expect(half(all, 0), half(same, 0));
+      expect(half(all, 1), isNot(half(same, 1)));
+    });
   });
 
   testWidgets('a zoomed photo decodes as much larger as it is drawn, never '
