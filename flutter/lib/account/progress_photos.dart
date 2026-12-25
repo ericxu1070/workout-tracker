@@ -1151,7 +1151,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
                             .where((s) => !_album.missing(s.file))
                             .firstOrNull
                             ?.file,
+                  title: _forThumbnail ? 'Thumbnail' : name ?? 'Add photo',
                   onShot: _shot,
+                  onLibrary: () =>
+                      _forThumbnail ? _thumbnail(false) : _add(false),
                   onBack: _back,
                 ),
               ),
