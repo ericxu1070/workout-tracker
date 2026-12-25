@@ -1,3 +1,4 @@
+import Flutter
 import UserNotifications
 import XCTest
 
@@ -91,4 +92,55 @@ final class RunnerTests: XCTestCase {
     XCTAssertEqual(try Data(contentsOf: log), Data("{}\n".utf8))
     try FileManager.default.removeItem(at: log)
   }
+
+  @available(iOS 26.0, *)
+  func testOnlyTheAccountTabOffersOpenSettings() throws {
+    let messenger = Messenger()
+    let args: [String: Any] = [
+      "tabs": ["Home", "Progress", "", "Exercises", "Account"], "selected": 0,
+      "holdSeconds": 0.4, "holdLabel": "Open settings",
+    ]
+    let frame = CGRect(x: 0, y: 0, width: 402, height: 120)
+    let shown = GlassBar(messenger).create(withFrame: frame, viewIdentifier: 1, arguments: args)
+    let window = UIWindow(frame: frame)
+    window.addSubview(shown.view())
+    window.isHidden = false
+    window.layoutIfNeeded()
+
+    func offers(_ view: UIView) -> [UIView] {
+      if view.accessibilityElementsHidden { return [] }
+      return (view.accessibilityCustomActions?.isEmpty == false ? [view] : [])
+        + view.subviews.flatMap(offers)
+    }
+    let tab = try XCTUnwrap(offers(window).first)
+    XCTAssertEqual(offers(window).count, 1)
+    func texts(_ view: UIView) -> [String] {
+      [(view as? UILabel)?.text].compactMap { $0 } + view.subviews.flatMap(texts)
+    }
+    XCTAssertEqual(Set(texts(tab)), ["Account"])
+    XCTAssertTrue(tab.isAccessibilityElement)
+    let action = try XCTUnwrap(tab.accessibilityCustomActions?.first)
+    XCTAssertEqual(action.name, "Open settings")
+    XCTAssertEqual(action.actionHandler?(action), true)
+    XCTAssertEqual(messenger.sent, ["hold"])
+  }
+}
+
+private final class Messenger: NSObject, FlutterBinaryMessenger {
+  var sent: [String] = []
+
+  func send(onChannel channel: String, message: Data?) {
+    guard let message else { return }
+    sent.append(FlutterStandardMethodCodec.sharedInstance().decodeMethodCall(message).method)
+  }
+
+  func send(onChannel channel: String, message: Data?, binaryReply: FlutterBinaryReply?) {
+    send(onChannel: channel, message: message)
+  }
+
+  func setMessageHandlerOnChannel(
+    _ channel: String, binaryMessageHandler: FlutterBinaryMessageHandler?
+  ) -> FlutterBinaryMessengerConnection { 0 }
+
+  func cleanUpConnection(_ connection: FlutterBinaryMessengerConnection) {}
 }

@@ -29,10 +29,15 @@ private final class GapTabBar: UITabBar {
   override func layoutSubviews() {
     super.layoutSubviews()
     skip(self)
-    if let lastAction { last?.accessibilityCustomActions = [lastAction] }
+    if let lastAction { last.forEach { $0.accessibilityCustomActions = [lastAction] } }
   }
 
-  private var last: UIView? { tabs(self).max { x($0) < x($1) } }
+  /// UIKit stacks two copies of each tab, and VoiceOver reads only one of them.
+  private var last: [UIView] {
+    let all = tabs(self)
+    let end = all.map(x).max() ?? 0
+    return all.filter { abs(x($0) - end) < 1 }
+  }
 
   private func x(_ view: UIView) -> CGFloat { view.convert(view.bounds, to: self).midX }
 
@@ -41,8 +46,7 @@ private final class GapTabBar: UITabBar {
   }
 
   func lastHolds(_ point: CGPoint) -> Bool {
-    guard let last else { return false }
-    return last.convert(last.bounds, to: self).contains(point)
+    last.contains { $0.convert($0.bounds, to: self).contains(point) }
   }
 
   private func skip(_ view: UIView) {
