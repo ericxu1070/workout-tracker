@@ -99,7 +99,7 @@ class GroupFooter extends StatelessWidget {
 
 /// A row inside a [Group], at least 52 dp tall; rows below the first get a
 /// hairline under the text column. With [onTap] it is a button. A [glyph]
-/// leads it in the accent, and the text column starts after it.
+/// leads it in gray, and the text column starts after it.
 class GroupRow extends StatelessWidget {
   const GroupRow({
     super.key,

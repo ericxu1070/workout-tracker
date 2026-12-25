@@ -162,6 +162,31 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a set not logged is a ring, a logged one is filled', (
+    tester,
+  ) async {
+    final h = gzclp();
+    await start(tester, h);
+    final p = Palettes.of(true, Tint.iris);
+    Pressable check(String label) => tester.widget(
+      find.byWidgetPredicate((w) => w is Pressable && w.label == label),
+    );
+    final now = check('Log Squat set 1');
+    expect(
+      (now.fill, now.border, now.borderWidth),
+      (Shades.clear, p.accent, 2),
+    );
+    final next = check('Log Squat set 2');
+    expect(
+      (next.fill, next.border, next.borderWidth),
+      (Shades.clear, p.edge, 1),
+    );
+    await logSets(tester, h, named(h, 'Squat'), to: 1);
+    final done = check('Clear Squat set 1');
+    expect((done.fill, done.border), (p.accent, null));
+    await close(tester);
+  });
+
   testWidgets('a logged set starts the rest; Skip rest ends it', (
     tester,
   ) async {

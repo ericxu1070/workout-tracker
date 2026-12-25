@@ -283,7 +283,7 @@ class ToggleRow extends StatelessWidget {
 /// is centered at [valueWidth] or wider. Where the label does not fit on one
 /// line beside the stepper, or one of the [alike] rows' labels would not,
 /// the stepper goes under the label, at the end, so those rows match. A
-/// [glyph] leads the label in the accent; a stepper under it spans the row.
+/// [glyph] leads the label in gray; a stepper under it spans the row.
 class StepRow extends StatelessWidget {
   const StepRow(
     this.label,
