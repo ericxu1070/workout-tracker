@@ -219,6 +219,7 @@ class _FilmFrameState extends State<FilmFrame> {
 /// along it picks the photo under it; past the screen's width the strip runs
 /// ahead so the whole of it is under the finger. The last empty frame, this
 /// week's, has a plus and calls [onAdd], and is the one lit when [at] is null.
+/// A screen reader steps from photo to photo, past [skip].
 class FilmStrip extends StatefulWidget {
   const FilmStrip({
     super.key,
@@ -226,6 +227,7 @@ class FilmStrip extends StatefulWidget {
     required this.frames,
     required this.at,
     required this.dateOf,
+    this.skip,
     this.onPick,
     this.onAdd,
   });
@@ -234,6 +236,7 @@ class FilmStrip extends StatefulWidget {
   final List<int?> frames;
   final int? at;
   final String Function(Meal shot) dateOf;
+  final int? skip;
   final ValueChanged<int>? onPick;
   final VoidCallback? onAdd;
 
@@ -253,17 +256,23 @@ class _FilmStripState extends State<FilmStrip> {
     const gap = Sizes.knobInset;
     const tall = Sizes.tabBar;
     final can = at != null && onPick != null;
+    int? step(int by) {
+      if (!can) return null;
+      final to = at + by == widget.skip ? at + 2 * by : at + by;
+      return to < 0 || to >= shots.length ? null : to;
+    }
+
+    final next = step(1);
+    final before = step(-1);
     return Semantics(
       container: true,
       slider: can,
       label: 'Photos',
       value: at == null ? null : dateOf(shots[at]),
-      increasedValue: can && at < shots.length - 1
-          ? dateOf(shots[at + 1])
-          : null,
-      decreasedValue: can && at > 0 ? dateOf(shots[at - 1]) : null,
-      onIncrease: can && at < shots.length - 1 ? () => onPick(at + 1) : null,
-      onDecrease: can && at > 0 ? () => onPick(at - 1) : null,
+      increasedValue: next == null ? null : dateOf(shots[next]),
+      decreasedValue: before == null ? null : dateOf(shots[before]),
+      onIncrease: next == null ? null : () => onPick!(next),
+      onDecrease: before == null ? null : () => onPick!(before),
       excludeSemantics: true,
       child: SizedBox(
         height: tall,
@@ -452,6 +461,7 @@ class _CompareViewState extends State<CompareView> {
         child: LayoutBuilder(
           builder: (context, c) => GestureDetector(
             behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
             onTapUp: (d) => _to(d.localPosition.dx / c.maxWidth),
             onHorizontalDragUpdate: (d) => _to(d.localPosition.dx / c.maxWidth),
             child: Stack(
@@ -508,6 +518,7 @@ class _CompareViewState extends State<CompareView> {
           ),
         ],
         at: _side == 0 ? a : b,
+        skip: _side == 0 ? b : a,
         dateOf: widget.dateOf,
         onPick: _pick,
       ),

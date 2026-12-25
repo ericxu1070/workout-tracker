@@ -170,6 +170,14 @@ void main() {
     SemanticsNode node() => tester.semantics.find(line);
     expect(node().label, 'Line between Jan\u00a013 and Mar\u00a014');
     expect(node().value, '50% Jan\u00a013');
+    expect(
+      [
+        for (final a in SemanticsAction.values)
+          if (node().getSemanticsData().hasAction(a)) a,
+      ],
+      [SemanticsAction.increase, SemanticsAction.decrease],
+      reason: 'TalkBack scrolls a slider that offers a scroll',
+    );
 
     final box = tester.getRect(line);
     await tester.dragFrom(box.center, Offset(-box.width / 4, 0));
@@ -182,10 +190,27 @@ void main() {
     await tester.pump();
     expect(node().value, '20% Jan\u00a013');
 
-    final strip = tester.semantics.find(find.bySemanticsLabel('Photos').last);
-    strip.owner!.performAction(strip.id, SemanticsAction.decrease);
+    SemanticsData strip() => tester.semantics
+        .find(find.bySemanticsLabel('Photos').last)
+        .getSemanticsData();
+    void step(SemanticsAction action) {
+      final n = tester.semantics.find(find.bySemanticsLabel('Photos').last);
+      n.owner!.performAction(n.id, action);
+    }
+
+    expect(strip().decreasedValue, 'Feb\u00a012');
+    step(SemanticsAction.decrease);
     await tester.pump();
     expect(node().label, 'Line between Jan\u00a013 and Feb\u00a012');
+    expect(strip().decreasedValue, '', reason: 'the other side has that photo');
+    expect(strip().hasAction(SemanticsAction.decrease), isFalse);
+
+    await tester.tap(find.text('Jan\u00a013').hitTestable().last);
+    await tester.pump();
+    expect(strip().increasedValue, 'Mar\u00a014', reason: 'past the other');
+    step(SemanticsAction.increase);
+    await tester.pump();
+    expect(node().label, 'Line between Feb\u00a012 and Mar\u00a014');
 
     await tester.tap(find.bySemanticsLabel('Back').last);
     await settle(tester);
