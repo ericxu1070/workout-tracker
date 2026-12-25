@@ -263,6 +263,7 @@ final class PhotoLibrary: NSObject {
           let home = self.home(asset)
           try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
           let out = home.appendingPathComponent(original.originalFilename)
+          try FileHandle(forReadingFrom: part).synchronize()
           guard rename(part.path, out.path) == 0 else { throw Failure("Cannot write \(out.lastPathComponent)") }
           result(out.path)
         } catch {

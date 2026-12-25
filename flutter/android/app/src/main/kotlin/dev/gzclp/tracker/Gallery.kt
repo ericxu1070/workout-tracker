@@ -16,6 +16,7 @@ import android.provider.MediaStore.Images
 import android.provider.MediaStore.MediaColumns
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.FileOutputStream
 
 /**
  * Meal and progress photos in the phone's gallery: MediaStore images under [ROOT], each a folder of JPEGs named for their
@@ -68,7 +69,12 @@ object Gallery {
         }
         val uri = resolver.insert(images, values) ?: error("Could not save to the gallery")
         try {
-            resolver.openOutputStream(uri)?.use { out -> source.inputStream().use { it.copyTo(out) } } ?: error("Could not save to the gallery")
+            resolver.openFileDescriptor(uri, "w")?.use { fd ->
+                FileOutputStream(fd.fileDescriptor).use { out ->
+                    source.inputStream().use { it.copyTo(out) }
+                    out.fd.sync()
+                }
+            } ?: error("Could not save to the gallery")
             resolver.update(uri, ContentValues().apply { put(MediaColumns.IS_PENDING, 0) }, null, null)
             val back = read(context, uri) ?: error("The gallery lost $name")
             check(back["name"] == name && back["folder"] == folder && back["size"] == source.length()) { "The gallery changed $name" }
