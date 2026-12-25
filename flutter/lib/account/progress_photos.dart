@@ -616,6 +616,8 @@ class ProgressScreen extends StatefulWidget {
     required this.onBack,
     this.gallery,
     this.saveVideo,
+    this.makeVideo,
+    this.send,
     this.lens,
     this.findLandmarks,
     this.takenAt = picker.takenAt,
@@ -630,6 +632,11 @@ class ProgressScreen extends StatefulWidget {
   /// Null where the phone has no gallery to save to.
   final Future<void> Function(TimelapseVideo video)? saveVideo;
 
+  /// Makes a timelapse to [send]; null where the phone cannot.
+  final Future<File> Function(TimelapseVideo video)? makeVideo;
+
+  /// Hands a file to another app; null hides Share.
+  final Future<void> Function(File file, {bool made})? send;
   final Lens? lens;
 
   /// Null where the phone cannot place the timelapse's points itself.
@@ -683,6 +690,7 @@ class _ProgressScreenState extends State<ProgressScreen>
   var _auto = false;
 
   var _sharing = false;
+  var _kind = Shared.timelapse;
   var _busy = false;
   String? _shareNote;
   String? _note;
@@ -1162,20 +1170,25 @@ class _ProgressScreenState extends State<ProgressScreen>
         ));
       });
 
-  /// Saves the timelapse from its sheet and closes it; on a failure the sheet
-  /// stays and says so.
-  Future<void> _save() async {
+  /// Runs [work] from the share sheet, then closes it and says [done]; on a
+  /// failure the sheet stays and says [failed].
+  Future<void> _share(
+    Future<void> Function() work,
+    String failed, [
+    String? done,
+  ]) async {
+    if (_busy) return;
     setState(() {
       _busy = true;
       _shareNote = null;
     });
     String? bad;
     try {
-      await _withVideo(widget.saveVideo!);
+      await work();
     } on Object catch (e) {
       bad = e is PlatformException && e.code == 'not_allowed'
-          ? "Video not saved. Allow Photos in the phone's settings."
-          : 'Video not saved.';
+          ? "$failed Allow Photos in the phone's settings."
+          : failed;
     }
     if (!mounted) return;
     setState(() {
@@ -1183,8 +1196,27 @@ class _ProgressScreenState extends State<ProgressScreen>
       _shareNote = bad;
       if (bad == null) _sharing = false;
     });
-    if (bad == null) {
-      _say('Saved to ${Platform.isIOS ? 'Photos' : 'the gallery'}.');
+    if (bad == null) _say(done);
+  }
+
+  Future<void> _send(Shared kind, Meal shot) async {
+    final send = widget.send!;
+    switch (kind) {
+      case Shared.timelapse:
+        await _withVideo(
+          (v) async => send(await widget.makeVideo!(v), made: true),
+        );
+      case Shared.firstAndLast:
+        await _still(
+          () async => send(await firstAndLast(_album, _film), made: true),
+        );
+      case Shared.photo:
+        await _still(() async {
+          final photo = _now(shot).file;
+          final name = photo.uri.pathSegments.last;
+          final copy = await photo.copy('${Directory.systemTemp.path}/$name');
+          await send(copy, made: true);
+        });
     }
   }
 
@@ -1365,29 +1397,8 @@ class _ProgressScreenState extends State<ProgressScreen>
               visible: _sharing,
               onDismiss: () => setState(() => _sharing = false),
               children: [
-                const SheetTitle('Save video'),
-                Segmented(
-                  [for (final (n, _) in timelapseSpeeds) n],
-                  _speed,
-                  (i) => setState(() => _speed = i),
-                ),
-                Segmented(
-                  const ['Crossfade', 'Hard cut'],
-                  _fade ? 0 : 1,
-                  (i) => setState(() => _fade = i == 0),
-                ),
-                if (_shareNote case final n?)
-                  Txt(
-                    n,
-                    TextStyles.footnote,
-                    color: RepsilonTheme.of(context).red,
-                  ),
-                PillButton(
-                  _busy ? 'Saving video' : 'Save video',
-                  _save,
-                  primary: true,
-                  enabled: !_busy,
-                ),
+                const SheetTitle('Share'),
+                if (at != null) _shareChoices(film, film[at]),
               ],
             ),
           ),
@@ -1662,12 +1673,13 @@ class _ProgressScreenState extends State<ProgressScreen>
               onPick: _openGroup,
             ),
       actions: [
-        if (many && widget.saveVideo != null)
-          IconButton(Glyph.image, 'Save video', () {
+        if (shot != null && widget.send != null)
+          IconButton(Glyph.share, 'Share', () {
             _stop();
             setState(() {
               _sharing = true;
               _shareNote = null;
+              if (!_kinds(film).contains(_kind)) _kind = _kinds(film).first;
             });
           }),
         IconButton(Glyph.sliders, 'Edit', () {
@@ -1822,6 +1834,45 @@ class _ProgressScreenState extends State<ProgressScreen>
           ],
         ),
       ),
+    );
+  }
+
+  List<Shared> _kinds(List<Meal> film) => [
+    if (film.length > 1) ...[
+      if (widget.makeVideo != null) Shared.timelapse,
+      Shared.firstAndLast,
+    ],
+    Shared.photo,
+  ];
+
+  Widget _shareChoices(List<Meal> film, Meal shot) {
+    final kinds = _kinds(film);
+    final kind = kinds.contains(_kind) ? _kind : kinds.first;
+    return ShareChoices(
+      album: _album,
+      shots: film,
+      shot: shot,
+      kinds: kinds,
+      kind: kind,
+      onKind: (k) => setState(() {
+        _kind = k;
+        _shareNote = null;
+      }),
+      speed: _speed,
+      onSpeed: (i) => setState(() => _speed = i),
+      fade: _fade,
+      onFade: (v) => setState(() => _fade = v),
+      busy: _busy,
+      note: _shareNote,
+      onSend: () => _share(() => _send(kind, shot), 'Not sent.'),
+      onSave: switch (widget.saveVideo) {
+        final save? => () => _share(
+          () => _withVideo(save),
+          'Video not saved.',
+          'Saved to ${Platform.isIOS ? 'Photos' : 'the gallery'}.',
+        ),
+        null => null,
+      },
     );
   }
 

@@ -50,6 +50,7 @@ class MainActivity : FlutterActivity() {
             }
         }
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        Share.sweep(applicationContext)
         MethodChannel(messenger, Share.CHANNEL).setMethodCallHandler { call, result -> Share.handle(this, call, result) }
         MethodChannel(messenger, Links.CHANNEL).setMethodCallHandler { call, result -> Links.handle(this, call, result) }
         MethodChannel(messenger, PassWidgets.CHANNEL).setMethodCallHandler { call, result -> PassWidgets.handle(applicationContext, call, result) }

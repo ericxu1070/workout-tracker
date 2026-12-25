@@ -121,6 +121,7 @@ void main() {
           photos: kit.photos,
           scan: kit.scan,
           saveVideo: kit.saveVideo,
+          makeVideo: kit.makeVideo,
           lens: kit.lens,
           findLandmarks: kit.findLandmarks,
           brighten: kit.brighten,

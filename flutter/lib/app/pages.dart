@@ -111,7 +111,8 @@ FoodKit tempFoods() => (
 /// the progress photos' album, the gallery they live in (null where they
 /// live in the app), the camera and picker, the in-app camera that
 /// lines a progress photo up with the last (null where there is none), the
-/// scanner, the gallery a timelapse is saved to (null where there is none),
+/// scanner, the gallery a timelapse is saved to and what makes one to send
+/// (null where there is none),
 /// what places a timelapse photo's points (null where there is none),
 /// and the screen held bright while the pass shows.
 typedef AccountKit = ({
@@ -121,6 +122,7 @@ typedef AccountKit = ({
   PhotoSource photos,
   Future<ScanResult> Function(List<String> formats) scan,
   Future<void> Function(TimelapseVideo video)? saveVideo,
+  Future<File> Function(TimelapseVideo video)? makeVideo,
   Lens? lens,
   FindLandmarks? findLandmarks,
   Future<void> Function(bool on) brighten,
@@ -142,6 +144,7 @@ AccountKit tempAccountKit() => (
   photos: PickerPhotos(),
   scan: Scanner.scan,
   saveVideo: null,
+  makeVideo: null,
   lens: null,
   findLandmarks: null,
   brighten: (_) async {},
@@ -345,6 +348,8 @@ final class Pages {
       source: kept.photos,
       now: model.now,
       saveVideo: kept.saveVideo,
+      makeVideo: kept.makeVideo,
+      send: shareFile,
       lens: kept.lens,
       findLandmarks: kept.findLandmarks,
       onBack: () => Navigator.of(context).maybePop(),

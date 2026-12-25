@@ -70,16 +70,22 @@ final class Channels {
               taken: args["taken"] as? String, offset: args["offset"] as? String)
             return out
           }
-        case "saveTimelapse":
+        case "saveTimelapse", "makeTimelapse":
           guard let photos = args["photos"] as? [String], let dates = args["dates"] as? [String],
-            let slotMs = args["slotMs"] as? Int, let fade = args["fade"] as? Bool,
-            let folder = args["folder"] as? String
+            let slotMs = args["slotMs"] as? Int, let fade = args["fade"] as? Bool
           else { return result(Notices.bad(call)) }
-          let aligns = args["aligns"] as? [Any] ?? photos.map { _ in NSNull() }
+          let urls = photos.map { URL(fileURLWithPath: $0) }
+          let aligns = (args["aligns"] as? [Any] ?? photos.map { _ in NSNull() })
+            .map { Timelapse.align($0 as? [Double]) }
+          if call.method == "makeTimelapse" {
+            return Channels.answer(result) {
+              try await Timelapse.make(photos: urls, dates: dates, slotMs: slotMs, fade: fade, aligns: aligns).path
+            }
+          }
+          guard let folder = args["folder"] as? String else { return result(Notices.bad(call)) }
           Channels.answer(result) {
             try await Timelapse.save(
-              photos: photos.map { URL(fileURLWithPath: $0) }, dates: dates, slotMs: slotMs, fade: fade,
-              aligns: aligns.map { Timelapse.align($0 as? [Double]) }, folder: folder)
+              photos: urls, dates: dates, slotMs: slotMs, fade: fade, aligns: aligns, folder: folder)
           }
         default:
           result(FlutterMethodNotImplemented)
@@ -97,13 +103,29 @@ final class Channels {
 
     FlutterMethodChannel(name: "dev.gzclp.tracker/share", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in
-        guard call.method == "text", let text = call.arguments as? String else {
+        let item: Any
+        var made: URL?
+        switch (call.method, call.arguments) {
+        case ("text", let text as String):
+          item = text
+        case ("file", let args as [String: Any]):
+          guard let path = args["path"] as? String else { return result(Notices.bad(call)) }
+          let file = URL(fileURLWithPath: path)
+          item = file
+          if args["made"] as? Bool == true { made = file }
+        default:
           return result(FlutterMethodNotImplemented)
         }
         guard let top = Channels.top() else {
           return result(FlutterError(code: "no_window", message: nil, details: nil))
         }
-        let sheet = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+        let sheet = UIActivityViewController(activityItems: [item], applicationActivities: nil)
+        if let made {
+          sheet.completionWithItemsHandler = { activity, done, _, _ in
+            // A dismissed extension calls this first with an activity, and the sheet stays up.
+            if activity == nil || done { try? FileManager.default.removeItem(at: made) }
+          }
+        }
         if let popover = sheet.popoverPresentationController {
           popover.sourceView = top.view
           popover.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)

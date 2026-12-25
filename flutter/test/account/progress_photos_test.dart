@@ -285,6 +285,47 @@ void main() {
     ]);
   });
 
+  testWidgets('Share hands over a copy of the photo, never the photo itself', (
+    tester,
+  ) async {
+    await screen(tester);
+    final shelf = Shelf().seeded();
+    final sent = <(File, bool)>[];
+    await tester.pumpWidget(
+      host(
+        ProgressScreen(
+          album: shelf.album,
+          source: shelf.source,
+          now: () => now,
+          takenAt: (_) async => null,
+          onBack: () {},
+          send: (file, {made = false}) async => sent.add((file, made)),
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Share'));
+    await settle(tester);
+    expect(find.text('Timelapse'), findsNothing, reason: 'none can be made');
+    await tester.tap(find.text('This photo'));
+    await tester.pump();
+    await tester.tap(find.text('Send'));
+    // Copying the file is real work, outside the test's clock.
+    for (var i = 0; i < 200 && sent.isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await tester.pump();
+    }
+    final (file, made) = sent.single;
+    addTearDown(file.deleteSync);
+    final kept = File('${shelf.folder.path}/20300314T080000-0700.jpg');
+    expect(made, isTrue);
+    expect(file.path, isNot(kept.path));
+    expect(file.readAsBytesSync(), kept.readAsBytesSync());
+    expect(shelf.files, hasLength(3));
+  });
+
   /// Every photo on the shelf by its path, with what is in it.
   Map<String, String> kept(Shelf shelf) => {
     for (final f in shelf.folder.listSync(recursive: true).whereType<File>())
