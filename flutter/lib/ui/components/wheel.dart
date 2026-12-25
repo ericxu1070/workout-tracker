@@ -69,6 +69,7 @@ class _Turn {
   final ValueNotifier<double> at;
   late final AnimationController _glide;
   int _stop;
+  double _way = 0;
   bool turned = false;
   bool over = false;
 
@@ -87,10 +88,15 @@ class _Turn {
 
   void grab() => _glide.stop();
 
-  void drag(double by) => _to(at.value - by / Sizes.wheelStop);
+  void drag(double by) {
+    if (by != 0) _way = by.sign;
+    _to(at.value - by / Sizes.wheelStop);
+  }
 
+  /// Glides on at [speed] the way the finger last moved. The speed of a finger
+  /// that braked just before it lifted can come out the other way.
   void drop(double speed) {
-    final v = -speed / Sizes.wheelStop;
+    final v = speed.sign == _way ? -speed / Sizes.wheelStop : 0.0;
     final x = at.value;
     final reach = glides ? FrictionSimulation(_drag, x, v).finalX : x;
     final to = reach.round().clamp(0, stops.length - 1).toDouble();

@@ -891,4 +891,35 @@ void main() {
       await close(t);
     });
   }
+
+  testWidgets('a drag that brakes before the lift never glides back', (
+    t,
+  ) async {
+    for (final way in [-1, 1]) {
+      for (final brake in [1, 2, 3, 4, 6]) {
+        final (h, n) = await start(t);
+        final l = '$n set 1 weight';
+        var ms = 0;
+        final g = await t.startGesture(t.getCenter(field(l)));
+        Future<void> move(double dy) async {
+          ms += 8;
+          await g.moveBy(Offset(0, dy), timeStamp: Duration(milliseconds: ms));
+          await t.pump(const Duration(milliseconds: 8));
+        }
+
+        await move(way * 9);
+        for (var i = 0; i < 12; i++) {
+          await move(way * 12);
+        }
+        for (var i = 0; i < brake; i++) {
+          await move(way * 0.4);
+        }
+        await g.up(timeStamp: Duration(milliseconds: ms + 4));
+        await rest(t);
+        final past = (int.parse(val(t, l)) - 190) / 5 * -way;
+        expect(past, greaterThanOrEqualTo(6), reason: '$way, $brake');
+        await close(t);
+      }
+    }
+  });
 }
