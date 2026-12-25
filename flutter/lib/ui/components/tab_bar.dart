@@ -63,9 +63,10 @@ class Segmented extends StatelessWidget {
           onSelect: onSelect,
           thumb: p.pill,
           ring: p.thumbRing,
+          corner: Radii.md - Space.xs,
           pager: pager,
           frame: DecoratedBox(
-            decoration: ShapeDecoration(color: p.fill, shape: _stadium),
+            decoration: ShapeDecoration(color: p.fill, shape: Radii.control),
           ),
           cellHeight: wraps
               ? math.max(Sizes.segment, tall + Space.sm * 2)
