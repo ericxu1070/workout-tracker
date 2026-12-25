@@ -1,7 +1,8 @@
 import Flutter
 import Vision
 
-/// Apple Vision's body pose and face detectors for `lib/account/landmarks.dart`, answering as `Landmarks.kt` does on Android.
+/// Apple Vision's body pose and face detectors for `lib/account/landmarks.dart`: `find` reads the photo at `path` and answers each
+/// landmark, or with `face` the eyes, as `[x, y, confidence]`, from 0 to 1 across and down the photo upright; empty when it shows no one.
 enum Landmarks {
   private static let joints: [(String, VNHumanBodyPoseObservation.JointName)] = [
     ("leftEar", .leftEar), ("rightEar", .rightEar),

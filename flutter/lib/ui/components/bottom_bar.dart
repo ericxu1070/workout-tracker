@@ -175,8 +175,9 @@ class _RenderMeasured extends RenderProxyBox {
 }
 
 /// A screen's [body] filling it, with [bottom] floating over the body's end,
-/// so the page runs under its bottom controls. [body] gets the
-/// height [bottom] takes, to pad its end by so its last row scrolls clear.
+/// so the page runs under its bottom controls. [body] gets the height that
+/// [bottom] or the keyboard over it takes, to pad its end by so its last
+/// row scrolls clear.
 class OverBottom extends StatefulWidget {
   const OverBottom({super.key, required this.body, this.bottom});
 
@@ -193,9 +194,13 @@ class _OverBottomState extends State<OverBottom> {
   @override
   Widget build(BuildContext context) {
     final bottom = widget.bottom;
+    final room = math.max(
+      bottom == null ? 0.0 : _room,
+      MediaQuery.viewInsetsOf(context).bottom,
+    );
     return Stack(
       children: [
-        Positioned.fill(child: widget.body(bottom == null ? 0 : _room)),
+        Positioned.fill(child: BottomRoom(room, child: widget.body(room))),
         if (bottom != null)
           Positioned(
             left: 0,
@@ -211,4 +216,18 @@ class _OverBottomState extends State<OverBottom> {
       ],
     );
   }
+}
+
+/// The height of the controls or keyboard over the end of the page around it,
+/// for what has to scroll clear of them.
+class BottomRoom extends InheritedWidget {
+  const BottomRoom(this.room, {super.key, required super.child});
+
+  final double room;
+
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<BottomRoom>()?.room ?? 0;
+
+  @override
+  bool updateShouldNotify(BottomRoom oldWidget) => room != oldWidget.room;
 }

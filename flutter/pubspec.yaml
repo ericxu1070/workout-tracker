@@ -41,6 +41,8 @@ flutter:
     - assets/form/figure-male-normal.bin
     - assets/form/figure-female-bodybuilder.bin
     - assets/form/figure-female-normal.bin
+    - path: assets/pose/
+      platforms: [android]
     - assets/voice/brian/
     - assets/voice/lily/
   fonts:

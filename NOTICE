@@ -62,6 +62,17 @@ Strength norms (flutter/lib/engine/strength_norms.dart)
   curves are shipped: no lifter's name or result is included, and none of the
   project's source code (AGPL) is used or included.
 
+Photo alignment models (flutter/assets/pose/, Android only)
+
+  movenet_thunder.tflite is MoveNet SinglePose Thunder, TFLite float16,
+  version 4, from https://www.kaggle.com/models/google/movenet
+  blazeface.tflite is BlazeFace short range, float16, version 1, from
+  https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector
+  Both files are unchanged.
+
+  Copyright Google LLC. Licensed under the Apache License, Version 2.0:
+  https://www.apache.org/licenses/LICENSE-2.0
+
 Food photo model (flutter/assets/food/model.tflite and text.bin)
 
   The image encoder of PE-Core-T16-384 (Perception Encoder), converted to

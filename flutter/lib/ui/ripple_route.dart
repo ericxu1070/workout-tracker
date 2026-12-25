@@ -3,38 +3,45 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/widgets.dart';
 
+import 'components.dart';
 import 'theme.dart';
 
 /// A page that opens as a circle growing from [center], in global
 /// coordinates, until it covers the screen, and shrinks back into it; the
 /// page under it stays still, and the open page is not clipped.
-class RippleRoute<T> extends PageRouteBuilder<T> {
+class RippleRoute<T> extends PageRouteBuilder<T> with EdgeBack<T> {
   RippleRoute({
     required this.center,
     required super.pageBuilder,
     required Duration forward,
     required Duration reverse,
     super.settings,
-  }) : super(
-         transitionDuration: forward,
-         reverseTransitionDuration: reverse,
-         transitionsBuilder: (context, animation, _, child) {
-           final grown = CurvedAnimation(
-             parent: animation,
-             curve: Motion.rippleEase,
-             reverseCurve: Motion.rippleEase.flipped,
-           );
-           return AnimatedBuilder(
-             animation: animation,
-             builder: (context, page) => ClipOval(
-               clipBehavior: animation.isCompleted ? Clip.none : Clip.antiAlias,
-               clipper: _Circle(center, grown),
-               child: page,
-             ),
-             child: RepaintBoundary(child: child),
-           );
-         },
-       );
+  }) : super(transitionDuration: forward, reverseTransitionDuration: reverse);
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final grown = popGestureInProgress
+        ? animation
+        : CurvedAnimation(
+            parent: animation,
+            curve: Motion.rippleEase,
+            reverseCurve: Motion.rippleEase.flipped,
+          );
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, page) => ClipOval(
+        clipBehavior: animation.isCompleted ? Clip.none : Clip.antiAlias,
+        clipper: _Circle(center, grown),
+        child: page,
+      ),
+      child: RepaintBoundary(child: edgeBack(child)),
+    );
+  }
 
   final Offset center;
 

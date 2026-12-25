@@ -521,30 +521,44 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
                 child: SmallPill('Swap', () => widget.onSwap(ex)),
               ),
               if (ex.swappedFrom != null && ex.weight != null)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: Space.lg),
-                  child: Txt(lb(ex.weight!), weightText, color: p.fg2),
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: Space.lg),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Txt(
+                        targetText(ex.weight!),
+                        weightText,
+                        color: p.fg2,
+                      ),
+                    ),
+                  ),
                 )
               else
-                Pressable(
-                  onTap: () => widget.onEditWeight(ex),
-                  label: 'Change ${ex.name} weight',
-                  child: SizedBox(
-                    height: Sizes.tapTarget,
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: Space.lg,
-                      ),
-                      child: Center(
-                        widthFactor: 1,
-                        child: ExcludeSemantics(
-                          child: Txt(
-                            switch (ex.weight ?? widget.start) {
-                              final w? => lb(w),
-                              null => 'Set weight',
-                            },
-                            weightText,
-                            color: p.accent,
+                Flexible(
+                  child: Pressable(
+                    onTap: () => widget.onEditWeight(ex),
+                    label: 'Change ${ex.name} weight',
+                    child: SizedBox(
+                      height: Sizes.tapTarget,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: Space.lg,
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          child: ExcludeSemantics(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Txt(
+                                switch (ex.weight ?? widget.start) {
+                                  final w? => targetText(w),
+                                  null => 'Set weight',
+                                },
+                                weightText,
+                                color: p.accent,
+                              ),
+                            ),
                           ),
                         ),
                       ),
