@@ -181,7 +181,7 @@ class _Popout extends StatelessWidget {
   const _Popout({
     required this.turn,
     required this.grown,
-    required this.anchor,
+    required this.box,
     required this.textOf,
     required this.boxed,
     required this.style,
@@ -195,7 +195,7 @@ class _Popout extends StatelessWidget {
 
   final _Turn turn;
   final Animation<double> grown;
-  final Rect Function() anchor;
+  final Rect box;
   final String Function(int) textOf;
 
   /// The number's style in the box, and in the middle of the wheel.
@@ -235,7 +235,6 @@ class _Popout extends StatelessWidget {
     final at = turn.at.value;
     final line = textHeight(context, '0', style);
     final pitch = math.max(line * 0.95, Sizes.wheelPitch);
-    final box = anchor();
     final mid = box.center;
     final tall = _second * pitch + line * _scale(2) / 2 + Space.sm;
     final open = Rect.fromLTRB(
