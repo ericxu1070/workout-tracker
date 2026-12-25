@@ -12,6 +12,7 @@ import '../log/events.dart';
 import '../log/rhythm.dart';
 import '../log/time.dart';
 import '../platform/alarms.dart';
+import '../platform/screen.dart';
 import '../settings/prefs.dart';
 import '../ui/components.dart';
 import '../ui/sheets.dart';
@@ -214,6 +215,8 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   Stamp? _lastIdle;
   bool _starting = false;
   bool _left = false;
+  final _keep = KeepOn();
+  late int _touchedSec = _now.epochSecond;
   final _startWeights = <(String, String, Tier), int>{};
   final _rated = <(String, String), int>{};
 
@@ -248,14 +251,34 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     if (on == (_tick != null)) return;
     _tick?.cancel();
     _tick = on
-        ? Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}))
+        ? Timer.periodic(const Duration(seconds: 1), (_) {
+            _holdScreen();
+            setState(() {});
+          })
         : null;
+    if (!on) _keep(false);
   }
+
+  /// Keeps the screen on while this page is in front and no rest runs, until
+  /// 10 minutes after the last touch, logged set or rest.
+  void _holdScreen() {
+    final now = _now;
+    final since = math.max(_touchedSec, _prefs.restEndMillis ~/ 1000);
+    _keep(
+      _prefs.keepScreenOn &&
+          (ModalRoute.isCurrentOf(context) ?? true) &&
+          (restOf(_prefs, now)?.remainingSec ?? 0) == 0 &&
+          now.epochSecond - since < 600,
+    );
+  }
+
+  void _touch() => _touchedSec = _now.epochSecond;
 
   @override
   void dispose() {
     _tick?.cancel();
     _undoTimer?.cancel();
+    _keep(false);
     super.dispose();
   }
 
@@ -269,8 +292,12 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   AppState _after(AppState s, List<Event> events) =>
       events.fold(s, (s, e) => s.apply(Entry(0, _now, e)));
 
-  Future<List<Entry>> _emit(List<Event> events, {Stamp? at}) =>
-      events.isEmpty ? Future.value(const []) : widget.onEvents(events, at: at);
+  Future<List<Entry>> _emit(List<Event> events, {Stamp? at}) {
+    _touch();
+    return events.isEmpty
+        ? Future.value(const [])
+        : widget.onEvents(events, at: at);
+  }
 
   void _startRest(Exercise ex, int setIndex) {
     final sec =
@@ -293,7 +320,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
 
   void _armRest() {
     final end = _prefs.restEndMillis;
-    if (end == 0) return;
+    if (end <= _now.epochSecond * 1000) return;
     if (!_prefs.restAlerts) {
       widget.alarms.cancelRest();
       return;
@@ -763,6 +790,12 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
                 ),
               ],
             ],
+          ),
+          Positioned.fill(
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (_) => _touch(),
+            ),
           ),
         ],
       ),
