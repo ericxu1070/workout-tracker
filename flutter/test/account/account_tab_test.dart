@@ -179,9 +179,9 @@ void main() {
     expect(changeLine(795, then, now.date), startsWith('No change since '));
   });
 
-  test('friendNumber is the best of the last 90 days, or none', () {
+  test('friendNumber is the best of the 90 days up to the last workout', () {
     final squat = NormLift.lifts.first;
-    int? of(List<FriendLift> l) => friendNumber(squat, l, now.date);
+    int? of(List<FriendLift> l) => friendNumber(squat, l);
     expect(
       of([
         friendLift('squat', 200, 315),
@@ -191,7 +191,11 @@ void main() {
       ]),
       285,
     );
-    expect(of([friendLift('squat', 91, 315)]), isNull);
+    expect(
+      of([friendLift('squat', 241, 315), friendLift('squat', 150, 265)]),
+      265,
+    );
+    expect(of([friendLift('bench', 1, 400)]), isNull);
     expect(of([]), isNull);
   });
 
@@ -269,4 +273,44 @@ void main() {
     expect(find.text('230 lb'), findsOneWidget);
     expect(find.text('285 lb'), findsNothing);
   });
+
+  for (final (name, history) in [
+    (
+      'a stopped lift',
+      {
+        150: {'deadlift': 345},
+        2: {'squat': 265, 'bench': 205},
+      },
+    ),
+    ('a layoff', {150: all}),
+  ]) {
+    testWidgets('$name reads the same for you and a friend', (tester) async {
+      await tester.pumpWidget(
+        app(
+          tab(
+            await storeOf([]),
+            state: log(history),
+            friends: [
+              (
+                id: 'jo',
+                name: 'Jo Park',
+                lifts: [
+                  for (final MapEntry(key: day, value: lifts)
+                      in history.entries)
+                    for (final MapEntry(:key, :value) in lifts.entries)
+                      friendLift(key, day, value),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final lb in all.values) {
+        expect(find.text('$lb lb'), findsNWidgets(2));
+      }
+      expect(find.text('None'), findsNothing);
+      expect(find.textContaining('in the last'), findsNothing);
+    });
+  }
 }

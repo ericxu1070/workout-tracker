@@ -292,12 +292,22 @@ class LifterCard extends StatefulWidget {
 }
 
 /// [lift]'s number for a friend: the best estimated 1RM of the
-/// [standingDays] days before [today], null with none.
-int? friendNumber(NormLift lift, List<FriendLift> lifts, Day today) {
-  final from = today.minusDays(standingDays);
-  return maxWithOrNull([
+/// [standingDays] days up to their last workout with it, as [rated] takes the
+/// user's own, null when they never logged it.
+int? friendNumber(NormLift lift, List<FriendLift> lifts) {
+  final done = [
     for (final l in lifts)
-      if (l.exercise == lift.id && !l.startedAt.date.isBefore(from)) l.e1rm,
+      if (l.exercise == lift.id) l,
+  ];
+  final last = maxWithOrNull(
+    done.map((l) => l.startedAt),
+    (a, b) => a.compareTo(b),
+  );
+  if (last == null) return null;
+  final from = last.minusDays(standingDays);
+  return maxWithOrNull([
+    for (final l in done)
+      if (!l.startedAt.isBefore(from)) l.e1rm,
   ], (a, b) => a.compareTo(b));
 }
 
@@ -440,7 +450,7 @@ class _LifterCardState extends State<LifterCard> {
                 children: [
                   Expanded(
                     child: Txt(
-                      'Best in the last $standingDays days',
+                      'Best of the $standingDays days up to each lift\'s last workout',
                       TextStyles.footnote,
                       color: p.fg2,
                     ),
@@ -480,7 +490,7 @@ class _LifterCardState extends State<LifterCard> {
     final p = RepsilonTheme.of(context);
     final theirs = switch (friend?.lifts) {
       null => '…',
-      final l => switch (friendNumber(lift, l, widget.today)) {
+      final l => switch (friendNumber(lift, l)) {
         null => 'None',
         final n => '$n lb',
       },
