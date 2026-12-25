@@ -108,6 +108,21 @@ void main() {
     expect(answers, [(hour: 11, minute: 30)]);
   });
 
+  testWidgets('a screen reader steps the hour and activates Done', (
+    tester,
+  ) async {
+    final reader = tester.ensureSemantics();
+    final answers = await ask(tester, (hour: 9, minute: 30));
+    expect(find.bySemanticsLabel(':'), findsNothing);
+    tester.semantics.increase(find.semantics.byLabel('Hour'));
+    await tester.pumpAndSettle();
+    expect(find.semantics.byValue('10'), findsOne);
+    tester.semantics.tap(find.semantics.byLabel('Done'));
+    await tester.pumpAndSettle();
+    expect(answers, [(hour: 10, minute: 30)]);
+    reader.dispose();
+  });
+
   testWidgets('Cancel answers nothing, and a typed 13 cannot be Done', (
     tester,
   ) async {
