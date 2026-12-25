@@ -909,10 +909,13 @@ class _WarmupsState extends State<Warmups> {
               ),
               Disclosed(
                 open: _done,
-                child: Txt(
-                  plural(sets.length, 'warm-up'),
-                  TextStyles.body,
-                  color: p.fg2,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Txt(
+                    plural(sets.length, 'warm-up'),
+                    TextStyles.body,
+                    color: p.fg2,
+                  ),
                 ),
               ),
             ],

@@ -216,7 +216,6 @@ List<Widget> swapSheet(
     if (q.isEmpty)
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
         child: Row(
           spacing: Space.sm,
           children: [
