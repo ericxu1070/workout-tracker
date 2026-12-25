@@ -57,7 +57,7 @@ Widget app(
   double width = 360,
   double scale = 1,
 }) {
-  final p = palette ?? Palettes.of(true, Tint.blue);
+  final p = palette ?? Palettes.of(true, Tint.iris);
   return WidgetsApp(
     color: p.accent,
     debugShowCheckedModeBanner: false,

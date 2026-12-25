@@ -85,7 +85,7 @@ void main() {
       'celebrations',
     ]);
     final p = Prefs(s.gzclp);
-    expect(p.theme, (mode: Mode.light, tint: Tint.green));
+    expect(p.theme, (mode: Mode.light, tint: Tint.pine));
     expect(p.rest('t1'), 240);
     expect(p.rest('t2'), 120);
     expect(p.lastSyncMillis, 1900000000123);
@@ -278,7 +278,7 @@ void main() {
       expect(done!.skipped, isEmpty);
       expect(_dump(s), {
         'gzclp/mode': 'Light',
-        'gzclp/tint': 'Orange',
+        'gzclp/tint': 'Pine',
         'gzclp/workout_mode': 1,
         'gzclp/water_goal_override_ml': 0,
         'carryover/migrated': true,

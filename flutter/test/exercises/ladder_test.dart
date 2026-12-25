@@ -62,10 +62,10 @@ Future<(AppModel, _Routes)> _open(
         data: MediaQuery.of(context)
             .copyWith(textScaler: TextScaler.linear(scale)),
         child: RepsilonTheme(
-          palette: Palettes.of(true, Tint.blue),
+          palette: Palettes.of(true, Tint.iris),
           child: DefaultTextStyle(
             style: TextStyles.body.copyWith(
-              color: Palettes.of(true, Tint.blue).fg,
+              color: Palettes.of(true, Tint.iris).fg,
             ),
             child: child!,
           ),
