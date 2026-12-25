@@ -56,6 +56,19 @@ int? predictWeight(
   return before?.weight ?? _usual(state, ex, setIndex) ?? ex.weight ?? fallback;
 }
 
+/// The last logged set of [ex] this workout, when it fell short of its target,
+/// sets are left after it, and they still start at its weight.
+SetLogged? missedSet(AppState state, Exercise ex, Efforts efforts) {
+  final last = _before(state, ex, ex.scheme.sets + 1);
+  return last != null &&
+          last.count < ex.scheme.reps &&
+          last.setIndex < ex.scheme.sets &&
+          predictWeight(state, ex, last.setIndex + 1, efforts: efforts) ==
+              last.weight
+      ? last
+      : null;
+}
+
 SetLogged? _before(AppState state, Exercise ex, int setIndex) {
   final today = state.active?.sets ?? const {};
   for (var i = setIndex - 1; i >= 1; i--) {

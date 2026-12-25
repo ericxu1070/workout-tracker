@@ -1,0 +1,84 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/log/commands.dart';
+
+import 'harness.dart';
+
+void main() {
+  /// A workout with [reps] done on the squat's first sets, at 190.
+  Host squats(List<int> reps) {
+    final h = gzclp();
+    h.seed(Commands.start(h.state, h.clock));
+    final ex = h.state.sessionExercises().first;
+    for (final (i, r) in reps.indexed) {
+      h.seed(
+        Commands.logSet(h.state, ex, i + 1, r, 190, h.clock, h.restTargets),
+      );
+    }
+    return h;
+  }
+
+  String weight(WidgetTester t, int set) =>
+      shownNumber(t, 'Squat set $set weight');
+  final offer = find.text('Go lighter from here?', findRichText: true);
+
+  testWidgets('a missed set offers one step less, and one tap gives it to the '
+      'sets left without a write or a change to the program', (t) async {
+    final h = squats([3, 2]);
+    await open(t, h);
+    final writes = h.batches.length;
+    expect(offer, findsOneWidget);
+    expect([for (var i = 1; i <= 5; i++) weight(t, i)], List.filled(5, '190'));
+    final lower = 190 - h.state.step('squat');
+    await tapText(t, 'Use $lower lb');
+    await t.pumpAndSettle();
+    expect(offer, findsNothing);
+    expect(
+      [for (var i = 1; i <= 5; i++) weight(t, i)],
+      ['190', '190', '$lower', '$lower', '$lower'],
+    );
+    expect(h.batches.length, writes);
+    expect(h.state.sessionExercises().first.weight, 190);
+    await tapWrite(t, 'Log Squat set 3');
+    expect(weight(t, 4), '$lower');
+    expect(offer, findsNothing);
+    await close(t);
+  });
+
+  testWidgets('ignored, it changes nothing', (t) async {
+    final h = squats([2]);
+    await open(t, h);
+    expect(offer, findsOneWidget);
+    await tapWrite(t, 'Log Squat set 2');
+    await t.pumpAndSettle();
+    expect(weight(t, 3), '190');
+    await close(t);
+  });
+
+  testWidgets('no offer after a set that met its target, or with no set left', (
+    t,
+  ) async {
+    for (final reps in [
+      <int>[],
+      [3],
+      [2, 3],
+      [3, 3, 3, 3, 1],
+    ]) {
+      await open(t, squats(reps));
+      expect(offer, findsNothing, reason: '$reps');
+      await close(t);
+    }
+  });
+
+  testWidgets('clearing the missed set takes the lower weight back', (t) async {
+    final h = squats([3, 2]);
+    await open(t, h);
+    final lower = 190 - h.state.step('squat');
+    await tapText(t, 'Use $lower lb');
+    await t.pumpAndSettle();
+    await tapWrite(t, 'Clear Squat set 2');
+    await tapWrite(t, 'Log Squat set 2');
+    await t.pumpAndSettle();
+    expect(weight(t, 3), '190');
+    await close(t);
+  });
+}

@@ -149,6 +149,8 @@ class SessionScreen extends StatelessWidget {
     required this.onUseSuggestion,
     this.startWeights = const {},
     this.efforts = const {},
+    this.lighter,
+    this.onLighter,
     this.onBack,
     this.formSeen,
     this.onFormSeen,
@@ -187,6 +189,11 @@ class SessionScreen extends StatelessWidget {
   /// The effort check's weight for the sets after the set it rated, by
   /// exercise and tier: that set's index and the weight.
   final Efforts efforts;
+
+  /// The lower weight to offer for the sets left after a missed one, and
+  /// what takes it.
+  final int? Function(Exercise)? lighter;
+  final void Function(Exercise, int)? onLighter;
 
   @override
   Widget build(BuildContext context) {
@@ -259,6 +266,8 @@ class SessionScreen extends StatelessWidget {
                   formOnce: formOnce == ex.id && next?.tier == ex.tier,
                   onFormSeen: () => onFormSeen?.call(ex.id),
                   effort: efforts[(ex.id, ex.tier)],
+                  lighter: lighter?.call(ex),
+                  onLighter: onLighter,
                 ),
               ],
             ],
@@ -408,6 +417,8 @@ class ExerciseBlock extends StatefulWidget {
     this.formOnce = false,
     this.onFormSeen,
     this.effort,
+    this.lighter,
+    this.onLighter,
   });
 
   final AppState state;
@@ -434,6 +445,8 @@ class ExerciseBlock extends StatefulWidget {
   /// The set the effort check rated and the weight the sets after it start
   /// at, until another set is logged.
   final (int, int)? effort;
+  final int? lighter;
+  final void Function(Exercise, int)? onLighter;
 
   @override
   State<ExerciseBlock> createState() => _ExerciseBlockState();
@@ -590,7 +603,11 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
               top: Space.xs,
               end: Space.sm,
             ),
-            child: Suggestion(w, () => widget.onUseSuggestion(ex, w)),
+            child: Suggestion(
+              w,
+              () => widget.onUseSuggestion(ex, w),
+              text: recentEasy,
+            ),
           ),
         const SizedBox(height: Space.sm),
         LayoutBuilder(
@@ -773,6 +790,18 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
               ),
           ],
         ),
+        if (widget.lighter case final w?)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              top: Space.sm,
+              end: Space.sm,
+            ),
+            child: Suggestion(
+              w,
+              () => widget.onLighter?.call(ex, w),
+              text: 'Go lighter from here?',
+            ),
+          ),
       ],
     );
   }

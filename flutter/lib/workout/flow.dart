@@ -9,7 +9,9 @@ import '../engine/program.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
+import '../log/predict.dart';
 import '../log/rhythm.dart';
+import '../log/stats.dart';
 import '../log/time.dart';
 import '../platform/alarms.dart';
 import '../platform/screen.dart';
@@ -95,6 +97,20 @@ int effortWeight(
     math.min(floor, weight),
     weight + effort.steps * state.step(ex.id),
   );
+}
+
+/// The weight to offer for the sets left after [ex]'s last logged set missed
+/// its target: one step down, null when there is no lower one.
+int? lighterWeight(
+  AppState state,
+  Exercise ex,
+  Efforts efforts,
+  Plates plates,
+) {
+  final missed = missedSet(state, ex, efforts);
+  if (missed == null) return null;
+  final w = effortWeight(state, ex, missed.weight, Effort.hard, plates);
+  return w < missed.weight ? w : null;
 }
 
 /// The rest running in the bottom bar.
@@ -350,13 +366,29 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     _afterEffort(s);
   }
 
+  void _goLighter(Exercise ex, int w) {
+    final a = _state.active;
+    final missed = missedSet(_state, ex, _prefs.efforts(a?.id ?? ''));
+    if (a == null || missed == null) return;
+    setState(
+      () => _prefs.setEfforts(a.id, {
+        ..._prefs.efforts(a.id),
+        (ex.id, ex.tier): (missed.setIndex, w),
+      }),
+    );
+    _syncNotice();
+  }
+
   /// Drops the answer given for set [i] of [ex] when it was for another
-  /// weight than [w].
-  void _forgetEffort(AppState before, Exercise ex, int i, int w) {
+  /// weight than [w], or for a missed set that [reps] no longer misses.
+  void _forgetEffort(AppState before, Exercise ex, int i, int w, int reps) {
     final a = before.active!;
     final answers = _prefs.efforts(a.id);
     if (answers[(ex.id, ex.tier)]?.$1 != i) return;
-    if ((a.at(ex, i)?.event.weight ?? _rated[(a.id, ex.id)]) == w) return;
+    final old = a.at(ex, i)?.event;
+    final made =
+        old != null && old.count < ex.scheme.reps && reps >= ex.scheme.reps;
+    if (!made && (old?.weight ?? _rated[(a.id, ex.id)]) == w) return;
     _prefs.setEfforts(a.id, {...answers}..remove((ex.id, ex.tier)));
   }
 
@@ -477,7 +509,9 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       customRest: _rests.custom,
       maxAttempt: maxAttempt,
     );
-    if (set.isNotEmpty) _forgetEffort(before, ex, i, w);
+    if (set.isNotEmpty) {
+      _forgetEffort(before, ex, i, w, math.min(r, right ?? r));
+    }
     final written = await _emit([
       if (set.isNotEmpty && w != ex.weight && neverLogged(before, ex.id))
         ...Commands.editWeight(before, ex, w),
@@ -519,8 +553,13 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
 
   /// Takes the set out of the log and stops its rest; whether it did.
   Future<bool> _unlog(Exercise ex, int i) async {
-    final written = await _emit(Commands.clearSet(_state, ex, i));
+    final before = _state;
+    final old = before.active?.at(ex, i)?.event;
+    final written = await _emit(Commands.clearSet(before, ex, i));
     if (written.isEmpty || !mounted) return false;
+    if (old != null) {
+      _forgetEffort(before, ex, i, old.weight, ex.scheme.reps);
+    }
     _cancelRestFor(ex, i);
     return true;
   }
@@ -731,6 +770,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
         onBack: widget.onBack,
       );
     }
+    final efforts = _prefs.efforts(a.id);
     return SessionScreen(
       state: s,
       now: _now,
@@ -747,7 +787,9 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       onEnd: _end,
       onUseSuggestion: (ex, w) => _emit(Commands.editWeight(_state, ex, w)),
       startWeights: _swapWeights,
-      efforts: _prefs.efforts(a.id),
+      efforts: efforts,
+      lighter: (ex) => lighterWeight(s, ex, efforts, plates),
+      onLighter: _goLighter,
       onBack: widget.onBack,
       formSeen: _prefs.level == 'noob' ? _prefs.formSeen : null,
       onFormSeen: (id) => _prefs.formSeen = {..._prefs.formSeen, id},
