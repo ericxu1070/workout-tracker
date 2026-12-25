@@ -39,8 +39,8 @@ typedef _Link = ({String uri, String name, String folder});
 /// The progress photos on [inner], the gallery's, and those picked from the
 /// phone's gallery: a link to each one on this phone, listed in
 /// [file] and shown through the app's own copy in [shown], made from the
-/// photo when it is absent, and a copy in [copies] of each one the app may
-/// not keep reading, such as a photo only in the cloud. A link whose
+/// photo when it is absent or empty, and a copy in [copies] of each one the
+/// app may not keep reading, such as a photo only in the cloud. A link whose
 /// original is gone from the phone stays listed, as gone, and keeps its
 /// copy in [shown]; only removing the link deletes that copy, and never
 /// touches the original. It tells its listeners when a check changes what
@@ -188,7 +188,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
   /// Whether [photo] is a link with nothing to show: the app has no copy.
   bool missing(File photo) {
     final l = _linkOf(photo);
-    return l != null && !_shown(l).existsSync();
+    return l != null && !stored(_shown(l));
   }
 
   /// Whether [photo] is a link whose original no longer opens.
@@ -251,15 +251,16 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
     if (now() == null) return false;
     if (!opens) return _gone.add(l.uri);
     final changed = _gone.remove(l.uri);
-    if (_shown(now()!).existsSync()) return changed;
+    if (stored(_shown(now()!))) return changed;
     final part = File('${_shown(l).path}.copy.part')
       ..parent.createSync(recursive: true);
     try {
       await gallery.copy(l.uri, part);
+      flushed(part);
     } on Object {
       return changed;
     }
-    if (now() case final k? when !_shown(k).existsSync()) {
+    if (now() case final k? when !stored(_shown(k))) {
       part.renameSync((_shown(k)..parent.createSync(recursive: true)).path);
     } else {
       part.deleteSync();
@@ -293,9 +294,8 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
     if (out.existsSync() || linked(out)) {
       throw StateError('$name is there already');
     }
-    photo
-      ..copySync(out.path)
-      ..deleteSync();
+    flushed(photo.copySync('${out.path}.part')).renameSync(out.path);
+    photo.deleteSync();
     _links = [..._links, l];
     _save();
     return out;

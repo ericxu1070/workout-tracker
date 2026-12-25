@@ -34,7 +34,6 @@ void main() {
     h.seed(Commands.logSet(h.state, squat, 1, 3, 190, h.clock, h.restTargets));
     await open(tester, h);
     await tapLabel(tester, '${squat.name} set 1 weight');
-    await tapLabel(tester, 'Type ${squat.name} set 1 weight');
     await pressKeys(tester, '47');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump(const Duration(milliseconds: 500));

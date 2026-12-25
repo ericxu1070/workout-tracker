@@ -324,6 +324,20 @@ void main() {
     },
   );
 
+  test('an empty readable copy, as a power cut leaves, is made again from '
+      'Photos', () async {
+    final log = logOf(meals());
+    await log.load();
+    final m = await log.add([
+      shot([1, 2]),
+    ], noon);
+    m.file.writeAsBytesSync(const []);
+    final again = logOf(meals());
+    await again.load();
+    await settle();
+    await whole(again, [1, 2]);
+  });
+
   test('allowed at the first photo: older ones move as well', () async {
     photos.access = 'undetermined';
     old('food/20300101T080000-0700.jpg', [5]);

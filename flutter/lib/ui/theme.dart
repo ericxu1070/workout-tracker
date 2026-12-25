@@ -790,6 +790,16 @@ abstract final class Sizes {
   /// than a page takes on iOS, so a wheel under the finger wins.
   static const wheelSlop = 8.0;
 
+  /// How far a finger may stray while it holds a number still to turn it.
+  static const wheelStill = 4.0;
+
+  /// How far a finger moves to turn a number by one.
+  static const wheelStop = 24.0;
+
+  /// The least room between two numbers on a wheel, so the ones by the edge
+  /// show past a thumb on the middle.
+  static const wheelPitch = 40.0;
+
   /// How far outside a muscle a tap on the map still picks it.
   static const hitSlop = 12.0;
 
@@ -968,6 +978,15 @@ abstract final class Motion {
     stiffness: 400,
     ratio: 1,
   );
+
+  /// A number's box growing into its wheel, its way back once a number has
+  /// landed, how long a set that scrolls is held before it turns, and the one
+  /// showing of how it turns.
+  static const wheelIn = Duration(milliseconds: 200);
+  static const wheelOut = Duration(milliseconds: 240);
+  static const wheelHold = Duration(milliseconds: 200);
+  static const wheelHint = Duration(milliseconds: 2400);
+  static const wheelHintWait = Duration(milliseconds: 700);
 
   /// DESIGN rule 4: two controls swapping in one place.
   static const fadeIn = Duration(milliseconds: 120);
