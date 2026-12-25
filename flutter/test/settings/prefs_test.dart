@@ -23,13 +23,13 @@ String _kotlin(Object? out, Json file) {
   final o = {...out! as Json}..remove('saveToGallery');
   String? saved(String key) => (file[key] as List<Object?>?)?[1] as String?;
   final old = saved('theme');
-  if (!file.containsKey('tint') &&
+  if (!Tint.values.any((t) => t.id == saved('tint')) &&
       (old == null ||
           migrateTheme(
                 old == 'glass' ? 'midnight' : old,
                 saved('laptop_theme'),
-              ) ==
-              Prefs.defaultTheme)) {
+              ).tint ==
+              Prefs.defaultTheme.tint)) {
     o['theme'] = {...o['theme'] as Json, 'tint': Prefs.defaultTheme.tint.id};
   }
   return jsonEncode(o);

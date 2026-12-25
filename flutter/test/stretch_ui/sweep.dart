@@ -28,7 +28,7 @@ Future<void> sweep(
   for (final density in densities) {
     for (var width = 320; width <= 440; width++) {
       for (final scale in at) {
-        if ((width + at.indexOf(scale)).isOdd == (density == 2)) continue;
+        if ((width + scales.indexOf(scale)).isOdd == (density == 2)) continue;
         final at = '$width dp, ${scale}x text, ${density}x density';
         tester.view
           ..devicePixelRatio = density
