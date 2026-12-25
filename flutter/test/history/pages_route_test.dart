@@ -145,12 +145,6 @@ void main() {
     );
     double strengthOffset() =>
         tester.state<ScrollableState>(strength.first).position.pixels;
-    await tester.scrollUntilVisible(
-      find.text('Strength'),
-      200,
-      scrollable: list.first,
-    );
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Strength').hitTestable().first);
     await tester.pumpAndSettle();
     await tester.drag(strength.first, const Offset(0, -300));

@@ -59,14 +59,6 @@ void main() {
     await sweep(
       tester,
       exercisesOf(recorder(), mapOpen: true),
-      prepare: () async {
-        await tester.scrollUntilVisible(
-          find.text('Body weight'),
-          300,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.pumpAndSettle();
-      },
       mayCut: const {'Search exercises'},
     );
   });

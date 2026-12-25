@@ -22,9 +22,9 @@ import 'lift_math.dart';
 
 /// The Exercises tab: a search field and three filters (muscle, equipment,
 /// and isometric or dynamic) that stay in reach as the page scrolls, the
-/// lifter's own lifts (the ones logged, most recent first with their
-/// estimated 1RM, then the program's others), the muscle map of the day, week
-/// or month, folded until opened, body weight and Strength, then every other
+/// muscle map of the day, week or month, folded until opened, body weight and
+/// Strength, then the lifter's own lifts (the ones logged, most recent first
+/// with their estimated 1RM, then the program's others) and every other
 /// exercise A to Z. Typing or filtering narrows both lists and hides the rest
 /// of the tab; what was typed and filtered stays for the next time the tab
 /// opens ([ExercisesFind]).
@@ -162,6 +162,29 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
           ),
         ),
       ),
+      if (!finding)
+        box(
+          Padding(
+            padding: const EdgeInsets.only(top: Space.lg),
+            child: _BodyAndStrength(
+              state: state,
+              today: today,
+              female: widget.female,
+              birthYear: widget.birthYear,
+              onBodyWeight: widget.onBodyWeight,
+              onStrength: widget.onStrength,
+              mapOpen: _mapOpen,
+              onMap: _toggleMap,
+              map: () => _SpanMap(
+                state,
+                today,
+                widget.female,
+                _span,
+                (s) => setState(() => _span = s),
+              ),
+            ),
+          ),
+        ),
       if (finding && mine.isEmpty && rest.isEmpty)
         box(
           Padding(
@@ -226,29 +249,6 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
           ),
         ),
       ],
-      if (!finding)
-        box(
-          Padding(
-            padding: const EdgeInsets.only(top: Space.xxl),
-            child: _BodyAndStrength(
-              state: state,
-              today: today,
-              female: widget.female,
-              birthYear: widget.birthYear,
-              onBodyWeight: widget.onBodyWeight,
-              onStrength: widget.onStrength,
-              mapOpen: _mapOpen,
-              onMap: _toggleMap,
-              map: () => _SpanMap(
-                state,
-                today,
-                widget.female,
-                _span,
-                (s) => setState(() => _span = s),
-              ),
-            ),
-          ),
-        ),
       if (rest.isNotEmpty) ...[
         box(
           GroupHeader(

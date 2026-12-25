@@ -120,8 +120,10 @@ void main() {
     expect(opened, ['squat']);
   });
 
-  testWidgets('his own lifts come first: the ones logged, then the rest of '
-      'the program, above the map and every other exercise', (tester) async {
+  testWidgets('the map, body weight and Strength rows, then his own lifts: '
+      'the ones logged, the rest of the program, then every other exercise', (
+    tester,
+  ) async {
     final r = recorder([
       for (final e in seed())
         if (e.$2 case SetLogged(exercise: 'deadlift')) ...[] else e,
@@ -152,9 +154,10 @@ void main() {
       isEmpty,
     );
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
-    expect(top('Lifts'), lessThan(top('Muscles worked')));
     expect(top('Muscles worked'), lessThan(top('Body weight')));
-    expect(top('Strength'), lessThan(top('More exercises')));
+    expect(top('Body weight'), lessThan(top('Strength')));
+    expect(top('Strength'), lessThan(top('Lifts')));
+    expect(top('Lifts'), lessThan(top('More exercises')));
 
     await show(tester, exercisesOf(empty()));
     expect(rows('own/'), isEmpty);
