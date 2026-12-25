@@ -258,17 +258,44 @@ Future<void> tapWrite(WidgetTester tester, String label) async {
   await tapLabel(tester, label);
 }
 
-/// Types [text] into the field labeled [label], opening the wheel's keypad
-/// where the number has a wheel.
+/// The number field labeled [label].
+Finder field(String label) =>
+    find.byWidgetPredicate((w) => w is NumberField && w.label == label);
+
+/// Drags the number labeled [label] by [stops], up for more, after a [hold]
+/// where a swipe scrolls the page instead.
+Future<void> turn(
+  WidgetTester tester,
+  String label,
+  int stops, {
+  bool hold = false,
+}) async {
+  await tester.ensureVisible(field(label));
+  await tester.pump();
+  final g = await tester.startGesture(tester.getCenter(field(label)));
+  await tester.pump(Duration(milliseconds: hold ? 250 : 10));
+  final up = -stops.sign * 1.0;
+  if (!hold) await g.moveBy(Offset(0, up * 9));
+  for (var i = 0; i < stops.abs() * 6; i++) {
+    await g.moveBy(Offset(0, up * 4));
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  await tester.pump(const Duration(milliseconds: 200));
+  await g.up();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 600));
+  await tester.pump(const Duration(milliseconds: 600));
+  await tester.pump();
+}
+
+/// Types [text] into the field labeled [label], opening its number pad where
+/// the number turns.
 Future<void> type(WidgetTester tester, String label, String text) async {
   Finder field() => find.descendant(
     of: find.bySemanticsLabel(label),
     matching: find.byType(EditableText),
   );
-  if (field().evaluate().isEmpty) {
-    await tapLabel(tester, label);
-    if (field().evaluate().isEmpty) await tapLabel(tester, 'Type $label');
-  }
+  if (field().evaluate().isEmpty) await tapLabel(tester, label);
   await tester.ensureVisible(field().first);
   await tester.pump();
   await tester.enterText(field().first, text);
