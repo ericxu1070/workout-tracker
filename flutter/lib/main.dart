@@ -95,6 +95,7 @@ Future<void> main() async {
     folder: android ? const ChannelSyncFolder() : null,
     food: foods.food,
   );
+  ExercisesAhead.install = await _install();
   ExercisesAhead.on = true;
   Onboarding.playData = playDataAllowed(package);
   runApp(
@@ -182,6 +183,18 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
 
 /// The app's version, as the Kotlin build's `VERSION_NAME`.
 const appVersion = String.fromEnvironment('VERSION_NAME', defaultValue: '2.0');
+
+/// Differs after every install or update of the app, which [appVersion] does
+/// not: iOS gives each a new folder.
+Future<String> _install() async {
+  if (Platform.isAndroid) {
+    return '${await filesChannel.invokeMethod<int>('updatedAt')}';
+  }
+  final app = File(Platform.resolvedExecutable).parent;
+  final code = File('${app.path}/Frameworks/App.framework/App');
+  final at = (await code.stat()).modified.millisecondsSinceEpoch;
+  return '${app.parent.uri.pathSegments.reversed.skip(1).first}-$at';
+}
 
 /// Where a photo is written before it goes into the gallery.
 Directory get _scratch => Directory('${Directory.systemTemp.path}/gallery');
