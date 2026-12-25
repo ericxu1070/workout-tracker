@@ -90,11 +90,12 @@ final class Account {
 
   int _generation = 0;
   Future<void> _refreshing = Future.value();
+  Future<void> _saving = Future.value();
 
   static const _refused = {400, 401, 403, 404};
 
   /// Exchanges a Google ID token, requested with the SHA-256 of [nonce], for
-  /// a session.
+  /// a session. One that cannot be saved is not kept.
   Future<Session> signIn(String idToken, String nonce) async {
     final body =
         '{"provider":"google","id_token":${quote(idToken)},'
@@ -106,7 +107,14 @@ final class Account {
         _errorText(r.body) ?? 'Sign-in failed (HTTP ${r.code})',
       );
     }
-    return _keep(_parse(r.body, null), g);
+    final s = _keep(_parse(r.body, null), g);
+    try {
+      await _saving;
+    } on Object {
+      if (identical(session, s)) clear();
+      rethrow;
+    }
+    return s;
   }
 
   /// Signs in as [s] as it is, as the local stack's test users are.
@@ -176,7 +184,7 @@ final class Account {
     if (g != _generation) throw const SignedOut();
     session = s;
     expired = false;
-    unawaited(_prefs.put('session', s.encode()));
+    _saving = _prefs.put('session', s.encode())..ignore();
     unawaited(_prefs.put('expired', false));
     return s;
   }
