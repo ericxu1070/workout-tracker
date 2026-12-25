@@ -41,8 +41,8 @@ class WheelRange {
   int get hashCode => Object.hash(min, max, step, start, near);
 }
 
-/// Why a wheel does not glide on when animations are off: a fling lands on
-/// the stop under the finger.
+/// With animations off a fling does not glide on: the wheel rests on the stop
+/// it was let go at.
 class _NoGlide extends FixedExtentScrollPhysics {
   const _NoGlide({super.parent});
 
@@ -175,26 +175,33 @@ class _WheelState extends State<_Wheel> {
       onTapUp: _tap,
       child: NotificationListener<ScrollNotification>(
         onNotification: _scrolled,
-        child: ListWheelScrollView.useDelegate(
-          controller: _scroll,
-          physics: Motion.on(context)
-              ? const FixedExtentScrollPhysics()
-              : const _NoGlide(),
-          itemExtent: widget.extent,
-          diameterRatio: 8,
-          overAndUnderCenterOpacity: Motion.disabledOpacity,
-          onSelectedItemChanged: _passed,
-          childDelegate: ListWheelChildBuilderDelegate(
-            childCount: widget.count,
-            builder: (context, i) => Align(
-              alignment: widget.alignment,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Txt(
-                  widget.textOf(i),
-                  widget.style,
-                  color: widget.color,
-                  maxLines: 1,
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            gestureSettings: const DeviceGestureSettings(
+              touchSlop: Sizes.wheelSlop,
+            ),
+          ),
+          child: ListWheelScrollView.useDelegate(
+            controller: _scroll,
+            physics: Motion.on(context)
+                ? const FixedExtentScrollPhysics()
+                : const _NoGlide(),
+            itemExtent: widget.extent,
+            diameterRatio: 8,
+            overAndUnderCenterOpacity: Motion.disabledOpacity,
+            onSelectedItemChanged: _passed,
+            childDelegate: ListWheelChildBuilderDelegate(
+              childCount: widget.count,
+              builder: (context, i) => Align(
+                alignment: widget.alignment,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Txt(
+                    widget.textOf(i),
+                    widget.style,
+                    color: widget.color,
+                    maxLines: 1,
+                  ),
                 ),
               ),
             ),
