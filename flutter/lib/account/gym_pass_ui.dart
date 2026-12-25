@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:barcode/barcode.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
 import '../food/scanner.dart';
@@ -234,6 +235,112 @@ class _PassScreenState extends State<PassScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The passes ready to scan on the page itself, swiped between, on the pass
+/// shown last ([lastId]) and following it. Each one turned to is told to
+/// [onShown]; a tap opens it full screen ([onOpen]).
+class PassPager extends StatefulWidget {
+  const PassPager(
+    this.passes, {
+    super.key,
+    required this.lastId,
+    required this.onShown,
+    required this.onOpen,
+  });
+
+  final List<GymPass> passes;
+  final ValueListenable<String?> lastId;
+  final ValueChanged<String> onShown;
+  final ValueChanged<GymPass> onOpen;
+
+  @override
+  State<PassPager> createState() => _PassPagerState();
+}
+
+class _PassPagerState extends State<PassPager> {
+  late var _at = passPage(widget.passes, widget.lastId.value);
+  late final _pages = PageController(initialPage: _at);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.lastId.addListener(_follow);
+  }
+
+  @override
+  void didUpdateWidget(PassPager old) {
+    super.didUpdateWidget(old);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
+  }
+
+  @override
+  void dispose() {
+    widget.lastId.removeListener(_follow);
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _follow() {
+    if (!mounted) return;
+    final to = passPage(widget.passes, widget.lastId.value);
+    if (to == _at) return;
+    _at = to;
+    if (_pages.hasClients) _pages.jumpToPage(to);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget plate(GymPass p) => BarcodeView(p, maxSquare: Sizes.passSquare);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Visibility(
+          visible: false,
+          maintainState: true,
+          maintainAnimation: true,
+          maintainSize: true,
+          child: IndexedStack(
+            sizing: StackFit.passthrough,
+            children: [for (final p in widget.passes) plate(p)],
+          ),
+        ),
+        Positioned(
+          top: 0,
+          bottom: 0,
+          left: -Space.lg,
+          right: -Space.lg,
+          child: PageView.builder(
+            controller: _pages,
+            pageSnapping: false,
+            physics: const SpringPages(),
+            itemCount: widget.passes.length,
+            onPageChanged: (i) {
+              if (i == _at) return;
+              _at = i;
+              widget.onShown(widget.passes[i].id);
+            },
+            itemBuilder: (context, i) {
+              final pass = widget.passes[i];
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+                child: Pressable(
+                  onTap: () => widget.onOpen(pass),
+                  scale: 1,
+                  fill: Shades.white,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(Radii.lg)),
+                  ),
+                  label: 'Show ${pass.gym} full screen',
+                  child: Center(child: plate(pass)),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
