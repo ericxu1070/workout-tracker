@@ -46,14 +46,27 @@ abstract final class WaterLog {
 
   static String formatVolume(int ml) => '${thousands(ml)} ml';
 
-  static List<WaterLogged> entriesForDay(AppState state, [Day? day]) {
-    final list = sortedBy(state.water.values, (w) => w.at);
-    if (day == null) return list;
-    return [
-      for (final w in list)
-        if (Stamp.tryParse(w.at)?.toLocalDate() == day) w,
-    ];
-  }
+  static final _days = Expando<Map<Day, List<(WaterLogged, Stamp)>>>();
+
+  static Map<Day, List<(WaterLogged, Stamp)>> _byDay(AppState state) =>
+      _days[state] ??= () {
+        final days = <Day, List<(WaterLogged, Stamp)>>{};
+        for (final w in entriesForDay(state)) {
+          if (Stamp.tryParse(w.at) case final at?) {
+            (days[at.toLocalDate()] ??= []).add((w, at));
+          }
+        }
+        return days;
+      }();
+
+  static List<WaterLogged> entriesForDay(AppState state, [Day? day]) =>
+      day == null
+      ? sortedBy(state.water.values, (w) => w.at)
+      : [
+          for (final (w, _)
+              in _byDay(state)[day] ?? const <(WaterLogged, Stamp)>[])
+            w,
+        ];
 
   static int totalMlForDay(AppState state, Day day) =>
       entriesForDay(state, day).fold(0, (sum, w) => i32(sum + w.ml));
@@ -113,19 +126,11 @@ abstract final class WaterLog {
   /// the pace's start and its hours, rounded up; null with fewer than
   /// [usualHoursAfter] such days or under [minActiveHours] between them.
   static ({int wakeSec, int hours})? usualHours(AppState state, Day day) {
-    final byDay = <Day, List<int>>{};
-    for (final w in entriesForDay(state)) {
-      final at = Stamp.tryParse(w.at);
-      if (at == null) continue;
-      final d = at.toLocalDate();
-      if (!d.isBefore(day) || d.isBefore(day.minusDays(usualHoursDays))) {
-        continue;
-      }
-      (byDay[d] ??= []).add(at.secondOfDay);
-    }
+    final byDay = _byDay(state);
     final days = [
-      for (final secs in byDay.values)
-        if (secs.length >= 2) secs..sort(),
+      for (var i = 1; i <= usualHoursDays; i++)
+        if (byDay[day.minusDays(i)] case final drunk? when drunk.length >= 2)
+          [for (final (_, at) in drunk) at.secondOfDay]..sort(),
     ];
     if (days.length < usualHoursAfter) return null;
     final first = _middle([for (final s in days) s.first]);
