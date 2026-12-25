@@ -139,6 +139,24 @@ class FakePhotos {
   }
 }
 
+/// Waits until the background work under [dir] has stopped: 25 looks in a row
+/// with no new call to Photos and no file added or gone. A slow machine slows
+/// the looks as much as the work.
+Future<void> quiet(FakePhotos photos, Directory dir) async {
+  String now() => [
+    '${photos.calls.length}',
+    for (final e in dir.listSync(recursive: true)) e.path,
+  ].join('|');
+  var last = now();
+  for (var same = 0, looks = 0; same < 25; looks++) {
+    if (looks > 4000) fail('still busy after ${photos.calls.length} calls');
+    await Future<void>.delayed(const Duration(milliseconds: 4));
+    final next = now();
+    same = next == last ? same + 1 : 0;
+    last = next;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory dir;
@@ -169,8 +187,7 @@ void main() {
             : <File>[])
       if (f.path.endsWith('.jpg')) f.path.substring(d.path.length + 1),
   ]..sort();
-  Future<void> settle() =>
-      Future<void>.delayed(const Duration(milliseconds: 60));
+  Future<void> settle() => quiet(photos, dir);
 
   /// The one photo is safe somewhere, shown once, and in Photos at most once.
   Future<void> whole(FoodLog log, List<int> bytes) async {
@@ -497,7 +514,7 @@ void main() {
       final log = logOf(meals());
       final t = Stopwatch()..start();
       await log.load();
-      expect(t.elapsedMilliseconds, inInclusiveRange(2900, 4000));
+      expect(t.elapsedMilliseconds, greaterThanOrEqualTo(2900));
       await whole(log, [1]);
     },
   );

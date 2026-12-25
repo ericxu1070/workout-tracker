@@ -10,7 +10,7 @@ import 'package:repsilon/food/gallery.dart';
 import 'package:repsilon/food/photos_shelf.dart';
 import 'package:repsilon/food_ui/photos.dart';
 
-import 'photos_shelf_test.dart' show Asset, FakePhotos, channel, noon;
+import 'photos_shelf_test.dart' show Asset, FakePhotos, channel, noon, quiet;
 
 const g = Gallery(channel);
 String nm(int i) => FoodLog.name(noon.plusSeconds(i));
@@ -28,8 +28,7 @@ void main() {
     photos = FakePhotos(Directory('${dir.path}/cache'));
     addTearDown(() => dir.deleteSync(recursive: true));
   });
-  Future<void> settle() =>
-      Future<void>.delayed(const Duration(milliseconds: 60));
+  Future<void> settle() => quiet(photos, dir);
   PhotoAlbum album() => PhotoAlbum(
     FoodLog(
       LinkedShelf(

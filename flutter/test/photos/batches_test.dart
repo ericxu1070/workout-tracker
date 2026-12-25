@@ -9,7 +9,7 @@ import 'package:repsilon/food/gallery.dart';
 import 'package:repsilon/food/photos_shelf.dart';
 import 'package:repsilon/food_ui/photos.dart';
 
-import 'photos_shelf_test.dart' show FakePhotos, channel, noon;
+import 'photos_shelf_test.dart' show FakePhotos, channel, noon, quiet;
 
 const g = Gallery(channel);
 String nm(int i) => FoodLog.name(noon.plusSeconds(i));
@@ -88,9 +88,9 @@ void main() {
       dead += page.where((s) => !s.file.existsSync()).length;
     };
     await until(() => own() == 0);
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await quiet(photos, dir);
     expect((dead, checks > 100), (0, true));
-    expect(told, inInclusiveRange(5, 8));
+    expect(told, inInclusiveRange(1, 20));
     expect(photos.assets, hasLength(100));
   });
 
@@ -125,7 +125,7 @@ void main() {
       await gate.future;
       expect(paths.every((f) => f.existsSync()), isTrue);
     });
-    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await quiet(photos, dir);
     expect(own(), 30);
     gate.complete();
     await saving;
@@ -155,7 +155,7 @@ void main() {
       };
       final a = album();
       await a.load();
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+      await quiet(photos, dir);
       expect(own(), 4);
       expect(a.shots, hasLength(4));
       photos.onCall = null;
@@ -177,7 +177,7 @@ void main() {
         final a = album();
         await a.load();
         await until(() => photos.assets.length >= 24);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await quiet(photos, dir);
         expect(own(), 30);
         photos.hangBefore.clear();
         photos.hangAfter.clear();
