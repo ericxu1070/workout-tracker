@@ -185,12 +185,16 @@ final guesses = [
   Prediction('Pancakes', 0.29, KcalRange(400, 650)),
 ];
 
-/// A folder of meal photos, or with a [gallery] the gallery's Meals, and
-/// the fakes the Food tab talks to.
+/// A folder of meal photos, or with a [gallery] the gallery's Meals, or the
+/// shelf a test makes, and the fakes the Food tab talks to.
 final class Kit {
-  Kit({bool failWrites = false, this.gallery})
-    : dir = Directory.systemTemp.createTempSync('food_ui') {
+  Kit({
+    bool failWrites = false,
+    this.gallery,
+    PhotoShelf Function(Directory dir)? shelf,
+  }) : dir = Directory.systemTemp.createTempSync('food_ui') {
     food = FoodLog(switch (gallery) {
+      _ when shelf != null => shelf(dir),
       final g? => GalleryShelf(
         g,
         mealsFolder,
