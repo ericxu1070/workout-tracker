@@ -63,17 +63,6 @@ class RowZoomRoute extends PageRouteBuilder<void> with EdgeBack<void> {
           tolerance: tolerance,
         );
 
-  @override
-  DelegatedTransitionBuilder get delegatedTransition => _still;
-
-  static Widget? _still(
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondary,
-    bool snapshot,
-    Widget? child,
-  ) => child;
-
   Rect _source(Rect whole) {
     final box = row.currentContext?.findRenderObject() as RenderBox?;
     if (box != null && box.attached && box.hasSize) {
@@ -97,39 +86,45 @@ class RowZoomRoute extends PageRouteBuilder<void> with EdgeBack<void> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    return LayoutBuilder(
-      builder: (context, box) {
-        final whole = Offset.zero & box.biggest;
-        return AnimatedBuilder(
-          animation: animation,
-          child: edgeBack(child),
-          builder: (context, page) {
-            final p = animation.value;
-            final frame = p == 1 ? whole : Rect.lerp(_source(whole), whole, p)!;
-            return ColoredBox(
-              color: Color.fromRGBO(0, 0, 0, dim * p),
-              child: ClipRRect(
-                clipBehavior: p == 1 ? Clip.none : Clip.antiAlias,
-                clipper: _Frame(frame, p),
-                child: Transform(
-                  transform: Matrix4.identity()
-                    ..translateByDouble(frame.left, frame.top, 0, 1)
-                    ..scaleByDouble(
-                      frame.width / whole.width,
-                      frame.width / whole.width,
-                      1,
-                      1,
+    return under(
+      context,
+      secondaryAnimation,
+      LayoutBuilder(
+        builder: (context, box) {
+          final whole = Offset.zero & box.biggest;
+          return AnimatedBuilder(
+            animation: animation,
+            child: edgeBack(child),
+            builder: (context, page) {
+              final p = animation.value;
+              final frame = p == 1
+                  ? whole
+                  : Rect.lerp(_source(whole), whole, p)!;
+              return ColoredBox(
+                color: Color.fromRGBO(0, 0, 0, dim * p),
+                child: ClipRRect(
+                  clipBehavior: p == 1 ? Clip.none : Clip.antiAlias,
+                  clipper: _Frame(frame, p),
+                  child: Transform(
+                    transform: Matrix4.identity()
+                      ..translateByDouble(frame.left, frame.top, 0, 1)
+                      ..scaleByDouble(
+                        frame.width / whole.width,
+                        frame.width / whole.width,
+                        1,
+                        1,
+                      ),
+                    child: Opacity(
+                      opacity: (p / fadeEnd).clamp(0, 1),
+                      child: page,
                     ),
-                  child: Opacity(
-                    opacity: (p / fadeEnd).clamp(0, 1),
-                    child: page,
                   ),
                 ),
-              ),
-            );
-          },
-        );
-      },
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }
