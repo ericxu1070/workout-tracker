@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../app/mirror.dart';
-import '../app/reminders.dart' show fixedMealMinutes, usualWorkoutTime;
+import '../app/reminders.dart' show UsualTimes, fixedMealMinutes, usualTimes;
 import '../engine/cycle.dart';
 import '../engine/plates.dart';
 import '../engine/program.dart';
@@ -138,10 +138,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               valueListenable: nav.allowed,
               builder: (context, allowed, _) => ReminderRows(
                 prefs: prefs,
-                usualWorkout: usualWorkoutTime(
-                  nav.model.state,
-                  nav.model.offsetOf,
-                ),
+                usual: usualTimes(nav.model.state, nav.model.offsetOf),
                 allowed: allowed,
                 onReminder: nav.reminder,
                 onTime: (set, minutes) => nav.time(context, set, minutes),
@@ -897,7 +894,7 @@ class ReminderRows extends StatelessWidget {
   const ReminderRows({
     super.key,
     required this.prefs,
-    this.usualWorkout,
+    this.usual = (workout: null, weighIn: null, stretch: null),
     required this.allowed,
     required this.onReminder,
     required this.onTime,
@@ -907,7 +904,7 @@ class ReminderRows extends StatelessWidget {
   });
 
   final Prefs prefs;
-  final LocalTime? usualWorkout;
+  final UsualTimes usual;
   final bool allowed;
   final void Function(void Function(Prefs, bool) set, bool on) onReminder;
   final void Function(void Function(Prefs, int) set, int minutes) onTime;
@@ -930,6 +927,27 @@ class ReminderRows extends StatelessWidget {
             : null,
       ),
   ];
+
+  /// A reminder's time: set by hand, else the [usual] one, else its default.
+  TimeRow _time(
+    String label,
+    int minutes,
+    LocalTime? usual,
+    void Function(Prefs, int) set, {
+    required bool byHand,
+  }) {
+    final shown = byHand || usual == null
+        ? minutes
+        : usual.hour * 60 + usual.minute;
+    return TimeRow(
+      label,
+      shown,
+      () => onTime(set, shown),
+      tag: usual == null
+          ? null
+          : 'Usually ${Fmt.clockTime(usual.hour, usual.minute)}',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -954,20 +972,13 @@ class ReminderRows extends StatelessWidget {
               spoken: 'Workout reminder',
             ),
             if (p.workoutReminder)
-              () {
-                final usual = usualWorkout;
-                final minutes = p.workoutReminderSetByHand || usual == null
-                    ? p.workoutReminderMinutes
-                    : usual.hour * 60 + usual.minute;
-                return TimeRow(
-                  'Workout time',
-                  minutes,
-                  () => onTime((p, v) => p.workoutReminderMinutes = v, minutes),
-                  tag: usual == null
-                      ? null
-                      : 'Usually ${Fmt.clockTime(usual.hour, usual.minute)}',
-                );
-              }(),
+              _time(
+                'Workout time',
+                p.workoutReminderMinutes,
+                usual.workout,
+                (p, v) => p.workoutReminderMinutes = v,
+                byHand: p.workoutReminderSetByHand,
+              ),
             ToggleRow(
               'Weigh-in',
               p.weighInReminder,
@@ -976,10 +987,12 @@ class ReminderRows extends StatelessWidget {
               spoken: 'Weigh-in reminder',
             ),
             if (p.weighInReminder)
-              TimeRow(
+              _time(
                 'Weigh-in time',
                 p.weighInMinutes,
-                () => onTime((p, v) => p.weighInMinutes = v, p.weighInMinutes),
+                usual.weighIn,
+                (p, v) => p.weighInMinutes = v,
+                byHand: p.weighInSetByHand,
               ),
             ToggleRow(
               'Meals',
@@ -997,13 +1010,12 @@ class ReminderRows extends StatelessWidget {
               spoken: 'Stretch reminder',
             ),
             if (p.stretchReminder)
-              TimeRow(
+              _time(
                 'Stretch time',
                 p.stretchReminderMinutes,
-                () => onTime(
-                  (p, v) => p.stretchReminderMinutes = v,
-                  p.stretchReminderMinutes,
-                ),
+                usual.stretch,
+                (p, v) => p.stretchReminderMinutes = v,
+                byHand: p.stretchReminderSetByHand,
               ),
             ToggleRow(
               'Water pace',

@@ -402,9 +402,11 @@ final class Prefs {
       _get(_p, 'workout_reminder_minutes', 17 * 60);
   set workoutReminderMinutes(int v) => _set(_p, 'workout_reminder_minutes', v);
 
-  /// Whether the workout reminder's time was set by hand, which the learned
-  /// time never moves.
+  /// Whether a reminder's time was set by hand, which the learned time never
+  /// moves: its key is only ever written by the time picker.
   bool get workoutReminderSetByHand => _p['workout_reminder_minutes'] != null;
+  bool get weighInSetByHand => _p['weigh_in_minutes'] != null;
+  bool get stretchReminderSetByHand => _p['stretch_reminder_minutes'] != null;
 
   int get stretchReminderMinutes =>
       _get(_p, 'stretch_reminder_minutes', 20 * 60);
