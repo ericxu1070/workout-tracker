@@ -360,7 +360,7 @@ void main() {
       );
       await tester.pump();
     }
-    expect(find.text('Making video'), findsOneWidget);
+    expect(asked, isTrue);
     await tester.binding.handlePopRoute();
     await settle(tester);
     final video = shelf.picked();
