@@ -172,6 +172,8 @@ class _Popout extends StatelessWidget {
     required this.grown,
     required this.anchor,
     required this.textOf,
+    required this.boxed,
+    required this.style,
     required this.colorOf,
     required this.edge,
     required this.mark,
@@ -184,6 +186,10 @@ class _Popout extends StatelessWidget {
   final Animation<double> grown;
   final Rect Function() anchor;
   final String Function(int) textOf;
+
+  /// The number's style in the box, and in the middle of the wheel.
+  final TextStyle boxed;
+  final TextStyle style;
   final Color Function(int) colorOf;
   final BoxDecoration edge;
   final String? mark;
@@ -192,9 +198,6 @@ class _Popout extends StatelessWidget {
   final bool dash;
   final double width;
   final Widget Function(Widget card) touched;
-
-  static final style = TextStyles.tabularOf(TextStyles.title1);
-  static final _boxed = TextStyles.tabularOf(TextStyles.body);
 
   static const _second = 1.85;
 
@@ -239,7 +242,7 @@ class _Popout extends StatelessWidget {
       Rect.fromCenter(center: mid, width: width, height: 0),
       g,
     )!.shift(-card.topLeft);
-    final text = TextStyle.lerp(_boxed, style, g)!;
+    final text = TextStyle.lerp(boxed, style, g)!;
     return Stack(
       children: [
         Positioned.fromRect(

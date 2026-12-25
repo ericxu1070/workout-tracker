@@ -99,8 +99,9 @@ String? _fieldTooltip(String value, String label) =>
     : null;
 
 /// A number in an outlined field, right-aligned, [width] wide or as wide as its
-/// text needs, the outline [faint] on a set that is not the current one; [mark] (L or R) sits at its start. Losing focus calls
-/// [onCommit], and so does leaving the app, which may end it. On iOS, whose
+/// text needs, the outline [faint] on a set that is not the current one;
+/// [mark] (L or R) sits at its start. Losing focus calls [onCommit], and so
+/// does leaving the app, which may end it. On iOS, whose
 /// number pad has no Done key, a tap outside lets go of the field.
 ///
 /// With a [wheel] a drag up or down turns the number, and the box grows into
@@ -124,12 +125,10 @@ class NumberField extends StatefulWidget {
     this.mark,
     this.onCommit,
     this.decimal = false,
-    this.last = true,
-    this.focus,
-    this.autofocus = false,
     this.enabled = true,
-    this.wheel,
+    required this.wheel,
     this.live = true,
+    this.style,
     this.onHint,
     this.onTurn,
   });
@@ -144,15 +143,15 @@ class NumberField extends StatefulWidget {
   final String? mark;
   final VoidCallback? onCommit;
   final bool decimal;
-  final bool last;
-  final FocusNode? focus;
-  final bool autofocus;
 
   /// Off, the field shows its value dimmed, read-only, and takes no tap or
   /// focus.
   final bool enabled;
-  final WheelRange? wheel;
+  final WheelRange wheel;
   final bool live;
+
+  /// The number's style, body when null.
+  final TextStyle? style;
   final VoidCallback? onHint;
   final ValueChanged<String>? onTurn;
 
@@ -195,7 +194,7 @@ class NumberFieldState extends State<NumberField>
   double? get _number => double.tryParse(widget.value);
 
   List<double?> get _stops {
-    final range = widget.wheel!;
+    final range = widget.wheel;
     if (_made case (final r, final o, final stops)
         when r == range && o == _odd) {
       return stops;
@@ -206,10 +205,10 @@ class NumberFieldState extends State<NumberField>
   }
 
   int get _index =>
-      math.max(0, _stops.indexOf(_number ?? widget.wheel!.start?.toDouble()));
+      math.max(0, _stops.indexOf(_number ?? widget.wheel.start?.toDouble()));
 
   void _keepOdd() {
-    if (_number case final n? when widget.wheel != null) {
+    if (_number case final n?) {
       if (_made == null || !_stops.contains(n)) _odd = n;
     }
   }
@@ -226,9 +225,10 @@ class NumberFieldState extends State<NumberField>
   /// suggestion nobody has moved.
   String _shownOf(double? v) {
     if (v == null) return '–';
-    return _suggesting && v == widget.wheel!.start?.toDouble()
-        ? widget.placeholder
-        : _textOf(v);
+    if (_suggesting && v == widget.wheel.start?.toDouble()) {
+      return widget.placeholder;
+    }
+    return widget.wheel.step < 1 ? v.toStringAsFixed(1) : _textOf(v);
   }
 
   bool get _suggesting => widget.value.isEmpty && !(_turn?.turned ?? false);
@@ -440,7 +440,7 @@ class NumberFieldState extends State<NumberField>
       label: widget.label,
       identifier: widget.label,
       value: say(i),
-      hint: widget.value.isEmpty && widget.wheel!.start != null
+      hint: widget.value.isEmpty && widget.wheel.start != null
           ? 'Suggested'
           : null,
       increasedValue: up ? say(i + 1) : null,
@@ -547,7 +547,7 @@ class NumberFieldState extends State<NumberField>
                     alignment: AlignmentDirectional.centerEnd,
                     child: Txt(
                       empty ? _rest : widget.value,
-                      TextStyles.tabularOf(TextStyles.body),
+                      _style,
                       color: empty ? p.fg3 : widget.color ?? p.fg,
                       maxLines: 1,
                     ),
@@ -570,9 +570,11 @@ class NumberFieldState extends State<NumberField>
     final p = RepsilonTheme.of(context);
     final turn = _turn;
     if (turn == null) return const SizedBox.shrink();
+    final large = _style.fontSize! > TextStyles.title1.fontSize!;
+    final style = large ? _style : TextStyles.tabularOf(TextStyles.title1);
     final widest = [
       for (final v in {turn.stops.first, turn.stops.last, _number})
-        textWidth(context, _shownOf(v), _Popout.style),
+        textWidth(context, _shownOf(v), style),
     ].reduce(math.max);
     return PopScope(
       onPopInvokedWithResult: (_, _) => turn.rest(),
@@ -586,6 +588,8 @@ class NumberFieldState extends State<NumberField>
               ? p.fg3
               : widget.color ?? p.fg,
           edge: fieldEdge(p, faint: widget.faint),
+          boxed: _style,
+          style: style,
           mark: widget.mark,
           dash: _rest == '–',
           width: math.max(Sizes.touchTarget * 2, widest + Space.xxl * 2),
@@ -600,8 +604,7 @@ class NumberFieldState extends State<NumberField>
   }
 
   late final _text = TextEditingController(text: widget.value);
-  FocusNode? _own;
-  FocusNode get _focus => widget.focus ?? (_own ??= FocusNode());
+  final _focus = FocusNode();
   bool _focused = false;
   late final AppLifecycleListener _lifecycle;
 
@@ -636,11 +639,12 @@ class NumberFieldState extends State<NumberField>
   @override
   void didUpdateWidget(NumberField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.focus != widget.focus) {
-      (oldWidget.focus ?? _own)?.removeListener(_changed);
-      _focus.addListener(_changed);
+    if (widget.value != _text.text) {
+      _text.value = TextEditingValue(
+        text: widget.value,
+        selection: TextSelection.collapsed(offset: widget.value.length),
+      );
     }
-    if (widget.value != _text.text) _text.text = widget.value;
     _keepOdd();
     _waitToHint();
   }
@@ -653,7 +657,7 @@ class NumberFieldState extends State<NumberField>
     _grown.dispose();
     _shown.dispose();
     _focus.removeListener(_changed);
-    _own?.dispose();
+    _focus.dispose();
     _text.dispose();
     super.dispose();
   }
@@ -677,18 +681,18 @@ class NumberFieldState extends State<NumberField>
     ],
   );
 
+  TextStyle get _style => TextStyles.tabularOf(widget.style ?? TextStyles.body);
+
   Widget _field(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final style = TextStyles.tabularOf(TextStyles.body);
+    final style = _style;
     final mark = widget.mark == null ? 0.0 : markWidth(context);
     final shown = widget.value.isEmpty ? widget.placeholder : widget.value;
     final need =
         textWidth(context, shown, style) + Space.md * 2 + _caret + mark;
     final width = math.max(widget.width, need);
-    if (widget.wheel != null && !_typing) {
-      return _closed(context, width, mark);
-    }
-    final field = MergeSemantics(
+    if (!_typing) return _closed(context, width, mark);
+    return MergeSemantics(
       child: Semantics(
         label: widget.label,
         identifier: widget.label,
@@ -697,85 +701,72 @@ class NumberFieldState extends State<NumberField>
             ? widget.placeholder
             : null,
         textField: true,
-        readOnly: !widget.enabled,
-        child: ExcludeFocus(
-          excluding: !widget.enabled,
-          child: Opacity(
-            opacity: widget.enabled ? 1 : Motion.disabledOpacity,
-            child: TextFieldTapRegion(
-              child: GestureDetector(
-                onTap: widget.enabled ? _focus.requestFocus : null,
-                child: Container(
-                  width: width,
-                  constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
-                  padding: const EdgeInsets.symmetric(horizontal: Space.md),
-                  foregroundDecoration: fieldEdge(p, faint: widget.faint),
-                  child: Stack(
-                    alignment: AlignmentDirectional.centerEnd,
-                    children: [
-                      if (widget.mark case final m?)
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: ExcludeSemantics(
-                            child: Txt(
-                              m,
-                              TextStyles.footnote,
-                              color: p.fg2,
-                              maxLines: 1,
-                            ),
-                          ),
-                        ),
-                      if (widget.value.isEmpty)
-                        ExcludeSemantics(
-                          child: Txt(
-                            widget.placeholder,
-                            style,
-                            color: p.fg3,
-                            maxLines: 1,
-                            align: TextAlign.end,
-                          ),
-                        ),
-                      Padding(
-                        padding: EdgeInsetsDirectional.only(start: mark),
-                        child: EditableText(
-                          controller: _text,
-                          focusNode: _focus,
-                          readOnly: !widget.enabled,
-                          autofocus: widget.autofocus,
-                          style: style.copyWith(color: widget.color ?? p.fg),
-                          textAlign: TextAlign.end,
-                          textHeightBehavior: TextStyles.trim,
-                          cursorColor: p.accent,
-                          selectionColor: withAlpha(p.accent, 0.3),
-                          backgroundCursorColor: p.fg3,
+        child: TextFieldTapRegion(
+          child: GestureDetector(
+            onTap: _focus.requestFocus,
+            child: Container(
+              width: width,
+              constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
+              padding: const EdgeInsets.symmetric(horizontal: Space.md),
+              foregroundDecoration: fieldEdge(p, faint: widget.faint),
+              child: Stack(
+                alignment: AlignmentDirectional.centerEnd,
+                children: [
+                  if (widget.mark case final m?)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: ExcludeSemantics(
+                        child: Txt(
+                          m,
+                          TextStyles.footnote,
+                          color: p.fg2,
                           maxLines: 1,
-                          keyboardType: TextInputType.numberWithOptions(
-                            decimal: widget.decimal,
-                          ),
-                          textInputAction: widget.last
-                              ? TextInputAction.done
-                              : TextInputAction.next,
-                          keyboardAppearance: p.brightness,
-                          scrollPadding:
-                              const EdgeInsets.all(20) +
-                              EdgeInsets.only(bottom: BottomRoom.of(context)),
-                          onChanged: widget.onChanged,
-                          onTapOutside:
-                              defaultTargetPlatform == TargetPlatform.iOS
-                              ? (_) => _focus.unfocus()
-                              : null,
                         ),
                       ),
-                    ],
+                    ),
+                  if (widget.value.isEmpty)
+                    ExcludeSemantics(
+                      child: Txt(
+                        widget.placeholder,
+                        style,
+                        color: p.fg3,
+                        maxLines: 1,
+                        align: TextAlign.end,
+                      ),
+                    ),
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(start: mark),
+                    child: EditableText(
+                      controller: _text,
+                      focusNode: _focus,
+                      style: style.copyWith(color: widget.color ?? p.fg),
+                      textAlign: TextAlign.end,
+                      textHeightBehavior: TextStyles.trim,
+                      cursorColor: p.accent,
+                      selectionColor: withAlpha(p.accent, 0.3),
+                      backgroundCursorColor: p.fg3,
+                      maxLines: 1,
+                      keyboardType: TextInputType.numberWithOptions(
+                        decimal: widget.decimal,
+                      ),
+                      textInputAction: TextInputAction.done,
+                      keyboardAppearance: p.brightness,
+                      scrollPadding:
+                          const EdgeInsets.all(20) +
+                          EdgeInsets.only(bottom: BottomRoom.of(context)),
+                      onChanged: widget.onChanged,
+                      onTapOutside: defaultTargetPlatform == TargetPlatform.iOS
+                          ? (_) => _focus.unfocus()
+                          : null,
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
         ),
       ),
     );
-    return field;
   }
 }
 

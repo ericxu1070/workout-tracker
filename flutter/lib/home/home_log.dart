@@ -98,6 +98,8 @@ class _HomeLogState extends State<HomeLog> {
       );
     }
     final unit = hold ? 'Seconds' : 'Reps';
+    WheelRange wheel(int start) =>
+        WheelRange(counts.first, counts.last, start: start);
     final log = PillButton(
       switch (logged) {
         (final s, final l, final r) =>
@@ -130,7 +132,11 @@ class _HomeLogState extends State<HomeLog> {
                       (v) => setState(() => _sets = _digits(v, 2)),
                       label: 'Sets',
                       placeholder: '${m.sets}',
-                      last: false,
+                      wheel: WheelRange(
+                        Commands.quickSets.first,
+                        Commands.quickSets.last,
+                        start: m.sets,
+                      ),
                     ),
                   ),
                 ),
@@ -143,14 +149,15 @@ class _HomeLogState extends State<HomeLog> {
                   (v) => setState(() => _left = _digits(v, 3)),
                   label: 'Left ${unit.toLowerCase()}',
                   placeholder: '${m.reps}',
+                  wheel: wheel(m.reps),
                   mark: 'L',
-                  last: false,
                 ),
                 NumberField(
                   _right,
                   (v) => setState(() => _right = _digits(v, 3)),
                   label: 'Right ${unit.toLowerCase()}',
                   placeholder: _left.isEmpty ? '${m.reps}' : _left,
+                  wheel: wheel(left ?? m.reps),
                   mark: 'R',
                 ),
               ])
@@ -161,6 +168,7 @@ class _HomeLogState extends State<HomeLog> {
                   (v) => setState(() => _left = _digits(v, 3)),
                   label: unit,
                   placeholder: '${m.reps}',
+                  wheel: wheel(m.reps),
                 ),
               ]),
           ],

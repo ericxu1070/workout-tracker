@@ -181,6 +181,23 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 400));
 }
 
+/// Pumps until every picture under [parent] has decoded.
+Future<List<RawImage>> decoded(WidgetTester tester, Finder parent) async {
+  final raw = find.descendant(of: parent, matching: find.byType(RawImage));
+  for (var i = 0; i < 200; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+    await tester.pump();
+    final images = tester.widgetList<RawImage>(raw).toList();
+    if (images.length >= parent.evaluate().length &&
+        images.every((r) => r.image != null)) {
+      return images;
+    }
+  }
+  fail('Not every picture decoded.');
+}
+
 /// A camera that shows a plain color and hands over a made-up photo: no
 /// real camera opens in a test.
 final class FakeLens implements Lens {

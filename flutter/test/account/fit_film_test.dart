@@ -18,16 +18,20 @@ Widget _film(Shelf shelf) => Overlay.wrap(
 );
 
 void main() {
-  for (final (name, camera) in [
-    ('Progress photos', false),
-    ('The progress camera', true),
+  for (final (name, way, shown) in [
+    ('Progress photos', <String>[], ['Edit', 'Add photo']),
+    ('The progress camera', ['Add photo'], ['Library', 'Take photo']),
+    ('All photos', ['Edit', 'All photos'], <String>[]),
   ]) {
     Future<void> open(WidgetTester tester) async {
       await settle(tester);
-      if (!camera) return;
-      await tester.tap(find.bySemanticsLabel('Add photo'));
-      await settle(tester);
-      expect(find.text('Library'), findsOneWidget);
+      for (final label in way) {
+        await tester.tap(find.bySemanticsLabel(label).last);
+        await settle(tester);
+      }
+      for (final label in shown) {
+        expect(find.bySemanticsLabel(label), findsOneWidget);
+      }
     }
 
     testWidgets('$name fits every width and text size', (tester) async {
@@ -53,16 +57,7 @@ void main() {
           await tester.pump();
           expect(tester.takeException(), isNull, reason: at);
           expectWhole(at, width);
-          for (final label in [
-            'Back',
-            if (camera) ...[
-              'Library',
-              'Take photo',
-            ] else ...[
-              'Edit',
-              'Add photo',
-            ],
-          ]) {
+          for (final label in ['Back', ...shown]) {
             expect(
               find.bySemanticsLabel(label).hitTestable(),
               findsOneWidget,

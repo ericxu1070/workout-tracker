@@ -780,6 +780,12 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
     widget.onEditing(widget.photo, false);
   }
 
+  void _keepRange() => setState(() {
+    final r = editedRange(_low, _high);
+    _low = r.low;
+    _high = r.high;
+  });
+
   FoodEstimate get _edited {
     final r = editedRange(_low, _high);
     final label = _label.trim();
@@ -824,21 +830,14 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
                 _low,
                 first: true,
                 onSet: (v) => setState(() => _low = v),
-                onMinus: () => setState(() => _low = math.max(_low - 25, 0)),
-                onPlus: () => setState(() {
-                  _low += 25;
-                  if (_high <= _low) _high = _low + 1;
-                }),
+                onDone: _keepRange,
               ),
               KcalRow(
                 'High',
                 _high,
                 first: false,
                 onSet: (v) => setState(() => _high = v),
-                onMinus: () => setState(() {
-                  if (_high - 25 > _low) _high -= 25;
-                }),
-                onPlus: () => setState(() => _high += 25),
+                onDone: _keepRange,
               ),
             ],
           ),
@@ -996,8 +995,8 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
   }
 }
 
-/// A calorie bound in a [Group]: minus and plus step it by 25, and a tap on
-/// the number types it (Save keeps them a range: see [editedRange]).
+/// A calorie bound in a [Group], turned in steps of 25; [onDone] runs as it
+/// stops turning or is typed.
 class KcalRow extends StatelessWidget {
   const KcalRow(
     this.label,
@@ -1005,16 +1004,14 @@ class KcalRow extends StatelessWidget {
     super.key,
     required this.first,
     required this.onSet,
-    required this.onMinus,
-    required this.onPlus,
+    required this.onDone,
   });
 
   final String label;
   final int kcal;
   final bool first;
   final ValueChanged<int> onSet;
-  final VoidCallback onMinus;
-  final VoidCallback onPlus;
+  final VoidCallback onDone;
 
   @override
   Widget build(BuildContext context) => GroupRow(
@@ -1034,23 +1031,19 @@ class KcalRow extends StatelessWidget {
           ],
         ),
       ),
-      MiniStep(Glyph.minus, 'Decrease $label', onMinus),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-        child: NumberField(
-          kcal == 0 ? '' : '$kcal',
-          (v) {
-            final digits = v.replaceAll(RegExp('[^0-9]'), '');
-            onSet(
-              int.tryParse(digits.substring(0, math.min(4, digits.length))) ??
-                  0,
-            );
-          },
-          width: 80,
-          label: '$label kcal',
-        ),
+      NumberField(
+        kcal == 0 ? '' : '$kcal',
+        (v) {
+          final digits = v.replaceAll(RegExp('[^0-9]'), '');
+          onSet(
+            int.tryParse(digits.substring(0, math.min(4, digits.length))) ?? 0,
+          );
+        },
+        width: 80,
+        label: '$label kcal',
+        wheel: const WheelRange(0, 3000, step: 25, start: 0),
+        onCommit: onDone,
       ),
-      MiniStep(Glyph.plus, 'Increase $label', onPlus),
     ],
   );
 }
