@@ -11,12 +11,16 @@ import '../log/store.dart' show javaUtf8;
 abstract final class Project {
   static const releaseUrl = 'https://ievaikqxvgoljfxexldp.supabase.co';
   static const releaseKey = 'sb_publishable__19yVLRPbffEWPDPF9vXNQ_LkZ0_Yn_';
-  static const debugUrl = 'http://10.0.2.2:54321';
+  static const debugUrl = String.fromEnvironment(
+    'SUPABASE_DEBUG_URL',
+    defaultValue: 'http://10.0.2.2:54321',
+  );
   static const debugKey = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
   static const googleClientId =
       '969448638487-dgasus69eh9jll7heddc4uamg95u4aoj.apps.googleusercontent.com';
   static const googleIosClientId = String.fromEnvironment(
     'GOOGLE_IOS_CLIENT_ID',
+    defaultValue: '969448638487-1fr664qcpmmd56ls2tqmcp1p72e59hla.apps.googleusercontent.com',
   );
 
   static const _release = bool.fromEnvironment('dart.vm.product');
