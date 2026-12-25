@@ -599,11 +599,11 @@ class _MealSheetState extends State<MealSheet>
             spacing: Space.lg,
             children: [
               Opacity(opacity: _more ? 1 : 0, child: const Hairline()),
-              PillPair(
-                'Delete meal',
-                widget.onDelete,
-                'Save meal',
-                widget.onDone,
+              PillWithRound(
+                PillButton('Save meal', widget.onDone, primary: true),
+                glyph: Glyph.trash,
+                label: 'Delete meal',
+                onTap: widget.onDelete,
                 danger: true,
               ),
             ],
@@ -752,10 +752,15 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
             ],
           ),
           const SizedBox(height: Space.sm),
-          PillPair('Cancel', _close, 'Save', () {
-            widget.onConfirm(widget.photo, _edited);
-            _close();
-          }),
+          PillWithRound(
+            PillButton('Save', () {
+              widget.onConfirm(widget.photo, _edited);
+              _close();
+            }, primary: true),
+            glyph: Glyph.x,
+            label: 'Cancel',
+            onTap: _close,
+          ),
         ],
       );
     }
