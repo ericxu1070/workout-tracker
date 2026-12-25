@@ -1246,7 +1246,6 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                     placeholder: w.defaultWeight?.toString() ?? '',
                     width: cols.weight,
                     fill: fill,
-                    last: false,
                     onCommit: _commit,
                     enabled: !w.kept,
                     live: live,

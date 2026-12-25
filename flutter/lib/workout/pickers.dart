@@ -520,9 +520,9 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
     String label,
     String value,
     String placeholder,
-    ValueChanged<String> onChanged, {
-    bool last = true,
-  }) => GroupRow(
+    ValueChanged<String> onChanged,
+    WheelRange wheel,
+  ) => GroupRow(
     first: false,
     children: [
       Expanded(
@@ -533,7 +533,7 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
             onChanged,
             label: label,
             placeholder: placeholder,
-            last: last,
+            wheel: wheel,
           ),
         ),
       ),
@@ -569,6 +569,8 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
     final counts = hold ? Commands.quickSeconds : Commands.quickReps;
     final unit = hold ? 'Seconds' : 'Reps';
     final dflt = hold ? '30' : '10';
+    final wheel = WheelRange(counts.first, counts.last, near: int.parse(dflt));
+    final step = id == null ? 5 : state.step(id).gcd(5);
     final nSets = _in(_sets, Commands.quickSets);
     final nReps = _in(_reps, counts);
     final nRight = !oneSided
@@ -630,7 +632,11 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
               _sets,
               '$quickSetsDefault',
               (v) => setState(() => _sets = _digits(v, 2)),
-              last: false,
+              WheelRange(
+                Commands.quickSets.first,
+                Commands.quickSets.last,
+                near: quickSetsDefault,
+              ),
             ),
             if (!oneSided)
               _field(
@@ -638,7 +644,7 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
                 _reps,
                 dflt,
                 (v) => setState(() => _reps = _digits(v, 3)),
-                last: false,
+                wheel,
               )
             else
               GroupRow(
@@ -656,16 +662,21 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
                             (v) => setState(() => _reps = _digits(v, 3)),
                             label: 'Left ${unit.toLowerCase()}',
                             placeholder: dflt,
+                            wheel: wheel,
                             mark: 'L',
-                            last: false,
                           ),
                           NumberField(
                             _right,
                             (v) => setState(() => _right = _digits(v, 3)),
                             label: 'Right ${unit.toLowerCase()}',
                             placeholder: _reps.isEmpty ? dflt : _reps,
+                            wheel: WheelRange(
+                              counts.first,
+                              counts.last,
+                              start: nReps,
+                              near: int.parse(dflt),
+                            ),
                             mark: 'R',
-                            last: false,
                           ),
                         ],
                       ),
@@ -678,6 +689,7 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
               _weight,
               bodyweight ? '0' : 'None',
               (v) => setState(() => _weight = _digits(v, 4)),
+              WheelRange(step, maxLb, step: step),
             ),
           ],
         ),

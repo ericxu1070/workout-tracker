@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../history/deletes.dart';
@@ -187,6 +186,7 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
       SheetTitle(s.id == null ? 'Log weight' : 'Edit weigh-in'),
       WeighInNumber(
         s.lb,
+        s.scale,
         (lb) => update(s.typedAs(lb)),
         key: ValueKey(_weighInOpens),
       ),
@@ -279,14 +279,13 @@ class _TickLabel extends StatelessWidget {
   }
 }
 
-/// The weigh-in readout. A tap selects it for typing; a weight in range
-/// sets as it is typed, other text leaves no weight, and Done marks it
-/// red; a slider move resets it to the slider's weight. With no weight yet
-/// it is empty and takes the focus.
+/// The weigh-in's number. A weight in range sets as it is turned or typed;
+/// other text leaves no weight, in red.
 class WeighInNumber extends StatefulWidget {
-  const WeighInNumber(this.lb, this.onSet, {super.key});
+  const WeighInNumber(this.lb, this.scale, this.onSet, {super.key});
 
   final double? lb;
+  final WeighInScale scale;
   final ValueChanged<double?> onSet;
 
   @override
@@ -294,110 +293,62 @@ class WeighInNumber extends StatefulWidget {
 }
 
 class _WeighInNumberState extends State<WeighInNumber> {
-  late final _text = TextEditingController(text: _shown);
-  final _focus = FocusNode();
-  var _bad = false;
+  String? _text;
 
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(() {
-      final shown = _shown;
-      _text.value = TextEditingValue(
-        text: shown,
-        selection: _focus.hasFocus
-            ? TextSelection(baseOffset: 0, extentOffset: shown.length)
-            : TextSelection.collapsed(offset: shown.length),
-      );
-    });
-  }
-
-  @override
-  void didUpdateWidget(WeighInNumber old) {
-    super.didUpdateWidget(old);
-    if (old.lb != widget.lb) {
-      _bad = false;
-      if (!_focus.hasFocus) _text.text = _shown;
-    }
-  }
-
-  String get _shown => switch (widget.lb) {
-    final lb? => tenths(lb),
-    null => '',
-  };
-
-  @override
-  void dispose() {
-    _text.dispose();
-    _focus.dispose();
-    super.dispose();
+  void _changed(String v) {
+    final text = v.replaceAll(',', '.').replaceAll(RegExp('[^0-9.]'), '');
+    if (text.length > 6) return setState(() {});
+    setState(() => _text = text);
+    widget.onSet(_typed);
   }
 
   double? get _typed {
-    final v = double.tryParse(_text.text.replaceAll(',', '.'));
-    final typed = v == null ? null : mathRound(v * 10) / 10.0;
-    return typed == null ||
-            typed < Commands.bodyWeightMin ||
-            typed > Commands.bodyWeightMax
+    final n = double.tryParse(_text ?? '');
+    final lb = n == null ? null : mathRound(n * 10) / 10.0;
+    return lb == null ||
+            lb < Commands.bodyWeightMin ||
+            lb > Commands.bodyWeightMax
         ? null
-        : typed;
-  }
-
-  void _done() {
-    final typed = _typed;
-    if (typed == null) {
-      setState(() => _bad = true);
-      return;
-    }
-    _focus.unfocus();
-    widget.onSet(typed);
+        : lb;
   }
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final style = TextStyles.display.copyWith(color: _bad ? p.red : p.fg);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Semantics(
-          label: 'Weight in pounds',
-          textField: true,
-          child: IntrinsicWidth(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 40),
-              child: EditableText(
-                controller: _text,
-                focusNode: _focus,
-                style: style,
-                textScaler: TextScaler.noScaling,
-                textHeightBehavior: TextStyles.trim,
-                cursorColor: p.accent,
-                backgroundCursorColor: p.fg3,
-                maxLines: 1,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                textInputAction: TextInputAction.done,
-                keyboardAppearance: p.brightness,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
-                  LengthLimitingTextInputFormatter(6),
-                ],
-                autofocus: widget.lb == null,
-                onChanged: (_) {
-                  if (_bad) setState(() => _bad = false);
-                  if (_typed != widget.lb) widget.onSet(_typed);
+    final scale = widget.scale;
+    final last = scaleLb(scale, scale.start);
+    return MediaQuery.withNoTextScaling(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          NumberField(
+            _text ??
+                switch (widget.lb) {
+                  final lb? => tenths(lb),
+                  null => '',
                 },
-                onSubmitted: (_) => _done(),
-              ),
+            _changed,
+            label: 'Weight in pounds',
+            placeholder: '',
+            decimal: true,
+            color: widget.lb == null ? p.red : null,
+            style: TextStyles.display,
+            wheel: WheelRange(
+              Commands.bodyWeightMin,
+              scale.centered
+                  ? Commands.bodyWeightMax
+                  : scaleLb(scale, scale.count),
+              step: scale.step,
+              start: scale.centered ? last : null,
+              near: last,
             ),
+            onCommit: () {
+              if (_typed != null) setState(() => _text = null);
+            },
           ),
-        ),
-        Txt(' lb', TextStyles.title3, color: p.fg2),
-      ],
+          Txt(' lb', TextStyles.title3, color: p.fg2),
+        ],
+      ),
     );
   }
 }

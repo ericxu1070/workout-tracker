@@ -232,7 +232,7 @@ List<Widget> standingRows(
   ];
 }
 
-/// The birth year between steppers, 13 to 90 years before [today], and a
+/// The birth year, 13 to 90 years before [today], and a
 /// row that clears it once set.
 List<Widget> birthYearRows({
   required int? birthYear,
@@ -262,9 +262,9 @@ List<Widget> birthYearRows({
     ),
 ];
 
-/// The birth year in a field between steppers that repeat while held. A
-/// typed year saves once it lies in [min] to [max]; until then a plain
-/// message says so, and leaving the field puts the saved year back.
+/// The birth year, saved as it stops turning or a typed one is done;
+/// one outside [min] to [max] says so while it is typed, and leaving it puts
+/// the saved year back.
 class BirthYear extends StatefulWidget {
   const BirthYear({
     super.key,
@@ -284,86 +284,51 @@ class BirthYear extends StatefulWidget {
 }
 
 class _BirthYearState extends State<BirthYear> {
-  late var _text = _saved;
-  late var _year = widget.birthYear;
+  String? _text;
 
-  String get _saved => widget.birthYear?.toString() ?? '';
+  bool get _fits => switch (int.tryParse(_text ?? '')) {
+    final y? => y >= widget.min && y <= widget.max,
+    null => (_text ?? '').isEmpty,
+  };
 
-  @override
-  void didUpdateWidget(BirthYear old) {
-    super.didUpdateWidget(old);
-    if (old.birthYear != widget.birthYear) {
-      _text = _saved;
-      _year = widget.birthYear;
+  void _commit() {
+    final text = _text;
+    if (text == null) return;
+    if (_fits && int.tryParse(text) != widget.birthYear) {
+      widget.onBirthYear(int.tryParse(text));
     }
-  }
-
-  void _step(int by) {
-    final y = switch (_year) {
-      null => widget.max - 17,
-      final y => (y + by).clamp(widget.min, widget.max),
-    };
-    _year = y;
-    widget.onBirthYear(y);
-  }
-
-  void _typed(String v) {
-    final digits = v.replaceAll(RegExp('[^0-9]'), '');
-    setState(() => _text = digits.length > 4 ? digits.substring(0, 4) : digits);
-    if (int.tryParse(_text) case final y?
-        when y >= widget.min && y <= widget.max) {
-      widget.onBirthYear(y);
-    }
+    setState(() => _text = null);
   }
 
   @override
-  Widget build(BuildContext context) {
-    final p = RepsilonTheme.of(context);
-    final year = _year ?? widget.max - 17;
-    final bad = _text != _saved;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        BesideOrUnder(
-          lead: Txt('Birth year', TextStyles.body),
-          trail: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: Space.sm,
-            children: [
-              MiniStep(
-                Glyph.minus,
-                'Earlier birth year',
-                () => _step(-1),
-                enabled: year > widget.min,
-                repeat: true,
-              ),
-              NumberField(
-                _text,
-                _typed,
-                label: 'Birth year',
-                placeholder: 'Not set',
-                onCommit: () => setState(() => _text = _saved),
-              ),
-              MiniStep(
-                Glyph.plus,
-                'Later birth year',
-                () => _step(1),
-                enabled: year < widget.max,
-                repeat: true,
-              ),
-            ],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      BesideOrUnder(
+        lead: Txt('Birth year', TextStyles.body),
+        trail: NumberField(
+          _text ?? widget.birthYear?.toString() ?? '',
+          (v) {
+            final digits = v.replaceAll(RegExp('[^0-9]'), '');
+            setState(
+              () => _text = digits.length > 4 ? digits.substring(0, 4) : digits,
+            );
+          },
+          label: 'Birth year',
+          placeholder: 'Not set',
+          wheel: WheelRange(widget.min, widget.max, near: widget.max - 17),
+          onCommit: _commit,
+        ),
+      ),
+      if (!_fits)
+        Padding(
+          padding: const EdgeInsets.only(top: Space.xs),
+          child: Txt(
+            'Enter a year from ${widget.min} to ${widget.max}.',
+            TextStyles.footnote,
+            color: RepsilonTheme.of(context).fg2,
           ),
         ),
-        if (bad)
-          Padding(
-            padding: const EdgeInsets.only(top: Space.xs),
-            child: Txt(
-              'Enter a year from ${widget.min} to ${widget.max}.',
-              TextStyles.footnote,
-              color: p.fg2,
-            ),
-          ),
-      ],
-    );
-  }
+    ],
+  );
 }
