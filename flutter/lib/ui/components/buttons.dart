@@ -45,9 +45,11 @@ class PillButton extends StatelessWidget {
 
   bool get _main => primary || destructive;
 
-  /// The label's style, which [BottomBar] also measures by.
+  /// The label's style, which [BottomBar] also measures by; [mainStyle] on a
+  /// main button.
   TextStyle get style =>
-      TextStyles.weighted(TextStyles.headline, _main ? 700 : 500);
+      _main ? mainStyle : TextStyles.weighted(TextStyles.headline, 500);
+  static final mainStyle = TextStyles.weighted(TextStyles.headline, 700);
 
   @override
   Widget build(BuildContext context) {
