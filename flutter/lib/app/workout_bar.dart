@@ -95,7 +95,8 @@ String? noticeNext(AppState state, Prefs prefs, Stamp now) {
 
 /// The open workout, on a bar over the tab bar as wide and as tall as it,
 /// on the same glass: the rest left, the next set and the time so far,
-/// read again each second. A tap opens the workout page.
+/// read again each second and as the app comes back, and drawn again only
+/// when one of them changed. A tap opens the workout page.
 class WorkoutBar extends StatefulWidget {
   const WorkoutBar({
     super.key,
@@ -116,16 +117,27 @@ class WorkoutBar extends StatefulWidget {
 
 class _WorkoutBarState extends State<WorkoutBar> {
   late final Timer _tick;
+  late final AppLifecycleListener _lifecycle;
+  WorkoutBarText? _shown;
+
+  WorkoutBarText? get _text =>
+      workoutBarText(widget.state, widget.prefs, widget.now());
+
+  void _read() {
+    if (_text != _shown) setState(() {});
+  }
 
   @override
   void initState() {
     super.initState();
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => _read());
+    _lifecycle = AppLifecycleListener(onShow: _read);
   }
 
   @override
   void dispose() {
     _tick.cancel();
+    _lifecycle.dispose();
     super.dispose();
   }
 
@@ -182,7 +194,7 @@ class _WorkoutBarState extends State<WorkoutBar> {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final t = workoutBarText(widget.state, widget.prefs, widget.now());
+    final t = _shown = _text;
     if (t == null) return const SizedBox.shrink();
     final k = _fit(context, t);
     final said = [
