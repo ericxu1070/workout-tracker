@@ -118,6 +118,9 @@ final class PassStore extends ChangeNotifier {
     ],
   };
 
+  /// The id of [last], which changes as passes are shown.
+  late final ValueNotifier<String?> lastId = ValueNotifier(last?.id);
+
   /// The pass shown last, else the first; null when there is none.
   GymPass? get last {
     final all = passes;
@@ -170,10 +173,16 @@ final class PassStore extends ChangeNotifier {
   }
 
   /// Marks [id] as the pass shown last.
-  Future<void> shown(String id) => store.put('last', id);
+  Future<void> shown(String id) {
+    lastId.value = id;
+    return store.put('last', id);
+  }
 
   /// Reads the file again, for a `last` the lock screen's pass wrote.
-  Future<void> reload() => store.reload();
+  Future<void> reload() async {
+    await store.reload();
+    lastId.value = last?.id;
+  }
 
   Future<void> _write(List<GymPass> all) async {
     await store.put(
@@ -191,6 +200,7 @@ final class PassStore extends ChangeNotifier {
     for (final k in ['gym', 'number', 'format']) {
       await store.put(k, null);
     }
+    lastId.value = last?.id;
     notifyListeners();
   }
 }

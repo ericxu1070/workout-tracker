@@ -560,6 +560,7 @@ class _RepsilonState extends State<Repsilon>
         account.refresh();
         unawaited(pages.foods.food.load());
         unawaited(pages.kept.album.photos.load());
+        unawaited(pages.kept.pass.reload());
         pages.settings.refreshAllowed();
         _milestone();
         unawaited(_takeAction());

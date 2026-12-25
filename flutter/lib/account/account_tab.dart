@@ -1,32 +1,36 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
-import '../food/food_log.dart';
 import '../log/app_state.dart';
 import '../log/standing.dart';
 import '../log/time.dart';
+import '../platform/features.dart';
 import '../social/social_screen.dart' show wrapping;
 import '../social/social_text.dart';
 import '../strength_ui/strength_screen.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
+import 'account_ui.dart';
 import 'framing.dart';
 import 'gym_pass.dart';
+import 'gym_pass_ui.dart';
 
 /// One friend on the Account tab, with the lifts you both logged ([list]),
 /// null until their read lands.
 typedef FriendCompare = ({String id, String name, List<Matchup>? list});
 
-/// The Account tab: the account and its backup ([account], the rows of
-/// Settings, Account), the lifts' percentiles among lifters like you, which
-/// need no account, the way to Strength, and each friend's score against
-/// you, whose row opens their page.
+/// The Account tab, in the order it is used at the gym: the pass ready to
+/// scan, strength and friends, and a way to the progress photos, which never
+/// shows one. The picture at the top opens the account and its backup.
 class AccountTab extends StatelessWidget {
   const AccountTab({
     super.key,
-    required this.account,
+    required this.ui,
+    this.signIn = const [],
+    required this.onAccount,
     required this.state,
     required this.female,
     required this.birthYear,
@@ -37,14 +41,22 @@ class AccountTab extends StatelessWidget {
     required this.onFriend,
     required this.onCompare,
     this.passes = const [],
+    required this.lastPass,
+    required this.onPassShown,
     required this.onPass,
-    this.photos = const [],
+    required this.onPasses,
+    required this.onAddPass,
+    this.photos = 0,
     this.hiddenPhotos = 0,
-    this.framing = wholeFraming,
     required this.onPhotos,
   });
 
-  final List<Widget> account;
+  /// Null where this build has no account.
+  final AccountUi? ui;
+
+  /// The rows that sign in, while signed out.
+  final List<Widget> signIn;
+  final VoidCallback onAccount;
   final AppState state;
   final bool female;
   final int? birthYear;
@@ -56,113 +68,235 @@ class AccountTab extends StatelessWidget {
   final List<FriendCompare>? friends;
   final ValueChanged<String> onFriend;
 
-  /// Signs in, or opens Social to add friends.
+  /// Opens Social to add friends, signing in first.
   final VoidCallback onCompare;
 
-  /// The gym passes, which [onPass] lists, or adds the first of.
   final List<GymPass> passes;
-  final VoidCallback onPass;
 
-  /// The progress photos, oldest first, which [onPhotos] opens.
-  final List<Meal> photos;
+  /// The id of the pass shown last, which the page shows.
+  final ValueListenable<String?> lastPass;
+  final ValueChanged<String> onPassShown;
 
-  /// How many more progress photos need access to Photos to show.
+  /// Shows a pass full screen.
+  final ValueChanged<GymPass> onPass;
+  final VoidCallback onPasses;
+  final VoidCallback onAddPass;
+
+  /// How many progress photos there are, and how many more need access to
+  /// Photos to show.
+  final int photos;
   final int hiddenPhotos;
-
-  /// How each of [photos] sits in its tile.
-  final Framing Function(File) framing;
   final VoidCallback onPhotos;
 
   @override
-  Widget build(BuildContext context) {
-    final peer = state.peer(female, birthYear, today);
-    return ColoredBox(
-      color: RepsilonTheme.of(context).bg,
-      child: Stack(
-        children: [
-          ListView(
-            padding: EdgeInsets.fromLTRB(
-              Space.lg,
-              MediaQuery.paddingOf(context).top,
-              Space.lg,
-              TabFrame.space(context) + Space.xxl,
+  Widget build(BuildContext context) => ColoredBox(
+    color: RepsilonTheme.of(context).bg,
+    child: Stack(
+      children: [
+        ListView(
+          padding: EdgeInsets.fromLTRB(
+            Space.lg,
+            MediaQuery.paddingOf(context).top + Space.xl,
+            Space.lg,
+            TabFrame.space(context) + Space.xxl,
+          ),
+          children: [
+            ValueListenableBuilder(
+              valueListenable: lastPass,
+              builder: (context, id, _) => _pass(context, id),
             ),
-            children: [
-              const SizedBox(height: Sizes.row),
-              Semantics(
-                header: true,
-                child: Txt('Account', TextStyles.largeTitle),
-              ),
-              ...account,
-              const SizedBox(height: Space.xxl),
-              AccountTiles(
-                passes: passes,
-                photos: photos,
-                hidden: hiddenPhotos,
-                framing: framing,
-                onPass: onPass,
-                onPhotos: onPhotos,
-              ),
-              const GroupHeader('Strength'),
-              ...standingRows(
-                context,
-                state: state,
-                peer: peer,
-                onOpen: onLift,
-                carded: true,
-              ),
-              const SizedBox(height: Space.xxl),
+            if (ui case final u? when u.signedIn && u.backup.problem) ...[
+              const SizedBox(height: Space.lg),
               Group(
                 children: [
                   _Link(
-                    'Strength',
-                    glyph: Glyph.trophy,
-                    null,
-                    onStrength,
+                    'Backup',
+                    backupLine(u, started: state.started),
+                    onAccount,
                     first: true,
+                    problem: true,
                   ),
-                  if (friends?.isEmpty ?? false)
-                    _Link(
-                      'Compare with friends',
-                      glyph: Glyph.users,
-                      null,
-                      onCompare,
-                      first: false,
-                    ),
                 ],
               ),
-              if (friends case final fs? when fs.isNotEmpty) ...[
-                const GroupHeader('Friends'),
-                Group(
-                  children: [
-                    for (final (i, f) in fs.indexed)
-                      _Link(
-                        wrapping(f.name),
-                        switch (f.list) {
-                          null => '…',
-                          [] => 'No lifts in common yet',
-                          final l => '${score(l)} · ${leadSentence(l, f.name)}',
-                        },
-                        () => onFriend(f.id),
-                        first: i == 0,
-                        quiet: f.list == null,
-                      ),
+            ],
+            const GroupHeader('Strength'),
+            ...standingRows(
+              context,
+              state: state,
+              peer: state.peer(female, birthYear, today),
+              onOpen: onLift,
+              carded: true,
+            ),
+            const SizedBox(height: Space.xxl),
+            Group(
+              children: [
+                _Link(
+                  'Strength',
+                  glyph: Glyph.trophy,
+                  null,
+                  onStrength,
+                  first: true,
+                ),
+                if (friends?.isEmpty ?? false)
+                  _Link(
+                    'Compare with friends',
+                    glyph: Glyph.users,
+                    null,
+                    onCompare,
+                    first: false,
+                  ),
+              ],
+            ),
+            if (friends case final fs? when fs.isNotEmpty) ...[
+              const GroupHeader('Friends'),
+              Group(
+                children: [
+                  for (final (i, f) in fs.indexed)
                     _Link(
-                      'Add a friend',
-                      glyph: Glyph.users,
-                      inset: Space.lg,
-                      null,
-                      onCompare,
-                      first: false,
+                      wrapping(f.name),
+                      switch (f.list) {
+                        null => '…',
+                        [] => 'No lifts in common yet',
+                        final l => '${score(l)} · ${leadSentence(l, f.name)}',
+                      },
+                      () => onFriend(f.id),
+                      first: i == 0,
+                      quiet: f.list == null,
                     ),
-                  ],
+                  _Link(
+                    'Add a friend',
+                    glyph: Glyph.users,
+                    inset: Space.lg,
+                    null,
+                    onCompare,
+                    first: false,
+                  ),
+                ],
+              ),
+            ],
+            ...signIn,
+            const SizedBox(height: Space.xxl),
+            Group(
+              children: [
+                _Link(
+                  'Progress photos',
+                  photoCount(photos, hiddenPhotos),
+                  onPhotos,
+                  first: true,
                 ),
               ],
+            ),
+          ],
+        ),
+        const StatusEdge(),
+      ],
+    ),
+  );
+
+  /// The title, the picture, and the passes on the one with [id].
+  Widget _pass(BuildContext context, String? id) {
+    final p = RepsilonTheme.of(context);
+    final at = passPage(passes, id);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          spacing: Space.md,
+          children: [
+            Expanded(
+              child: Semantics(
+                container: true,
+                header: true,
+                child: FitTxt(
+                  passes.isEmpty ? 'Account' : passes[at].gym,
+                  TextStyles.title1,
+                ),
+              ),
+            ),
+            if (ui case final u? when u.signedIn || hasGoogleSignIn)
+              Pressable(
+                onTap: onAccount,
+                shape: const CircleBorder(),
+                label: 'Account and backup',
+                child: ExcludeSemantics(
+                  child: _Avatar(u.signedIn ? u.name ?? u.email : null),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.md),
+        if (passes.isEmpty)
+          Group(children: [AddRow('Add gym pass', onAddPass, first: true)])
+        else ...[
+          PassPager(
+            passes,
+            lastId: lastPass,
+            onShown: onPassShown,
+            onOpen: onPass,
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: passes.length > 1
+                    ? Txt(
+                        '${at + 1} of ${passes.length}',
+                        TextStyles.tabularOf(TextStyles.footnote),
+                        color: p.fg2,
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              Pressable(
+                onTap: onPasses,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Txt('Gym passes', TextStyles.subhead, color: p.accent),
+                      GlyphIcon(
+                        Glyph.chevronRight,
+                        color: p.accent,
+                        size: Sizes.icon,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
-          const StatusEdge(),
         ],
+      ],
+    );
+  }
+}
+
+/// [name]'s initials, or an outlined person signed out.
+class _Avatar extends StatelessWidget {
+  const _Avatar(this.name);
+
+  final String? name;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final words = (name ?? '').split(' ').where((w) => w.isNotEmpty);
+    final initials = words.take(2).map((w) => w.characters.first).join();
+    return Container(
+      width: Sizes.avatar,
+      height: Sizes.avatar,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: initials.isEmpty ? p.fill : p.fg,
       ),
+      child: initials.isEmpty
+          ? GlyphIcon(Glyph.user, color: p.fg2)
+          : Txt(
+              initials.toUpperCase(),
+              TextStyles.weighted(TextStyles.subhead, 600),
+              color: p.bg,
+              fixed: true,
+            ),
     );
   }
 }
@@ -173,6 +307,7 @@ class _Link extends StatelessWidget {
     this.line,
     this.onTap, {
     required this.first,
+    this.problem = false,
     this.quiet = false,
     this.glyph,
     this.inset,
@@ -182,6 +317,7 @@ class _Link extends StatelessWidget {
   final String? line;
   final VoidCallback onTap;
   final bool first;
+  final bool problem;
   final bool quiet;
   final Glyph? glyph;
   final double? inset;
@@ -201,7 +337,15 @@ class _Link extends StatelessWidget {
             children: [
               Txt(title, TextStyles.headline),
               if (line case final l?)
-                Txt(l, TextStyles.footnote, color: quiet ? p.fg3 : p.fg2),
+                Txt(
+                  l,
+                  TextStyles.footnote,
+                  color: problem
+                      ? p.red
+                      : quiet
+                      ? p.fg3
+                      : p.fg2,
+                ),
             ],
           ),
         ),
@@ -227,130 +371,6 @@ String? photoCount(int n, int hidden) {
     ?shown,
     '$hidden ${hidden == 1 ? 'needs' : 'need'} access',
   ].join(', ');
-}
-
-/// The gym passes and the progress photos as two tiles: the first pass's
-/// barcode with the count when there are more, or a barcode's outline until
-/// there is one, and the newest photo with the count, or a camera's outline
-/// until there is one. The pass tile opens the passes, or adds the first
-/// ([onPass]).
-class AccountTiles extends StatelessWidget {
-  const AccountTiles({
-    super.key,
-    required this.passes,
-    required this.photos,
-    this.hidden = 0,
-    this.framing = wholeFraming,
-    required this.onPass,
-    required this.onPhotos,
-  });
-
-  final List<GymPass> passes;
-  final List<Meal> photos;
-
-  /// How many more photos need access to Photos to show.
-  final int hidden;
-  final Framing Function(File) framing;
-  final VoidCallback onPass;
-  final VoidCallback onPhotos;
-
-  @override
-  Widget build(BuildContext context) => TileRow([
-    VisualTile(
-      label: passes.length > 1 ? 'Gym passes' : 'Gym pass',
-      said: switch (passes) {
-        [] => 'Add gym pass',
-        [final p] => 'Gym pass, ${p.gym}',
-        _ => 'Gym passes, ${passes.length} passes',
-      },
-      picture: switch (passes) {
-        [] => TileOutline(
-          (color) =>
-              GlyphIcon(Glyph.barcode, color: color, size: Sizes.tileGlyph),
-        ),
-        [final p] => PassMark(p),
-        [final p, ...] => Stack(
-          fit: StackFit.expand,
-          children: [PassMark(p), _Count('${passes.length}')],
-        ),
-      },
-      onTap: onPass,
-    ),
-    VisualTile(
-      label: 'Progress photos',
-      said:
-          'Progress photos, '
-          '${photoCount(photos.length, hidden) ?? 'none yet'}',
-      picture: switch (photos) {
-        [..., final last] => LatestPhoto(
-          last.file,
-          photos.length,
-          framing: framing(last.file),
-          needsAccess: hidden > 0,
-        ),
-        [] => TileOutline(
-          (color) =>
-              GlyphIcon(Glyph.camera, color: color, size: Sizes.tileGlyph),
-          needsAccess: hidden > 0,
-        ),
-      },
-      onTap: onPhotos,
-    ),
-  ]);
-}
-
-/// [pass]'s own barcode, small, black on white: a likeness of the pass,
-/// not one to scan.
-class PassMark extends StatelessWidget {
-  const PassMark(this.pass, {super.key});
-
-  final GymPass pass;
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Shades.white,
-    child: Padding(
-      padding: const EdgeInsets.all(Space.md),
-      child: CustomPaint(
-        size: Size.infinite,
-        painter: _Modules(pass.format.modules(pass.number)),
-      ),
-    ),
-  );
-}
-
-class _Modules extends CustomPainter {
-  _Modules(this.m);
-
-  final Modules m;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final high = m.cell == 0 ? 1 : m.rows * m.cell;
-    final unit = m.cell == 0
-        ? size.width / m.cols
-        : [
-            size.width / m.cols,
-            size.height / high,
-          ].reduce((a, b) => a < b ? a : b);
-    final w = unit * m.cols;
-    final h = m.cell == 0 ? size.height : unit * high;
-    final origin = Offset((size.width - w) / 2, (size.height - h) / 2);
-    final rowHeight = m.cell == 0 ? h : unit * m.cell;
-    final ink = Paint()..color = Shades.black;
-    for (var y = 0; y < m.rows; y++) {
-      for (var x = 0; x < m.cols; x++) {
-        if (m.bits[y * m.cols + x] != '1') continue;
-        canvas.drawRect(
-          origin + Offset(x * unit, y * rowHeight) & Size(unit, rowHeight),
-          ink,
-        );
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Modules old) => old.m != m;
 }
 
 /// What a tile shows before there is anything of yours: an outline drawn
@@ -383,7 +403,7 @@ class TileOutline extends StatelessWidget {
 }
 
 /// A progress photo placed by its [framing], with [count] at its corner:
-/// the newest on Account, a group's thumbnail on its tile.
+/// a group's thumbnail on its tile.
 class LatestPhoto extends StatelessWidget {
   const LatestPhoto(
     this.file,

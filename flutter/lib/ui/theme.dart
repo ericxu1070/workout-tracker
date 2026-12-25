@@ -786,6 +786,12 @@ abstract final class Sizes {
   static const buttonGlyph = 22.0;
   static const stepperGlyph = 24.0;
   static const tileGlyph = 40.0;
+
+  /// The widest a QR code is drawn on the Account tab.
+  static const passSquare = 200.0;
+
+  /// The picture at the top of the Account tab.
+  static const avatar = 44.0;
   static const glyphStroke = 2.0;
   static const knobInset = 2.0;
   static const tabGap = 2.0;
