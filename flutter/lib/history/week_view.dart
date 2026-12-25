@@ -19,7 +19,7 @@ import 'day_marker.dart';
 import 'history_math.dart';
 
 /// History's Week view: the Monday to Sunday week from [monday], each total
-/// against the week before.
+/// against the week before, or this week's against the same days of it.
 class WeekView extends StatelessWidget {
   const WeekView({
     super.key,
@@ -40,14 +40,19 @@ class WeekView extends StatelessWidget {
   final ValueChanged<String> onExercise;
   final ValueChanged<Day> onDay;
 
-  int _mealsIn(Day m) => meals.where((t) => foodDay(t).monday == m).length;
+  int _mealsIn(Day m, int days) => meals.where((t) {
+    final d = foodDay(t);
+    return !d.isBefore(m) && d.isBefore(m.plusDays(days));
+  }).length;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final state = withOpenWorkout(this.state);
-    final w = state.week(monday);
     final thisWeek = today.monday;
+    final open = monday == thisWeek;
+    final daysBefore = open ? today.dayOfWeek : 7;
+    final w = state.week(monday, daysBefore: daysBefore);
     final firstMeal = meals
         .map(foodDay)
         .fold<Day?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
@@ -55,7 +60,7 @@ class WeekView extends StatelessWidget {
       ?state.firstDay(),
       ?firstMeal,
     ].fold<Day?>(null, (a, b) => a == null || b.isBefore(a) ? b : a);
-    final mealCount = _mealsIn(monday);
+    final mealCount = _mealsIn(monday, 7);
     final quickLogs = state.oneOffs.values
         .where((o) => o.startedAt.toLocalDate().monday == monday)
         .length;
@@ -128,7 +133,7 @@ class WeekView extends StatelessWidget {
     final bw = w.bodyWeight == null ? null : average.inEffect(last(monday));
     final prevBw = w.prevBodyWeight == null
         ? null
-        : average.inEffect(last(monday.minusDays(7)));
+        : average.inEffect(last(monday).minusDays(7));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -189,7 +194,10 @@ class WeekView extends StatelessWidget {
                               TextStyles.tabularOf(TextStyles.body),
                             ),
                             Txt(
-                              vsWeekBefore(minutesChange(sec, before)),
+                              vsWeekBefore(
+                                minutesChange(sec, before),
+                                open: open,
+                              ),
                               TextStyles.tabularOf(TextStyles.footnote),
                               color: p.fg2,
                             ),
@@ -257,6 +265,7 @@ class WeekView extends StatelessWidget {
                     null => null,
                     final prev => vsWeekBefore(
                       '${signedTenths(exactMinus(bw, prev))} lb',
+                      open: open,
                     ),
                   },
                 ),
@@ -266,7 +275,10 @@ class WeekView extends StatelessWidget {
                   label: 'Meals',
                   value: '$mealCount',
                   change: vsWeekBefore(
-                    signedInt(mealCount - _mealsIn(monday.minusDays(7))),
+                    signedInt(
+                      mealCount - _mealsIn(monday.minusDays(7), daysBefore),
+                    ),
+                    open: open,
                   ),
                 ),
             ],

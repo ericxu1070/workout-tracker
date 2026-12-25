@@ -341,7 +341,7 @@ void main() {
       ]);
       await showHistory(tester, r);
       expect(find.text('2 hr 45 min'), findsOneWidget);
-      expect(find.text('+1 min vs week before'), findsOneWidget);
+      expect(find.text('+1 min vs same days last week'), findsOneWidget);
     });
 
     test('over every pair of totals to 4 hours, the change is the shown '
