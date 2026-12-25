@@ -99,6 +99,19 @@ abstract interface class PhotoShelf {
   Future<bool> move(List<File> photos, String folder);
 }
 
+/// Whether [photo] is there with something in it: a power cut can leave a
+/// file empty that was not [flushed].
+bool stored(File photo) => photo.existsSync() && photo.lengthSync() > 0;
+
+/// [photo], its bytes on the disk and not only in memory, so a rename after
+/// this never outlives them.
+File flushed(File photo) {
+  photo.openSync()
+    ..flushSync()
+    ..closeSync();
+  return photo;
+}
+
 /// Photos in a folder of the app's own storage, one sub-folder each for
 /// the named folders. While the app runs, a move never gives a photo the path
 /// another one had, so a path a page or a batch still holds cannot lead to
@@ -188,7 +201,7 @@ final class DirShelf implements PhotoShelf {
     final to = File('${_in(folder).path}/$name');
     if (to.existsSync()) throw StateError('$name is there already');
     to.parent.createSync(recursive: true);
-    final out = photo.renameSync(to.path);
+    final out = flushed(photo).renameSync(to.path);
     _held.removeWhere(
       (path, photo) => path.endsWith('/$name') && !_at.containsKey(photo),
     );

@@ -223,7 +223,7 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
       ..clear()
       ..addAll([
         for (final i in _all)
-          if (File(i.path).existsSync()) i.uri,
+          if (stored(File(i.path))) i.uri,
       ]);
     if (_all.isEmpty) return;
     final now = {for (final i in _all) i.uri: (name: i.name, folder: i.folder)};
