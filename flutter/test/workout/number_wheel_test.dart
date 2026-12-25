@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -604,23 +605,27 @@ void main() {
       t.view.reset();
     },
   );
-  testWidgets('system Back during a glide saves the edit once', (t) async {
+
+  /// The workout on a page of its own, as the app opens it.
+  Future<(Host, String)> pushed(WidgetTester t, {required bool logged}) async {
     final h = gzclp();
     h.prefs.wheelHinted = true;
     h.seed(Commands.start(h.state, h.clock));
     final ex = h.state.sessionExercises().first;
     final n = ex.name;
-    h.seed(
-      Commands.logSet(
-        h.state,
-        ex,
-        1,
-        ex.scheme.reps,
-        190,
-        h.clock,
-        h.restTargets,
-      ),
-    );
+    if (logged) {
+      h.seed(
+        Commands.logSet(
+          h.state,
+          ex,
+          1,
+          ex.scheme.reps,
+          190,
+          h.clock,
+          h.restTargets,
+        ),
+      );
+    }
     t.view
       ..devicePixelRatio = 2
       ..physicalSize = const Size(780, 1560);
@@ -630,7 +635,10 @@ void main() {
     t
         .state<NavigatorState>(find.byType(Navigator))
         .push(
-          PageRouteBuilder<void>(
+          PushRoute<void>(
+            forward: const Duration(milliseconds: 300),
+            reverse: const Duration(milliseconds: 300),
+
             pageBuilder: (c, _, _) => ListenableBuilder(
               listenable: h,
               builder: (c, _) => WorkoutFlow(
@@ -647,6 +655,11 @@ void main() {
           ),
         );
     await rest(t);
+    return (h, n);
+  }
+
+  testWidgets('system Back during a glide saves the edit once', (t) async {
+    final (h, n) = await pushed(t, logged: true);
     final l = '$n set 1 weight';
     final k = h.batches.length;
     await t.ensureVisible(field(l));
@@ -739,4 +752,89 @@ void main() {
     expect(passed, ['195', '200', '205']);
     expect(saved, ['205']);
   });
+
+  for (final logged in [false, true]) {
+    for (final aside in [false, true]) {
+      testWidgets(
+        'a finger that slides off the wheel still turns it, '
+        'saved set: $logged, sideways first: $aside',
+        (t) async {
+          final (h, n) = await pushed(t, logged: logged);
+          final l = '$n set 1 weight';
+          await t.ensureVisible(field(l));
+          await t.pump();
+          final box = t.getRect(field(l));
+          Map<String, String> others() => {
+            for (final f in t.widgetList<NumberField>(find.byType(NumberField)))
+              if (f.label != l) f.label: f.value,
+          };
+          final before = others();
+          var lb = 190;
+          for (final end in [
+            t.getCenter(find.bySemanticsLabel('Log $n set 3')),
+            t.getCenter(field('$n set 2 reps')),
+            const Offset(380, 20),
+            const Offset(380, 775),
+            const Offset(5, 775),
+          ]) {
+            final k = h.batches.length;
+            final g = await t.startGesture(box.center);
+            if (logged) await t.pump(const Duration(milliseconds: 250));
+            Future<void> move(double dx, double dy) async {
+              for (var i = 0; i < 20; i++) {
+                await g.moveBy(Offset(dx / 20, dy / 20));
+                await t.pump(const Duration(milliseconds: 16));
+              }
+            }
+
+            int middle() {
+              final shown = find.descendant(
+                of: card,
+                matching: find.byType(Txt),
+              );
+              final y = {
+                for (final e in shown.evaluate())
+                  (e.widget as Txt).text: t
+                      .getCenter(find.byWidget(e.widget))
+                      .dy,
+              };
+              double off(String v) => (y[v]! - box.center.dy).abs();
+              return int.parse(
+                y.keys.reduce((a, b) => off(a) < off(b) ? a : b),
+              );
+            }
+
+            if (!aside) await g.moveBy(const Offset(0, -9));
+            await move(end.dx - box.center.dx, 0);
+            if (aside) await g.moveBy(const Offset(0, -9));
+            final slop = logged ? 9 : 0;
+            await move(0, -72.0 + slop);
+            expect(middle(), lb + 15, reason: 'up, out at $end');
+            await move(0, 48);
+            expect(middle(), lb + 5, reason: 'down, out at $end');
+            final left = end.dy - (box.center.dy - 9 - 24 + slop);
+            await move(0, left);
+            lb = math.max(0, lb + 5 * ((24 - left) / 24).round());
+            expect(middle(), lb);
+            expect(t.getRect(field(l)), box, reason: 'the page scrolled');
+            expect(h.batches.length, k);
+            await t.pump(const Duration(milliseconds: 200));
+            await g.up();
+            await rest(t);
+            expect(card, findsNothing);
+            expect(val(t, l), '$lb', reason: 'ended at $end');
+            expect(others(), before);
+            expect(h.batches.length, logged ? k + 1 : k);
+            expect(t.testTextInput.isVisible, isFalse);
+            expect(t.getRect(field(l)), box);
+          }
+          await close(t);
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+        }),
+      );
+    }
+  }
 }
