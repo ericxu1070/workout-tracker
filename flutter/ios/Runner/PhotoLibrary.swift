@@ -80,6 +80,7 @@ final class PhotoLibrary: NSObject {
     switch library.authorizationStatus(for: .readWrite) {
     case .authorized: return "full"
     case .limited: return "partial"
+    case .notDetermined: return "unasked"
     default: return "none"
     }
   }

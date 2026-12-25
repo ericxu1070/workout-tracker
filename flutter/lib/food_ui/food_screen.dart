@@ -387,6 +387,11 @@ class _FoodScreenState extends State<FoodScreen> {
     _ => false,
   };
 
+  bool get _waiting => switch (widget.food.shelf) {
+    final PhotosShelf s => s.waiting,
+    _ => false,
+  };
+
   int _hidden(Day day) => {
     if (widget.food.shelf case final PhotosShelf s)
       for (final h in s.hidden)
@@ -526,9 +531,10 @@ class _FoodScreenState extends State<FoodScreen> {
             error: _error,
             hidden: _hidden(day),
             access: switch (widget.gallery) {
-              final g? when _missing(day) => GalleryAccessNote(
+              final g? when _waiting || _missing(day) => GalleryAccessNote(
                 g,
                 hidden: widget.food.shelf.unseen.length,
+                waiting: _waiting,
                 onChanged: widget.food.load,
               ),
               _ => null,
