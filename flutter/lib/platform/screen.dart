@@ -11,14 +11,17 @@ Future<void> brighten(bool on) => _screen('bright', on);
 Future<void> keepOn(bool on) => _screen('keepOn', on);
 
 /// One screen's hold on [keepOn], asking the channel only when it changes,
-/// so a page can say what it wants on every step and let go once.
+/// so a page can say what it wants on every step and let go once. The screen
+/// stays on until the last hold lets go.
 final class KeepOn {
+  static var _holds = 0;
   var _on = false;
 
   void call(bool on) {
     if (_on == on) return;
     _on = on;
-    keepOn(on);
+    _holds += on ? 1 : -1;
+    if (_holds == (on ? 1 : 0)) keepOn(on);
   }
 }
 
