@@ -1921,6 +1921,11 @@ class _ProgressScreenState extends State<ProgressScreen>
     final p = RepsilonTheme.of(context);
     final selected = _selected;
     final columns = MediaQuery.textScalerOf(context).scale(10) > 13 ? 2 : 3;
+    final named = <String, int>{};
+    final keys = [
+      for (final name in _shots.map((s) => s.file.uri.pathSegments.last))
+        ValueKey((name, named.update(name, (n) => n + 1, ifAbsent: () => 0))),
+    ];
     return PageFrame(
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1978,7 +1983,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                   for (var j = i; j < i + columns; j++)
                     if (_shots.elementAtOrNull(j) case final shot?)
                       Expanded(
-                        key: ValueKey(shot.file.path),
+                        key: keys[j],
                         child: _Tile(
                           shot,
                           Fmt.shortDate(shot.at.date, today),

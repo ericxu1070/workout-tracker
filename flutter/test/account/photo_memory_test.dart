@@ -9,7 +9,30 @@ import 'package:repsilon/account/framing.dart';
 import 'package:repsilon/account/progress_photos.dart';
 import 'package:repsilon/food/food_log.dart';
 
+import '../food_ui/fixtures.dart' show SyncWriter;
 import 'keep_fixtures.dart';
+
+/// The photos of [_from], then the same ones under other paths, as when they
+/// go into Photos on an iPhone.
+class _Moving implements PhotoShelf {
+  _Moving(this._from, this._to);
+
+  final DirShelf _from;
+  final DirShelf _to;
+  var moved = false;
+
+  @override
+  List<Shelved> get items => (moved ? _to : _from).items;
+
+  @override
+  List<({String name, String folder})> get unseen => const [];
+
+  @override
+  Future<void> refresh() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
 
 /// 16 by 8 pixels, with the tag that turns it upright to 8 by 16.
 final turned = base64Decode(
@@ -185,6 +208,57 @@ void main() {
     expect((await at(2, 30)).width, 60);
     await tester.pumpWidget(const SizedBox());
     expect((await at(4, 90)).width, 120);
+  });
+
+  testWidgets('photos that go into Photos keep their pictures and a press', (
+    tester,
+  ) async {
+    await screen(tester);
+    final shelf = Shelf();
+    for (var i = 0; i < 9; i++) {
+      shelf.shot(today.minusDays(i), 60, width: 300);
+    }
+    final to = Directory('${shelf.dir.path}/moved')..createSync();
+    for (final f in shelf.folder.listSync().whereType<File>()) {
+      f.copySync('${to.path}/${f.uri.pathSegments.last}');
+    }
+    final moving = _Moving(DirShelf(shelf.folder), DirShelf(to));
+    final log = FoodLog(moving, const SyncWriter());
+    await tester.pumpWidget(
+      host(
+        ProgressScreen(
+          album: PhotoAlbum(log, File('${shelf.dir.path}/groups.json'))..sync(),
+          source: shelf.source,
+          now: () => now,
+          takenAt: (_) async => null,
+          onBack: () {},
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Edit'));
+    await settle(tester);
+    await tester.tap(find.text('All photos'));
+    await settle(tester);
+    final tiles = find.byType(FramedPhoto);
+    expect(await decoded(tester, tiles), hasLength(9));
+
+    final press = await tester.startGesture(tester.getCenter(tiles.at(4)));
+    await tester.pump(const Duration(milliseconds: 120));
+    moving.moved = true;
+    await tester.runAsync(log.load);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(
+      tester.widgetList<FramedPhoto>(tiles).map((t) => t.file.parent.path),
+      everyElement(to.path),
+    );
+    expect(
+      find.descendant(of: tiles, matching: find.byType(RawImage)),
+      findsNWidgets(9),
+    );
+    await press.up();
+    await settle(tester);
+    expect(find.text('5 of 9'), findsOneWidget);
   });
 
   test('a photo saved over another under the same name is read again', () {
