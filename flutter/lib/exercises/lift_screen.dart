@@ -337,6 +337,7 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
                       w,
                       widget.now(),
                       right: right,
+                      maxAttempt: _single,
                     ),
                   );
                   if (!mounted) return;
