@@ -805,13 +805,18 @@ class FoodPage extends StatelessWidget {
           ?undo,
           BottomBar(
             children: [
-              PillButton(
-                'Take photo',
-                onSnap,
-                primary: true,
-                glyph: Glyph.camera,
+              PillWithRound(
+                PillButton(
+                  'Take photo',
+                  onSnap,
+                  primary: true,
+                  glyph: Glyph.camera,
+                ),
+                glyph: Glyph.image,
+                label: 'Choose photo',
+                onTap: onUpload,
+                onSurface: false,
               ),
-              PillButton('Choose photo', onUpload, glyph: Glyph.image),
             ],
           ),
         ],

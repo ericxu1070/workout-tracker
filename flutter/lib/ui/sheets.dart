@@ -524,6 +524,44 @@ class PillPair extends StatelessWidget {
   );
 }
 
+/// A [main] pill filling the row and a round button at its end, as high as it,
+/// showing only [glyph]; for a choice where one side is rarely taken. A screen
+/// reader hears [label].
+class PillWithRound extends StatelessWidget {
+  const PillWithRound(
+    this.main, {
+    super.key,
+    required this.glyph,
+    required this.label,
+    required this.onTap,
+    this.danger = false,
+    this.onSurface = true,
+  });
+
+  final PillButton main;
+  final Glyph glyph;
+  final String label;
+  final VoidCallback onTap;
+  final bool danger;
+  final bool onSurface;
+
+  @override
+  Widget build(BuildContext context) => TwoUp(
+    fit: TwoUpFit.mainAndRound,
+    gap: Space.md,
+    children: [
+      main,
+      PillButton.round(
+        label,
+        onTap,
+        glyph: glyph,
+        danger: danger,
+        onSurface: onSurface,
+      ),
+    ],
+  );
+}
+
 /// Cancel beside a primary [action], for a sheet's confirm step; red when
 /// [destructive].
 class CancelOr extends StatelessWidget {

@@ -240,11 +240,11 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
           writes: true,
         )
       else
-        PillPair(
-          'Delete weigh-in',
-          _deleteWeighIn,
-          save,
-          _saveWeighIn,
+        PillWithRound(
+          PillButton(save, _saveWeighIn, primary: true),
+          glyph: Glyph.trash,
+          label: 'Delete weigh-in',
+          onTap: _deleteWeighIn,
           danger: true,
         ),
     ];
