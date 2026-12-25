@@ -4,6 +4,7 @@ import '../log/events.dart';
 import '../log/kotlin.dart';
 import '../log/standing.dart';
 import '../log/stats.dart';
+import '../log/time.dart';
 import '../workout/format.dart';
 
 /// 1st, 2nd, 3rd, 11th, 62nd.
@@ -91,4 +92,64 @@ Set<NormLift> untestedLifts(AppState state, Map<NormLift, Rated> rated) {
         if (logs[l.id] case final log?)
           if (_recent(log).any((x) => x.actualReps == 1 && x.weight > 0)) l,
   };
+}
+
+/// What a missing total waits for.
+String totalNeeds(Map<NormLift, Rated> rated, Set<NormLift> untested) {
+  final unlogged = [
+    for (final l in NormLift.lifts)
+      if (!rated.containsKey(l) && !untested.contains(l)) l.label.toLowerCase(),
+  ];
+  return unlogged.isEmpty
+      ? 'Mark a single as Max attempt (or RPE 10) to count it'
+      : 'Log ${switch (unlogged) {
+          [...final most, final last] when most.isNotEmpty => '${most.join(', ')} and $last',
+          _ => unlogged.single,
+        }} to rank your total';
+}
+
+/// Why [lift] has no number.
+String noNumber(NormLift lift, Set<NormLift> untested) =>
+    untested.contains(lift) ? 'No tested max yet' : 'Not logged yet';
+
+/// The three lifts' [rated] numbers added up, or null until each has one.
+int? totalOf(Map<NormLift, Rated> rated) =>
+    NormLift.lifts.every(rated.containsKey)
+    ? NormLift.lifts.fold<int>(0, (sum, l) => sum + rated[l]!.lb)
+    : null;
+
+/// The total as it stood [standingDays] before [today], or on the first day
+/// after that when every lift had a number; null without one before the
+/// latest workout with one of the lifts.
+({int lb, Day day})? earlierTotal(AppState state, Day today) {
+  final logs = [
+    for (final l in state.exerciseLogs())
+      if (NormLift.lifts.any((n) => n.id == l.id)) l,
+  ];
+  int? on(Day day) => totalOf({
+    for (final log in logs)
+      NormLift.lifts.firstWhere((n) => n.id == log.id): ?rated(
+        ExerciseLog(
+          log.id,
+          [
+            for (final e in log.sessions)
+              if (!e.$1.startedAt.date.isAfter(day)) e,
+          ],
+          log.builtins,
+          log.meta,
+          log.daily,
+        ),
+      ),
+  });
+  final start = today.minusDays(standingDays);
+  if (on(start) case final lb?) return (lb: lb, day: start);
+  final days = {
+    for (final log in logs)
+      for (final (s, _) in log.sessions)
+        if (s.startedAt.date.isAfter(start)) s.startedAt.date,
+  }.toList()..sort();
+  for (final day in days.reversed.skip(1).toList().reversed) {
+    if (on(day) case final lb?) return (lb: lb, day: day);
+  }
+  return null;
 }

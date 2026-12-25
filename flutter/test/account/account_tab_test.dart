@@ -3,12 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/account_tab.dart';
 import 'package:repsilon/account/account_ui.dart';
 import 'package:repsilon/account/gym_pass.dart';
+import 'package:repsilon/account/social.dart';
+import 'package:repsilon/engine/norms.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/body_weight.dart';
 import 'package:repsilon/log/events.dart';
+import 'package:repsilon/log/time.dart';
 import 'package:repsilon/settings/store.dart';
-import 'package:repsilon/social/social_text.dart';
+import 'package:repsilon/strength_ui/rated.dart';
 
 import '../history/fixtures.dart' show app, now;
 
@@ -51,6 +54,15 @@ AppState log(Map<int, Map<String, int>> byDaysAgo) => AppState(
 const all = {'squat': 265, 'bench': 205, 'deadlift': 345};
 const less = {'squat': 245, 'bench': 205, 'deadlift': 345};
 
+FriendLift friendLift(String exercise, int daysAgo, int e1rm) => FriendLift(
+  'jo',
+  's$daysAgo',
+  exercise,
+  exercise,
+  now.minusDays(daysAgo),
+  e1rm,
+);
+
 const passes = <GymPass>[
   (
     id: 'a',
@@ -74,12 +86,8 @@ const signedIn = AccountUi(
 );
 
 final friends = <FriendCompare>[
-  (
-    id: 'jo',
-    name: 'Jo Park',
-    list: const [Matchup('squat', 'Squat', 265, 285)],
-  ),
-  (id: 'max', name: 'Max Olsen', list: null),
+  (id: 'jo', name: 'Jo Park', lifts: [friendLift('squat', 1, 285)]),
+  (id: 'max', name: 'Max Olsen', lifts: [friendLift('squat', 1, 230)]),
 ];
 
 Future<PassStore> storeOf(List<GymPass> passes) async {
@@ -122,6 +130,75 @@ Widget tab(
 );
 
 void main() {
+  group('earlierTotal', () {
+    ({int lb, Day day})? of(Map<int, Map<String, int>> l) =>
+        earlierTotal(log(l), now.date);
+
+    test('is the total 90 days ago when there was one', () {
+      expect(of({100: less, 2: all}), (lb: 795, day: now.date.minusDays(90)));
+    });
+
+    test('is the first total inside the 90 days otherwise', () {
+      expect(
+        of({
+          60: {'squat': 225},
+          40: less,
+          2: all,
+        }),
+        (lb: 795, day: now.date.minusDays(40)),
+      );
+    });
+
+    test('waits for all three lifts', () {
+      expect(
+        of({
+          40: {'squat': 225, 'bench': 185},
+          30: {'deadlift': 300},
+          2: all,
+        }),
+        (lb: 710, day: now.date.minusDays(30)),
+      );
+    });
+
+    test('is null when the latest workout made the first total', () {
+      expect(of({2: all}), isNull);
+      expect(of({}), isNull);
+      expect(
+        of({
+          2: {'squat': 225},
+        }),
+        isNull,
+      );
+    });
+  });
+
+  test('changeLine says which way the total went', () {
+    final then = (lb: 795, day: now.date.minusDays(90));
+    expect(changeLine(815, then, now.date), startsWith('Up 20 lb since '));
+    expect(changeLine(790, then, now.date), startsWith('Down 5 lb since '));
+    expect(changeLine(795, then, now.date), startsWith('No change since '));
+  });
+
+  test('friendNumber is the best of the 90 days up to the last workout', () {
+    final squat = NormLift.lifts.first;
+    int? of(List<FriendLift> l) => friendNumber(squat, l);
+    expect(
+      of([
+        friendLift('squat', 200, 315),
+        friendLift('squat', 80, 285),
+        friendLift('squat', 10, 275),
+        friendLift('bench', 1, 400),
+      ]),
+      285,
+    );
+    expect(
+      of([friendLift('squat', 241, 315), friendLift('squat', 150, 265)]),
+      265,
+    );
+    expect(of([friendLift('bench', 1, 400)]), isNull);
+    expect(of([]), isNull);
+  });
+
   test('lastId follows what is shown, and a removed pass', () async {
     final store = await storeOf(passes);
     expect(store.lastId.value, 'a');
@@ -177,4 +254,63 @@ void main() {
     expect(find.byType(Image, skipOffstage: false), findsNothing);
     expect(find.byType(LatestPhoto, skipOffstage: false), findsNothing);
   });
+
+  testWidgets('picking a friend changes the numbers', (tester) async {
+    await tester.pumpWidget(
+      app(Overlay.wrap(child: tab(await storeOf([]), friends: friends))),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('285 lb'), findsOneWidget);
+    expect(find.text('None'), findsNWidgets(2));
+    expect(find.text('0 lb'), findsNothing);
+    expect(find.textContaining('percentile'), findsOneWidget);
+    await tester.ensureVisible(find.text('Jo Park').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jo Park').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Max Olsen').last);
+    await tester.pumpAndSettle();
+    expect(find.text('230 lb'), findsOneWidget);
+    expect(find.text('285 lb'), findsNothing);
+  });
+
+  for (final (name, history) in [
+    (
+      'a stopped lift',
+      {
+        150: {'deadlift': 345},
+        2: {'squat': 265, 'bench': 205},
+      },
+    ),
+    ('a layoff', {150: all}),
+  ]) {
+    testWidgets('$name reads the same for you and a friend', (tester) async {
+      await tester.pumpWidget(
+        app(
+          tab(
+            await storeOf([]),
+            state: log(history),
+            friends: [
+              (
+                id: 'jo',
+                name: 'Jo Park',
+                lifts: [
+                  for (final MapEntry(key: day, value: lifts)
+                      in history.entries)
+                    for (final MapEntry(:key, :value) in lifts.entries)
+                      friendLift(key, day, value),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final lb in all.values) {
+        expect(find.text('$lb lb'), findsNWidgets(2));
+      }
+      expect(find.text('None'), findsNothing);
+      expect(find.textContaining('in the last'), findsNothing);
+    });
+  }
 }

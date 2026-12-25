@@ -49,7 +49,6 @@ import '../settings_ui/settings_screen.dart' show SettingsPage;
 import '../social/friend_screen.dart';
 import '../social/social_screen.dart';
 import '../social/social_sheets.dart';
-import '../social/social_text.dart' show matchups;
 import '../stretch/stretch_coach.dart';
 import '../stretch/stretch_routine.dart';
 import '../stretch/stretch_writes.dart';
@@ -234,7 +233,6 @@ final class Pages {
     builder: (context, _) {
       final a = account;
       if (a != null) scheduleMicrotask(a.social.compare);
-      late final mine = Lifts.rows(model.state, model.now());
       return SheetHost(
         builder: (context, show) => AccountTab(
           ui: a?.ui,
@@ -258,15 +256,14 @@ final class Pages {
                       (
                         id: f.id,
                         name: f.name,
-                        list: switch (a.social.ui.compared[f.id]) {
-                          final l? => matchups(mine, l),
-                          null => null,
-                        },
+                        lifts: a.social.ui.compared[f.id],
                       ),
                 ],
           onFriend: (id) => friend(context, id),
-          onCompare: () =>
-              a == null || a.ui.signedIn ? social(context) : a.signIn(),
+          onCompare: () async {
+            if (!a!.ui.signedIn) await a.signIn();
+            if (a.ui.signedIn && context.mounted) await social(context);
+          },
           passes: kept.pass.passes,
           lastPass: kept.pass.lastId,
           onPassShown: kept.pass.shown,
