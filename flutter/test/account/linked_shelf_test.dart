@@ -337,6 +337,59 @@ void main() {
       expect(shot.file.readAsBytesSync(), [7, 8]);
     });
 
+    test('an empty copy, as a power cut leaves, is missing and made again '
+        'from its original on load', () async {
+      store.phone[_local] = [7, 8];
+      oldLink();
+      final a = open();
+      final [shot] = a.photos.meals();
+      shot.file
+        ..parent.createSync(recursive: true)
+        ..createSync();
+      expect(a.missing(shot.file), isTrue);
+      await load(a);
+      expect(a.missing(shot.file), isFalse);
+      expect(shot.file.readAsBytesSync(), [7, 8]);
+    });
+
+    test('an empty copy whose original is gone, or does not copy, stays as it '
+        'is and shows as missing', () async {
+      oldLink();
+      final a = open();
+      final [shot] = a.photos.meals();
+      shot.file
+        ..parent.createSync(recursive: true)
+        ..createSync();
+      await load(a);
+      expect(a.gone(shot.file), isTrue);
+      expect(a.missing(shot.file), isTrue);
+      expect(shot.file.existsSync(), isTrue);
+      store.phone[_local] = [7];
+      store.failCopy.add(_local);
+      await load(a);
+      expect(a.missing(shot.file), isTrue);
+      expect(shot.file.existsSync(), isTrue);
+      expect(links()['links'], hasLength(1));
+    });
+
+    test('a copy cut off half written never shows, and the next start makes it '
+        'whole', () async {
+      store.phone[_local] = [7, 8];
+      oldLink();
+      final half = File(
+        '${dir.path}/progress/$linkedFolder/${FoodLog.name(now)}.copy.part',
+      );
+      half
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync([7]);
+      final a = open();
+      final [shot] = a.photos.meals();
+      expect(a.missing(shot.file), isTrue);
+      await load(a);
+      expect(shot.file.readAsBytesSync(), [7, 8]);
+      expect(half.existsSync(), isFalse);
+    });
+
     test('a link removed while its check runs leaves no copy behind', () async {
       store.phone[_local] = [7];
       oldLink();
