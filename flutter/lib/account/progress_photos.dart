@@ -1920,6 +1920,7 @@ class _ProgressScreenState extends State<ProgressScreen>
   Widget _grid(BuildContext context, Day today) {
     final p = RepsilonTheme.of(context);
     final selected = _selected;
+    final columns = MediaQuery.textScalerOf(context).scale(10) > 13 ? 2 : 3;
     return PageFrame(
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1962,41 +1963,32 @@ class _ProgressScreenState extends State<ProgressScreen>
               padding: const EdgeInsets.only(bottom: Space.md),
               child: Txt('${selected.length} selected', TextStyles.headline),
             ),
-          LayoutBuilder(
-            builder: (context, c) {
-              final columns = MediaQuery.textScalerOf(context).scale(10) > 13
-                  ? 2
-                  : 3;
-              final w = (c.maxWidth - Space.sm * (columns - 1)) / columns;
-              final named = <String, int>{};
-              Key key(File f) {
-                final name = f.uri.pathSegments.last;
-                final nth = named.update(name, (n) => n + 1, ifAbsent: () => 0);
-                return ValueKey((name, nth));
-              }
-
-              return Wrap(
+          for (var i = 0; i < _shots.length; i += columns)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.md),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: Space.sm,
-                runSpacing: Space.md,
                 children: [
-                  for (final shot in _shots)
-                    SizedBox(
-                      key: key(shot.file),
-                      width: w,
-                      child: _Tile(
-                        shot,
-                        Fmt.shortDate(shot.at.date, today),
-                        framing: _album.framing(shot.file),
-                        picked: selected?.contains(shot),
-                        onTap: () =>
-                            selected != null ? _select(shot) : _view(shot),
-                        onLongPress: () => _select(shot),
-                      ),
-                    ),
+                  for (var j = i; j < i + columns; j++)
+                    if (_shots.elementAtOrNull(j) case final shot?)
+                      Expanded(
+                        key: ValueKey(shot.file.path),
+                        child: _Tile(
+                          shot,
+                          Fmt.shortDate(shot.at.date, today),
+                          framing: _album.framing(shot.file),
+                          picked: selected?.contains(shot),
+                          onTap: () =>
+                              selected != null ? _select(shot) : _view(shot),
+                          onLongPress: () => _select(shot),
+                        ),
+                      )
+                    else
+                      const Spacer(),
                 ],
-              );
-            },
-          ),
+              ),
+            ),
         ],
       ],
     );

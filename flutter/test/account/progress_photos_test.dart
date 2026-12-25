@@ -980,6 +980,7 @@ void main() {
     expect(kept.zoom, closeTo(math.pow(1.25, 4), 1e-9));
     expect(kept.y, lessThan(0));
     await _edit(tester, 'Groups');
+    await decoded(tester, find.byType(FramedPhoto));
     final group = shownIn(find.byType(LatestPhoto));
     expect(group.top, lessThanOrEqualTo(framed.top + 0.5));
     expect(group.bottom, greaterThanOrEqualTo(framed.bottom - 0.5));
@@ -1010,6 +1011,7 @@ void main() {
       find.descendant(of: tile, matching: find.byType(RawImage)),
     );
     final tile = find.byType(FramedPhoto);
+    await decoded(tester, tile);
     final shown = photoIn(tile);
     final room = tester.getRect(tile);
     expect(shown.height, closeTo(room.height, 0.01));
@@ -1052,6 +1054,7 @@ void main() {
     expect(kept.zoom, greaterThan(1.5));
     await tester.tap(find.bySemanticsLabel('Back').last);
     await settle(tester);
+    await decoded(tester, tile);
     expect(photoIn(tile).height, greaterThan(tester.getRect(tile).height));
     await _back(tester);
     await _edit(tester, 'Groups');
