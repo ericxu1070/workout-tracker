@@ -43,7 +43,7 @@ class WheelRange {
 
 /// The numbers under a finger: [at] is where they stand, in stops, and moves
 /// with a drag, glides on after a fling and lands on a stop, which [onRest]
-/// gets. As a [hint] it turns by itself and lands where it began.
+/// gets. [onPass] gets each stop on the way. As a [hint] it turns by itself and lands where it began.
 class _Turn {
   _Turn(
     TickerProvider vsync, {
@@ -51,6 +51,7 @@ class _Turn {
     required int from,
     required this.glides,
     required this.hint,
+    this.onPass,
     required this.onRest,
   }) : at = ValueNotifier(from.toDouble()),
        _stop = from {
@@ -63,6 +64,7 @@ class _Turn {
   final List<double?> stops;
   final bool glides;
   final bool hint;
+  final ValueChanged<int>? onPass;
   final ValueChanged<int> onRest;
   final ValueNotifier<double> at;
   late final AnimationController _glide;
@@ -73,12 +75,14 @@ class _Turn {
   void _to(double to) {
     final x = to.clamp(0, stops.length - 1).toDouble();
     final i = x.round();
-    if (i != _stop) {
+    final passed = i != _stop;
+    if (passed) {
       _stop = i;
       turned = true;
       Haptics.selectionClick();
     }
     at.value = x;
+    if (passed) onPass?.call(i);
   }
 
   void grab() => _glide.stop();

@@ -87,8 +87,10 @@ String? _fieldTooltip(String value, String label) =>
 /// a wheel in its place while it does: at once on a [live] field, and after a
 /// short hold on one whose page must scroll under a swipe. [onChanged] and
 /// [onCommit] run once, as the number comes to rest, so nothing around it
-/// moves under the finger. A tap types over it. While [onHint] is set the field shows once, by itself, that it turns,
-/// and calls it then or at the first turn.
+/// moves under the finger; [onTurn] hears each number on the way, for a copy
+/// of it shown elsewhere. A tap types over it. While [onHint] is set the
+/// field shows once, by itself, that it turns, and calls it then or at the
+/// first turn.
 class NumberField extends StatefulWidget {
   const NumberField(
     this.value,
@@ -109,6 +111,7 @@ class NumberField extends StatefulWidget {
     this.wheel,
     this.live = true,
     this.onHint,
+    this.onTurn,
   });
 
   final String value;
@@ -131,6 +134,7 @@ class NumberField extends StatefulWidget {
   final WheelRange? wheel;
   final bool live;
   final VoidCallback? onHint;
+  final ValueChanged<String>? onTurn;
 
   @override
   State<NumberField> createState() => NumberFieldState();
@@ -234,6 +238,7 @@ class NumberFieldState extends State<NumberField>
       from: _index,
       glides: Motion.on(context),
       hint: hint,
+      onPass: (i) => widget.onTurn?.call(_textOf(turn.stops[i])),
       onRest: (i) {
         if (turn.turned) {
           widget.onChanged(_textOf(turn.stops[i]));

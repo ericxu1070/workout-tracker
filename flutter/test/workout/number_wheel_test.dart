@@ -714,4 +714,29 @@ void main() {
     await rest(t);
     await close(t);
   });
+
+  testWidgets('a copy elsewhere hears each number, the field only the last', (
+    t,
+  ) async {
+    final passed = <String>[];
+    final saved = <String>[];
+    await t.pumpWidget(
+      page(
+        gzclp(),
+        (_) => Center(
+          child: NumberField(
+            '',
+            saved.add,
+            label: 'X',
+            placeholder: '190',
+            onTurn: passed.add,
+            wheel: const WheelRange(0, 500, step: 5, start: 190),
+          ),
+        ),
+      ),
+    );
+    await turn(t, 'X', 3);
+    expect(passed, ['195', '200', '205']);
+    expect(saved, ['205']);
+  });
 }
