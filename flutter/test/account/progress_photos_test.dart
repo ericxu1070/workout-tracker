@@ -361,7 +361,7 @@ void main() {
       await tester.pump();
     }
     expect(asked, isTrue);
-    await tester.binding.handlePopRoute();
+    await tester.tapAt(const Offset(180, 20));
     await settle(tester);
     final video = shelf.picked();
     made.complete(video);
