@@ -1950,19 +1950,24 @@ class _ProgressScreenState extends State<ProgressScreen>
           _groupName ??
               (_album.groups.isEmpty ? 'Progress photos' : 'Ungrouped'),
         ),
-        if (_note case final n? when _viewing == null) ...[
-          const SizedBox(height: Space.sm),
-          Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),
-        ],
-        const SizedBox(height: Space.xxl),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_note case final n? when _viewing == null) ...[
+              const SizedBox(height: Space.sm),
+              Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),
+            ],
+            const SizedBox(height: Space.xxl),
+            if (selected != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.md),
+                child: Txt('${selected.length} selected', TextStyles.headline),
+              ),
+          ],
+        ),
         if (_shots.isEmpty)
           EmptyState('No ${_groupName ?? 'progress'} photos yet')
         else ...[
-          if (selected != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.md),
-              child: Txt('${selected.length} selected', TextStyles.headline),
-            ),
           for (var i = 0; i < _shots.length; i += columns)
             Padding(
               padding: const EdgeInsets.only(bottom: Space.md),

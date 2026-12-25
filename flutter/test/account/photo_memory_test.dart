@@ -37,7 +37,7 @@ Shelf _many() {
   return shelf;
 }
 
-Widget _page(Shelf shelf) => host(
+Widget _page(Shelf shelf, {double scale = 1}) => host(
   ProgressScreen(
     album: shelf.album,
     source: shelf.source,
@@ -45,6 +45,7 @@ Widget _page(Shelf shelf) => host(
     takenAt: (_) async => null,
     onBack: () {},
   ),
+  scale: scale,
 );
 
 void main() {
@@ -81,6 +82,63 @@ void main() {
     await decoded(tester, tiles);
     expect(tiles.evaluate().length, lessThanOrEqualTo(27));
   });
+
+  for (final (what, scale) in [
+    ('selected', 1.0),
+    ('selected', 1.5),
+    ('note', 1.0),
+  ]) {
+    testWidgets('scrolled down, a line above the photos ($what, ${scale}x '
+        'text) moves them by its own height at most', (tester) async {
+      await screen(tester);
+      final shelf = _many();
+      shelf.album.create('Legs');
+      File('${shelf.folder.path}/Legs').writeAsStringSync('');
+      await tester.pumpWidget(_page(shelf, scale: scale));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel('Edit'));
+      await settle(tester);
+      await tester.tap(find.text('All photos'));
+      await settle(tester);
+      final tile = find.bySemanticsLabel(RegExp('^Progress photo, Feb.21'));
+      Future<void> scroll() async {
+        await tester.scrollUntilVisible(
+          tile,
+          100,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await settle(tester);
+      }
+
+      await scroll();
+      if (what == 'note') {
+        await tester.longPress(tile);
+        await settle(tester);
+        await tester.tap(find.text('Move to group'));
+        await settle(tester);
+      }
+      final before = tester.getTopLeft(tile).dy;
+      if (what == 'note') {
+        await tester.tap(find.text('Legs').last);
+      } else {
+        await tester.longPress(tile);
+      }
+      await settle(tester);
+      final moved = tester.getTopLeft(tile).dy - before;
+      expect(moved.abs(), lessThan(60));
+      if (what == 'selected') {
+        expect(find.text('Move to group'), findsOneWidget);
+        return;
+      }
+      final note = find.text('Photo not moved.');
+      await tester.scrollUntilVisible(
+        note,
+        -200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(note, findsOneWidget);
+    });
+  }
 
   testWidgets('the strip decodes its frames as large as they are drawn', (
     tester,
