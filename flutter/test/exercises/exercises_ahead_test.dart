@@ -19,13 +19,16 @@ final _state = AppState.fold(const []);
 final _palette = Palettes.of(true, Tint.iris);
 final _moves = listedMoves(_state);
 
-/// A picture [side] pixels wide and high in one color.
-Future<List<int>> _png(int side) async {
-  final image = Stills.draw(
-    side,
-    side,
-    (c) => c.drawColor(const Color(0xFF336699), BlendMode.src),
-  );
+/// A picture [side] pixels wide and high of many lines, or of nothing.
+Future<List<int>> _png(int side, {bool clear = false}) async {
+  final image = Stills.draw(side, side, (c) {
+    for (var i = 0; !clear && i < side * side; i++) {
+      c.drawRect(
+        Rect.fromLTWH((i % side).toDouble(), (i ~/ side).toDouble(), 1, 1),
+        Paint()..color = Color(0xFF000000 + i * 7919 % 0xFFFFFF),
+      );
+    }
+  });
   final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   return bytes!.buffer.asUint8List();
@@ -82,6 +85,7 @@ void main() {
 
       final (_, w, _, _) = rowStill(_moves.first, _palette, 2);
       final (whole, small) = (await _png(w), await _png(w - 1));
+      final nothing = await _png(w, clear: true);
       File at(Directory dir, String id) => File('${dir.path}/$id.png');
       final old = saved('1');
       for (final id in _moves) {
@@ -95,19 +99,33 @@ void main() {
         isEmpty,
       );
 
-      final [gone, junk, cut, wrong, ...] = _moves;
+      final [gone, junk, cut, wrong, clear, ...] = _moves;
       at(old, gone).deleteSync();
       at(old, junk).writeAsStringSync('no picture');
       at(old, cut).writeAsBytesSync(whole.sublist(0, whole.length ~/ 2));
       at(old, wrong).writeAsBytesSync(small);
-      expect(await _start(tester), 4);
+      at(old, clear).writeAsBytesSync(nothing);
+      expect(await _start(tester), 5);
+      expect(at(old, clear).lengthSync(), greaterThan(nothing.length * 10));
       expect(_moves.where((id) => Motions.ready(id) != null).toSet(), {
         gone,
         junk,
         cut,
         wrong,
+        clear,
       });
       expect(await _start(tester), 1);
+
+      at(old, _moves[5]).deleteSync();
+      void leave(List<AppLifecycleState> states) =>
+          states.forEach(tester.binding.handleAppLifecycleStateChanged);
+      leave([AppLifecycleState.inactive, AppLifecycleState.hidden]);
+      final away = _start(tester);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(at(old, _moves[5]).existsSync(), isFalse);
+      leave([AppLifecycleState.inactive, AppLifecycleState.resumed]);
+      expect(await away, 1);
+      expect(at(old, _moves[5]).existsSync(), isTrue);
 
       final next = saved('2');
       for (final id in _moves.skip(3)) {
