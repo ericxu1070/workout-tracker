@@ -88,7 +88,7 @@ void main() {
         at(old, id).writeAsBytesSync(whole);
       }
 
-      expect(await _start(tester), 0);
+      expect(await _start(tester), 1);
       expect(_moves.where((id) => Motions.ready(id) != null), isEmpty);
       expect(
         _moves.where((id) => Stills.kept(rowStill(id, _palette, 2).$1) == null),
@@ -107,7 +107,7 @@ void main() {
         cut,
         wrong,
       });
-      expect(await _start(tester), 0);
+      expect(await _start(tester), 1);
 
       final next = saved('2');
       for (final id in _moves.skip(3)) {

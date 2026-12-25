@@ -26,7 +26,8 @@ import 'library.dart' show rowStill;
 /// and drag. First it reads the figures saved on disk last time
 /// ([ExercisesAhead.saved]), which needs no move solved, then works out the
 /// tab's numbers, then solves, draws and saves in the tab's order only the
-/// figures the disk did not have whole. It does nothing unless [on], which
+/// figures the disk did not have whole, or one if it had them all, so a
+/// page's first figure is not the app's first. It does nothing unless [on], which
 /// the app turns on as it starts.
 class ExercisesAhead extends StatefulWidget {
   const ExercisesAhead({
@@ -177,6 +178,7 @@ Future<void> _ready(
     step();
   }
   ExercisesAhead.prepared.value = state;
+  var drew = false;
   for (final id in ids) {
     final (key, w, h, draw) = rowStill(id, palette, dpr);
     final file = File('${dir.path}/$id.png');
@@ -185,11 +187,20 @@ Future<void> _ready(
       await _quiet();
       if (!current()) return;
       if (Stills.kept(key) == null) Stills.put(key, Stills.draw(w, h, draw));
+      drew = true;
       await _try(_save(Stills.kept(key)!, file));
     } else if (!file.existsSync()) {
       await _try(_save(Stills.kept(key)!, file));
     }
   }
+  if (drew || await _try(Motions.solved(ids.first)) == null) return;
+  await _quiet();
+  if (!current()) return;
+  // The first figure drawn is the slowest: not the one a tap opens.
+  final (_, w, h, draw) = rowStill(ids.first, palette, dpr);
+  final first = Stills.draw(w, h, draw);
+  await _try(first.toByteData());
+  first.dispose();
 }
 
 /// [work]'s value, or null if it fails: a figure not read or not saved is
