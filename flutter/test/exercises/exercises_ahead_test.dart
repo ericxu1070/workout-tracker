@@ -89,7 +89,7 @@ void main() {
       }
 
       expect(await _start(tester), 1);
-      expect(_moves.where((id) => Motions.ready(id) != null), isEmpty);
+      expect(_moves.where((id) => Motions.ready(id) != null), [_moves.first]);
       expect(
         _moves.where((id) => Stills.kept(rowStill(id, _palette, 2).$1) == null),
         isEmpty,
