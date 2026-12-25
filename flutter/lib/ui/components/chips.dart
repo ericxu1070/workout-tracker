@@ -216,46 +216,49 @@ class _DropMenu<T> extends StatelessWidget {
         elevation: Elevation.callout,
         color: p.elevated,
         shadowColor: Shades.black,
+        clipBehavior: Clip.antiAlias,
         child: IntrinsicWidth(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (i, (value, text)) in options.indexed) ...[
-                if (i > 0) const Hairline(start: Space.lg),
-                Pressable(
-                  onTap: () => onPick(value),
-                  shape: const RoundedRectangleBorder(),
-                  scale: 1,
-                  pressedFill: p.fillPressed,
-                  role: PressRole.menuItem,
-                  selected: value == selected,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: Sizes.tapTarget,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Space.lg,
-                        vertical: Space.sm,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, (value, text)) in options.indexed) ...[
+                  if (i > 0) const Hairline(start: Space.lg),
+                  Pressable(
+                    onTap: () => onPick(value),
+                    shape: const RoundedRectangleBorder(),
+                    scale: 1,
+                    pressedFill: p.fillPressed,
+                    role: PressRole.menuItem,
+                    selected: value == selected,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: Sizes.tapTarget,
                       ),
-                      child: Row(
-                        spacing: Space.lg,
-                        children: [
-                          Expanded(child: Txt(text, TextStyles.body)),
-                          SizedBox.square(
-                            dimension: Sizes.icon,
-                            child: value == selected
-                                ? GlyphIcon(Glyph.check, color: p.accent)
-                                : null,
-                          ),
-                        ],
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.lg,
+                          vertical: Space.sm,
+                        ),
+                        child: Row(
+                          spacing: Space.lg,
+                          children: [
+                            Expanded(child: Txt(text, TextStyles.body)),
+                            SizedBox.square(
+                              dimension: Sizes.icon,
+                              child: value == selected
+                                  ? GlyphIcon(Glyph.check, color: p.accent)
+                                  : null,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
