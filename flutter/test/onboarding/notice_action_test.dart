@@ -182,6 +182,7 @@ void main() {
       photos: temp.photos,
       scan: temp.scan,
       saveVideo: null,
+      makeVideo: null,
       lens: null,
       findLandmarks: null,
       brighten: (bool on) async => bright.add(on),

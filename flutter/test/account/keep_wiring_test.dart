@@ -28,6 +28,7 @@ void main() {
           return const ScanCode('NB-0420-1337', 'code128');
         },
         saveVideo: null,
+        makeVideo: null,
         lens: null,
         findLandmarks: null,
         brighten: (bool on) async => bright.add(on),
