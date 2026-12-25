@@ -19,10 +19,10 @@ struct LiveWidgets: WidgetBundle {
 }
 
 private enum Shade {
-  static let bg = Color(red: 0x11 / 255, green: 0x18 / 255, blue: 0x25 / 255)
-  static let fg = Color(red: 0xD3 / 255, green: 0xDF / 255, blue: 0xF3 / 255)
-  static let fg2 = Color(red: 0xA4 / 255, green: 0xB2 / 255, blue: 0xC8 / 255)
-  static let accent = Color(red: 0x71 / 255, green: 0xAA / 255, blue: 0xFF / 255)
+  static let bg = Color(red: 0x18 / 255, green: 0x18 / 255, blue: 0x19 / 255)
+  static let fg = Color(red: 0xDE / 255, green: 0xDE / 255, blue: 0xE0 / 255)
+  static let fg2 = Color(red: 0xB1 / 255, green: 0xB1 / 255, blue: 0xB3 / 255)
+  static let accent = Color(red: 0xB3 / 255, green: 0x9F / 255, blue: 0xFF / 255)
 }
 
 @available(iOS 16.1, *)
