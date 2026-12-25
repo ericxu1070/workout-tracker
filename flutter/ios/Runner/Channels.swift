@@ -148,6 +148,12 @@ final class Channels {
     FlutterMethodChannel(name: "dev.gzclp.tracker/barcode", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in BarcodeScanner.handle(call, result) }
 
+    FlutterMethodChannel(
+      name: "dev.gzclp.tracker/landmarks", binaryMessenger: messenger,
+      codec: FlutterStandardMethodCodec.sharedInstance(),
+      taskQueue: messenger.makeBackgroundTaskQueue?()
+    ).setMethodCallHandler(Landmarks.handle)
+
     let available = FlutterMethodChannel(name: "dev.gzclp.tracker/network", binaryMessenger: messenger)
     network.pathUpdateHandler = { path in
       guard path.status == .satisfied else { return }

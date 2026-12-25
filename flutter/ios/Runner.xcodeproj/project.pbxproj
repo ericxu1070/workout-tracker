@@ -36,6 +36,7 @@
 		F4B0A10000000000000000B4 /* BarcodeScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A4 /* BarcodeScanner.swift */; };
 		F4B0A10000000000000000B5 /* ShrinkPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A5 /* ShrinkPhoto.swift */; };
 		F4B0A10000000000000000B6 /* Timelapse.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A6 /* Timelapse.swift */; };
+		F4B0A10000000000000000B7 /* Landmarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A7 /* Landmarks.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -111,6 +112,7 @@
 		F4B0A10000000000000000A4 /* BarcodeScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeScanner.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000000A5 /* ShrinkPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShrinkPhoto.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000000A6 /* Timelapse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Timelapse.swift; sourceTree = "<group>"; };
+		F4B0A10000000000000000A7 /* Landmarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Landmarks.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -197,6 +199,7 @@
 				F4B0A10000000000000000A4 /* BarcodeScanner.swift */,
 				F4B0A10000000000000000A5 /* ShrinkPhoto.swift */,
 				F4B0A10000000000000000A6 /* Timelapse.swift */,
+				F4B0A10000000000000000A7 /* Landmarks.swift */,
 				F4B0A10000000000000000A1 /* Channels.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 				F45E5B35BDF8ED9F01BB703A /* LiveNotices.swift */,
@@ -388,6 +391,7 @@
 				F4B0A10000000000000000B4 /* BarcodeScanner.swift in Sources */,
 				F4B0A10000000000000000B5 /* ShrinkPhoto.swift in Sources */,
 				F4B0A10000000000000000B6 /* Timelapse.swift in Sources */,
+				F4B0A10000000000000000B7 /* Landmarks.swift in Sources */,
 				F4B0A10000000000000000B1 /* Channels.swift in Sources */,
 				75CAC9C98D9593DD8668A410 /* LiveAttributes.swift in Sources */,
 				91D34DE5F432926F9DEF5BE3 /* LiveNotices.swift in Sources */,

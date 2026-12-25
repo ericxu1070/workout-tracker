@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'align.dart' show Anchors;
 
@@ -60,4 +61,28 @@ Anchors? anchorsFor(Fixed fixed, Map<String, Landmark> found) {
   if (first == null || second == null) return null;
   if ((first - second).distance < farEnough) return null;
   return (first, second);
+}
+
+const landmarksChannel = MethodChannel('dev.gzclp.tracker/landmarks');
+
+/// [FindLandmarks] on iOS, by Vision (`Landmarks.swift`); a photo it cannot
+/// read shows no one.
+Future<Map<String, Landmark>> visionLandmarks(
+  File photo, {
+  required bool face,
+}) async {
+  try {
+    final found = await landmarksChannel.invokeMapMethod<String, Object?>(
+      'find',
+      {'path': photo.path, 'face': face},
+    );
+    return {
+      for (final MapEntry(:key, :value) in (found ?? const {}).entries)
+        if (value case [final double x, final double y, final double sure])
+          key: (Offset(x, y), sure),
+    };
+  } on PlatformException catch (e) {
+    debugPrint('Landmarks not read: ${e.code} ${e.message}');
+    return const {};
+  }
 }
