@@ -524,7 +524,7 @@ class _BodyAndStrengthState extends State<_BodyAndStrength> {
       children: [
         MergeSemantics(
           child: Semantics(
-            expanded: mapOpen,
+            value: mapOpen ? 'Open' : 'Folded',
             child: GroupRow(
               first: true,
               onTap: onMap,

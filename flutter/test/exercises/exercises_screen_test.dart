@@ -170,20 +170,12 @@ void main() {
     final row = find.bySemanticsLabel('Muscles worked');
     expect(
       tester.getSemantics(row),
-      isSemantics(
-        isButton: true,
-        hasTapAction: true,
-        hasExpandedState: true,
-        isExpanded: false,
-      ),
+      isSemantics(isButton: true, hasTapAction: true, value: 'Folded'),
     );
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(find.byType(MuscleMap).hitTestable(), findsOneWidget);
-    expect(
-      tester.getSemantics(row),
-      isSemantics(hasExpandedState: true, isExpanded: true),
-    );
+    expect(tester.getSemantics(row), isSemantics(value: 'Open'));
     await tester.tap(row);
     await tester.pumpAndSettle();
     expect(find.byType(MuscleMap).hitTestable(), findsNothing);
