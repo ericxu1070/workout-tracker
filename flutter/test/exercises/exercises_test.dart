@@ -214,12 +214,39 @@ void main() {
       tester.widget<NumberField>(field('Factor (%)')).value,
     );
     await turn(tester, 'Factor (%)', 4);
+    expect(r.lines(), isEmpty, reason: 'a swipe scrolls the page');
+    await turn(tester, 'Factor (%)', 4, hold: true);
     expect(
       r.lines(),
       asLines([
         ExerciseMeta(exercise: 'push_up', bodyweightFactor: (was + 4) / 100),
       ], now),
     );
+  });
+
+  testWidgets('a weigh-in shows the slider\'s weight after typed text', (
+    tester,
+  ) async {
+    for (final typed in ['150', '20']) {
+      final r = recorder(seed());
+      await tester.pumpWidget(const SizedBox());
+      await show(tester, bodyWeightOf(r));
+      final newest = r.state.weighIns().last;
+      await tester.tap(find.byKey(ValueKey('weighIn/${newest.id}')));
+      await tester.pumpAndSettle();
+      await tester.tap(field('Weight in pounds'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await type(tester, 'Weight in pounds', typed);
+      String box() =>
+          tester.widget<NumberField>(field('Weight in pounds')).value;
+      expect(box(), typed);
+      await tester.tapAt(
+        tester.getCenter(find.byType(StepSlider)) + const Offset(60, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(box(), isNot(typed));
+      expect(find.text('Save ${box()} lb'), findsOneWidget);
+    }
   });
 
   testWidgets('a weigh-in turns by its own step and saves what it shows', (

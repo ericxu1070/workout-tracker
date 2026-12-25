@@ -295,6 +295,12 @@ class WeighInNumber extends StatefulWidget {
 class _WeighInNumberState extends State<WeighInNumber> {
   String? _text;
 
+  @override
+  void didUpdateWidget(WeighInNumber old) {
+    super.didUpdateWidget(old);
+    if (old.lb != widget.lb && widget.lb != _typed) _text = null;
+  }
+
   void _changed(String v) {
     final text = v.replaceAll(',', '.').replaceAll(RegExp('[^0-9.]'), '');
     if (text.length > 6) return setState(() {});

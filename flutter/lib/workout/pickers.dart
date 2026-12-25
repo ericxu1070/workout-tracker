@@ -569,7 +569,7 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
     final counts = hold ? Commands.quickSeconds : Commands.quickReps;
     final unit = hold ? 'Seconds' : 'Reps';
     final dflt = hold ? '30' : '10';
-    final wheel = WheelRange(counts.first, counts.last, near: int.parse(dflt));
+    final wheel = WheelRange(counts.first, counts.last, start: int.parse(dflt));
     final step = id == null ? 5 : state.step(id).gcd(5);
     final nSets = _in(_sets, Commands.quickSets);
     final nReps = _in(_reps, counts);
@@ -635,7 +635,7 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
               WheelRange(
                 Commands.quickSets.first,
                 Commands.quickSets.last,
-                near: quickSetsDefault,
+                start: quickSetsDefault,
               ),
             ),
             if (!oneSided)
@@ -673,8 +673,7 @@ class _QuickLogSheetState extends State<QuickLogSheet> {
                             wheel: WheelRange(
                               counts.first,
                               counts.last,
-                              start: nReps,
-                              near: int.parse(dflt),
+                              start: nReps ?? int.parse(dflt),
                             ),
                             mark: 'R',
                           ),

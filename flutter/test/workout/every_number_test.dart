@@ -70,9 +70,38 @@ void main() {
       ),
     );
     await turn(tester, 'Birth year', 1);
+    expect(saved, isEmpty, reason: 'a swipe scrolls the page');
+    await turn(tester, 'Birth year', 1, hold: true);
     expect(saved, [2000]);
-    await turn(tester, 'Birth year', -4);
-    expect(saved, [2000, 1997]);
+    await turn(tester, 'Birth year', -4, hold: true);
+    expect(saved, [2000, 1996]);
+  });
+
+  testWidgets('a typed birth year is saved with the field still open', (
+    tester,
+  ) async {
+    final saved = <int?>[1985];
+    await put(
+      tester,
+      gzclp(),
+      (_, set) => BirthYear(
+        birthYear: saved.last,
+        min: 1940,
+        max: 2017,
+        onBirthYear: (y) => set(() => saved.add(y)),
+      ),
+    );
+    await tester.tap(field('Birth year'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await type(tester, 'Birth year', '197');
+    expect(saved, [1985]);
+    await type(tester, 'Birth year', '1971');
+    expect(saved, [1985, 1971]);
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pump();
+    await tester.pump();
+    expect(saved, [1985, 1971]);
+    expect(shown(tester, 'Birth year'), '1971');
   });
 
   testWidgets('a typed birth year out of range says so and is not saved', (
@@ -106,8 +135,13 @@ void main() {
     await put(
       tester,
       gzclp(),
-      (_, set) =>
-          KcalRow('Low', kcal, first: true, onSet: (v) => set(() => kcal = v)),
+      (_, set) => KcalRow(
+        'Low',
+        kcal,
+        first: true,
+        onSet: (v) => set(() => kcal = v),
+        onDone: () {},
+      ),
     );
     await turn(tester, 'Low kcal', 3);
     expect(kcal, 125);
@@ -139,7 +173,9 @@ void main() {
     expect(labels, hasLength(3));
     expect([for (final l in labels) shown(tester, l)], ['1', '10', '']);
     await turn(tester, labels[0], 1);
-    await turn(tester, labels[1], 2);
+    await turn(tester, labels[1], -1);
+    expect(shown(tester, labels[1]), '9');
+    await turn(tester, labels[1], 3);
     await turn(tester, labels[2], 2);
     await guard(tester);
     await tester.tap(find.textContaining(RegExp(r'^Log \d')).last);

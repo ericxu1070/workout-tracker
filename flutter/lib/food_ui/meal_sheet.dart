@@ -689,6 +689,12 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
     widget.onEditing(widget.photo, false);
   }
 
+  void _keepRange() => setState(() {
+    final r = editedRange(_low, _high);
+    _low = r.low;
+    _high = r.high;
+  });
+
   FoodEstimate get _edited {
     final r = editedRange(_low, _high);
     final label = _label.trim();
@@ -733,12 +739,14 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
                 _low,
                 first: true,
                 onSet: (v) => setState(() => _low = v),
+                onDone: _keepRange,
               ),
               KcalRow(
                 'High',
                 _high,
                 first: false,
                 onSet: (v) => setState(() => _high = v),
+                onDone: _keepRange,
               ),
             ],
           ),
@@ -891,8 +899,8 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
   }
 }
 
-/// A calorie bound in a [Group], turned in steps of 25 (Save keeps them a
-/// range: see [editedRange]).
+/// A calorie bound in a [Group], turned in steps of 25; [onDone] runs as it
+/// stops turning or is typed.
 class KcalRow extends StatelessWidget {
   const KcalRow(
     this.label,
@@ -900,12 +908,14 @@ class KcalRow extends StatelessWidget {
     super.key,
     required this.first,
     required this.onSet,
+    required this.onDone,
   });
 
   final String label;
   final int kcal;
   final bool first;
   final ValueChanged<int> onSet;
+  final VoidCallback onDone;
 
   @override
   Widget build(BuildContext context) => GroupRow(
@@ -936,6 +946,7 @@ class KcalRow extends StatelessWidget {
         width: 80,
         label: '$label kcal',
         wheel: const WheelRange(0, 3000, step: 25, start: 0),
+        onCommit: onDone,
       ),
     ],
   );

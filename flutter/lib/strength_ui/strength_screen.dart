@@ -244,9 +244,9 @@ List<Widget> birthYearRows({
     ),
 ];
 
-/// The birth year, saved as it stops turning or a typed one is done;
-/// one outside [min] to [max] says so while it is typed, and leaving it puts
-/// the saved year back.
+/// The birth year, saved as it stops turning, or as soon as the year typed
+/// lies in [min] to [max]; until then a plain message says so, and leaving
+/// the field puts the saved year back.
 class BirthYear extends StatefulWidget {
   const BirthYear({
     super.key,
@@ -273,13 +273,23 @@ class _BirthYearState extends State<BirthYear> {
     null => (_text ?? '').isEmpty,
   };
 
-  void _commit() {
-    final text = _text;
-    if (text == null) return;
-    if (_fits && int.tryParse(text) != widget.birthYear) {
-      widget.onBirthYear(int.tryParse(text));
+  @override
+  void didUpdateWidget(BirthYear old) {
+    super.didUpdateWidget(old);
+    if (old.birthYear != widget.birthYear &&
+        widget.birthYear?.toString() != _text) {
+      _text = null;
     }
-    setState(() => _text = null);
+  }
+
+  void _changed(String v) {
+    final digits = v.replaceAll(RegExp('[^0-9]'), '');
+    final text = digits.length > 4 ? digits.substring(0, 4) : digits;
+    setState(() => _text = text);
+    final year = int.tryParse(text);
+    if (year != null && _fits && year != widget.birthYear) {
+      widget.onBirthYear(year);
+    }
   }
 
   @override
@@ -290,16 +300,17 @@ class _BirthYearState extends State<BirthYear> {
         lead: Txt('Birth year', TextStyles.body),
         trail: NumberField(
           _text ?? widget.birthYear?.toString() ?? '',
-          (v) {
-            final digits = v.replaceAll(RegExp('[^0-9]'), '');
-            setState(
-              () => _text = digits.length > 4 ? digits.substring(0, 4) : digits,
-            );
-          },
+          _changed,
           label: 'Birth year',
           placeholder: 'Not set',
-          wheel: WheelRange(widget.min, widget.max, near: widget.max - 17),
-          onCommit: _commit,
+          live: false,
+          wheel: WheelRange(
+            widget.min,
+            widget.max,
+            start: widget.birthYear,
+            near: widget.max - 17,
+          ),
+          onCommit: () => setState(() => _text = null),
         ),
       ),
       if (!_fits)

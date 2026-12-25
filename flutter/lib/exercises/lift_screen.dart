@@ -683,6 +683,7 @@ class _LoggedState extends State<_Logged> {
                   ),
                   label: 'Factor (%)',
                   width: 60,
+                  live: false,
                   wheel: WheelRange(1, 200, start: def),
                   placeholder: '$def',
                   onCommit: _saveFactor,
