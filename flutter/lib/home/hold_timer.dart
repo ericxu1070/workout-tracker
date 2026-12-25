@@ -11,6 +11,7 @@ import '../stretch/stretch_routine.dart';
 import '../stretch/stretch_schedule.dart';
 import '../stretch_ui/player_screen.dart' show CountdownRing;
 import '../ui/components.dart';
+import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 
@@ -202,22 +203,27 @@ class _HoldTimerState extends State<HoldTimer>
         else
           Center(child: CountdownRing(player)),
         const SizedBox(height: Space.xxl),
-        if (player == null)
-          PillPair('Cancel', _cancel, 'Start', _start)
-        else
-          PillPair(
-            'Cancel',
-            _cancel,
-            widget.oneSided && !player.isSecondSide ? 'Next side' : 'Stop',
-            _stop,
-            enabled: switch (player.span) {
-              final s? =>
-                s.stage == Stage.hold &&
-                    player.msIntoMove - s.startMs >= 500 &&
-                    !_handed,
-              null => false,
-            },
-          ),
+        PillWithRound(
+          player == null
+              ? PillButton('Start', _start, primary: true)
+              : PillButton(
+                  widget.oneSided && !player.isSecondSide
+                      ? 'Next side'
+                      : 'Stop',
+                  _stop,
+                  primary: true,
+                  enabled: switch (player.span) {
+                    final s? =>
+                      s.stage == Stage.hold &&
+                          player.msIntoMove - s.startMs >= 500 &&
+                          !_handed,
+                    null => false,
+                  },
+                ),
+          glyph: Glyph.x,
+          label: 'Cancel',
+          onTap: _cancel,
+        ),
       ],
     );
   }

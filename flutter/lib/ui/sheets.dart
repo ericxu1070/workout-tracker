@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -524,23 +526,88 @@ class PillPair extends StatelessWidget {
   );
 }
 
+/// A [main] pill filling the row and a round button at its end, as high as it,
+/// showing only [glyph]; for a choice where one side is rarely taken. A screen
+/// reader hears [label].
+class PillWithRound extends StatelessWidget {
+  const PillWithRound(
+    this.main, {
+    super.key,
+    required this.glyph,
+    required this.label,
+    required this.onTap,
+    this.danger = false,
+    this.onSurface = true,
+  });
+
+  final PillButton main;
+  final Glyph glyph;
+  final String label;
+  final VoidCallback onTap;
+  final bool danger;
+  final bool onSurface;
+
+  @override
+  Widget build(BuildContext context) => TwoUp(
+    fit: TwoUpFit.mainAndRound,
+    gap: Space.md,
+    children: [
+      main,
+      PillButton.round(
+        label,
+        onTap,
+        glyph: glyph,
+        danger: danger,
+        onSurface: onSurface,
+      ),
+    ],
+  );
+}
+
 /// Cancel beside a primary [action], for a sheet's confirm step; red when
-/// [destructive].
-class CancelOr extends StatelessWidget {
+/// [destructive]. [afterCircle] is for a question a [PillWithRound] circle
+/// opens: its action ignores taps for half a second, so a double tap on the
+/// circle cannot also answer.
+class CancelOr extends StatefulWidget {
   const CancelOr(
     this.action,
     this.onCancel,
     this.onAction, {
     super.key,
     this.destructive = false,
+    this.afterCircle = false,
   });
 
   final String action;
   final VoidCallback onCancel;
   final VoidCallback onAction;
   final bool destructive;
+  final bool afterCircle;
+
+  @override
+  State<CancelOr> createState() => _CancelOrState();
+}
+
+class _CancelOrState extends State<CancelOr> {
+  late final _guard = widget.afterCircle
+      ? Timer(const Duration(milliseconds: 500), () {})
+      : null;
+
+  @override
+  void initState() {
+    super.initState();
+    _guard;
+  }
+
+  @override
+  void dispose() {
+    _guard?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) =>
-      PillPair('Cancel', onCancel, action, onAction, destructive: destructive);
+      PillPair('Cancel', widget.onCancel, widget.action, () {
+        if (!(_guard?.isActive ?? false)) widget.onAction();
+      }, destructive: widget.destructive);
 }

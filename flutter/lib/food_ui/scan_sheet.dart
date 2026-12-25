@@ -9,6 +9,7 @@ import '../log/events.dart';
 import '../log/streak.dart';
 import '../log/time.dart';
 import '../ui/components.dart';
+import '../ui/icons.dart';
 import '../ui/format.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
@@ -227,6 +228,7 @@ class ScannedSheet extends StatelessWidget {
                 () => onRemoving(false),
                 onRemove,
                 destructive: true,
+                afterCircle: true,
               ),
             ]
           : [
@@ -247,11 +249,11 @@ class ScannedSheet extends StatelessWidget {
                     ),
                 ],
               ),
-              PillPair(
-                'Remove food',
-                () => onRemoving(true),
-                'Done',
-                onDone,
+              PillWithRound(
+                PillButton('Done', onDone, primary: true),
+                glyph: Glyph.trash,
+                label: 'Remove food',
+                onTap: () => onRemoving(true),
                 danger: true,
               ),
             ],
