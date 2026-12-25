@@ -34,7 +34,7 @@ void main() {
                 builder: (context) {
                   at = context;
                   return RepsilonTheme(
-                    palette: Palettes.of(true, Tint.blue),
+                    palette: Palettes.of(true, Tint.iris),
                     child: FitTxt('Compare', TextStyles.title2),
                   );
                 },

@@ -16,24 +16,23 @@ final _cases = (jsonDecode(
 
 /// The Kotlin getters' answers without Save to gallery, which the app no
 /// longer has: every meal photo lives in the gallery (ADR 75).
-/// The Kotlin app's answers [out] for the settings [file], with this app's
-/// own default tint where the file names none, or an old theme that carries
-/// over as the default.
-String _kotlin(Object? out, Json file) {
+/// The Kotlin app's answers [out], with the theme each of its tints is now;
+/// its default, Blue, is this app's Iris.
+String _kotlin(Object? out) {
   final o = {...out! as Json}..remove('saveToGallery');
-  String? saved(String key) => (file[key] as List<Object?>?)?[1] as String?;
-  final old = saved('theme');
-  if (!Tint.values.any((t) => t.id == saved('tint')) &&
-      (old == null ||
-          migrateTheme(
-                old == 'glass' ? 'midnight' : old,
-                saved('laptop_theme'),
-              ).tint ==
-              Prefs.defaultTheme.tint)) {
-    o['theme'] = {...o['theme'] as Json, 'tint': Prefs.defaultTheme.tint.id};
-  }
+  final theme = o['theme'] as Json;
+  o['theme'] = {...theme, 'tint': _now[theme['tint']] ?? theme['tint']};
   return jsonEncode(o);
 }
+
+const _now = {
+  'Blue': 'Iris',
+  'Purple': 'Iris',
+  'Pink': 'Iris',
+  'Orange': 'Pine',
+  'Green': 'Pine',
+  'Teal': 'Pine',
+};
 
 Json _out(String kind) =>
     _cases.singleWhere((c) => (c['in'] as Json)['kind'] == kind)['out'] as Json;
@@ -80,7 +79,10 @@ List<int> _steps(Steps s) => [s.min, s.max, s.step];
 final _setters = <String, void Function(Prefs, Json)>{
   'theme': (p, o) => p.theme = (
     mode: Mode.values.firstWhere((m) => m.id == (o['theme'] as Json)['mode']),
-    tint: Tint.values.firstWhere((t) => t.id == (o['theme'] as Json)['tint']),
+    tint: Tint.values.firstWhere((t) {
+      final kotlin = (o['theme'] as Json)['tint'] as String;
+      return t.id == (_now[kotlin] ?? kotlin);
+    }),
   ),
   'rest': (p, o) {
     for (final MapEntry(:key, :value) in (o['rest'] as Json).entries) {
@@ -155,8 +157,7 @@ void main() {
           for (final k in file.keys)
             if (!gzclpTypes.containsKey(k)) 'gzclp/$k',
         ];
-        if (!listEquals(done!.skipped, unknown) ||
-            got != _kotlin(c['out'], file)) {
+        if (!listEquals(done!.skipped, unknown) || got != _kotlin(c['out'])) {
           failed.add('${jsonEncode(file)}: got $got, skipped ${done.skipped}');
         }
       }
@@ -169,10 +170,7 @@ void main() {
     final empty = carries.firstWhere(
       (c) => ((c['in'] as Json)['gzclp'] as Json).isEmpty,
     );
-    expect(
-      jsonEncode(values(Prefs(MemoryStore()))),
-      _kotlin(empty['out'], const {}),
-    );
+    expect(jsonEncode(values(Prefs(MemoryStore()))), _kotlin(empty['out']));
   });
 
   test('every key a Kotlin setter writes has its Kotlin type here', () {
@@ -205,11 +203,16 @@ void main() {
     for (final (name, file, out) in probes) {
       final store = MemoryStore();
       _setters[name]!(Prefs(store), out);
+      // A theme that is gone is saved as the one it became.
+      final gone = _now[(file['tint'] as List<Object?>?)?[1]];
       expect(
         {
           for (final k in store.keys) k: [gzclpTypes[k], store[k]],
         },
-        file,
+        {
+          ...file,
+          if (gone != null) 'tint': ['String', gone],
+        },
         reason: name,
       );
     }
@@ -228,10 +231,10 @@ void main() {
     expect([Prefs.minutesOfDay.min, Prefs.minutesOfDay.max], r['minutesOfDay']);
     expect([Prefs.workoutModes.min, Prefs.workoutModes.max], r['workoutMode']);
     expect(Mode.values.map((m) => m.id), r['modes']);
-    expect([
-      for (final t in Tint.values)
-        if (t != Tint.iris) t.id,
-    ], r['tints']);
+    for (final id in (r['tints'] as List<Object?>).cast<String>()) {
+      final store = MemoryStore()..put('tint', id);
+      expect(Prefs(store).theme.tint.id, _now[id] ?? id, reason: id);
+    }
     expect(Prefs.builds, r['builds']);
     expect(Prefs.restDefaults.keys, r['tiers']);
     expect(Plates.sizes.map(Plates.label), r['plateSizes']);
