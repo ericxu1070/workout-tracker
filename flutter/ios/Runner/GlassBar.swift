@@ -21,10 +21,27 @@ final class GlassBar: NSObject, FlutterPlatformViewFactory {
   }
 }
 
+/// Keeps VoiceOver off its disabled item, the gap for the Track button.
+private final class GapTabBar: UITabBar {
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    skip(self)
+  }
+
+  private func skip(_ view: UIView) {
+    if let control = view as? UIControl, !control.isEnabled {
+      control.isAccessibilityElement = false
+      control.accessibilityElementsHidden = true
+    } else {
+      view.subviews.forEach(skip)
+    }
+  }
+}
+
 @available(iOS 26.0, *)
 private final class GlassBarView: NSObject, FlutterPlatformView, UITabBarDelegate {
   private let box: UIView
-  private let bar = UITabBar()
+  private let bar = GapTabBar()
   private let channel: FlutterMethodChannel
   private var selected = 0
 
