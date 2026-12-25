@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -24,11 +25,10 @@ import 'library.dart' show rowStill;
 /// ([ExercisesAhead.quiet]), so it waits out every touch, animation, scroll
 /// and drag. First it reads the figures saved on disk last time
 /// ([ExercisesAhead.saved]), which needs no move solved, then works out the
-/// tab's numbers while the moves solve in the background, then draws each
-/// figure in the tab's order. A figure that differs from the one saved
-/// replaces it, on screen and on disk, so an app that changed a move shows
-/// the new one once it is solved. It does nothing unless [on], which the
-/// app turns on as it starts.
+/// tab's numbers, then solves, draws and saves in the tab's order only the
+/// figures the disk did not have whole, or one if it had them all, so a
+/// page's first figure is not the app's first. It does nothing unless [on], which
+/// the app turns on as it starts.
 class ExercisesAhead extends StatefulWidget {
   const ExercisesAhead({
     super.key,
@@ -59,17 +59,23 @@ class ExercisesAhead extends StatefulWidget {
   /// frame apart rather than waiting for the app to be still.
   static var hurry = false;
 
-  /// Waits until a frame's time passes with no frame drawn or asked for and
-  /// no finger or button down, so what follows lands on no touch, scroll,
-  /// drag, transition or animation.
+  /// Waits until the app is in front and a frame's time passes with no frame
+  /// drawn or asked for and no finger or button down, so what follows lands
+  /// on no touch, scroll, drag, transition or animation.
   static Future<void> quiet() => _quiet();
 
   /// Where the sets of saved figures are.
   static var root = Directory('${Directory.systemTemp.path}/repsilon-figures');
 
-  /// The folder the figures of [body] in [palette] at [dpr] are saved in.
-  static Directory saved(String body, Palette palette, double dpr) =>
-      Directory('${root.path}/$body-${palette.id}-${dpr.toStringAsFixed(3)}');
+  /// Which install of the app draws the figures. An update changes it, so
+  /// it draws its own rather than show those of the app before it.
+  static var install = '';
+
+  /// The folder this [install] saves the figures of [body] in [palette] at
+  /// [dpr] in.
+  static Directory saved(String body, Palette palette, double dpr) => Directory(
+    '${root.path}/$body-${palette.id}-${dpr.toStringAsFixed(3)}-$install',
+  );
 
   @override
   State<ExercisesAhead> createState() => _ExercisesAheadState();
@@ -126,6 +132,9 @@ class _ExercisesAheadState extends State<ExercisesAhead> {
 var _run = 0;
 var _frames = 0;
 final _down = <int>{};
+
+/// How many times the app has left the front.
+var _left = 0;
 var _counting = false;
 
 /// How many sets of saved figures stay on disk, the most recently used.
@@ -144,12 +153,13 @@ Future<void> _ready(
   if (!current()) return;
   final ids = listedMoves(state);
   final dir = ExercisesAhead.saved(body, palette, dpr);
-  final read = <String>{};
   for (final id in ids) {
-    final (key, _, _, _) = rowStill(id, palette, dpr);
+    final (key, w, h, _) = rowStill(id, palette, dpr);
     if (Stills.kept(key) != null) continue;
     final bytes = await _try(File('${dir.path}/$id.png').readAsBytes());
-    final image = bytes == null ? null : await _try(_decode(bytes));
+    final image = bytes == null || _empty(bytes, w, h)
+        ? null
+        : await _try(_decode(bytes, w, h));
     if (image == null) continue;
     if (!current() || Stills.kept(key) != null) {
       image.dispose();
@@ -157,42 +167,43 @@ Future<void> _ready(
       continue;
     }
     Stills.put(key, image);
-    read.add(id);
   }
   await _try(_used(dir));
   if (await _try(loadFigure(body).then((_) => true)) == null || !current()) {
     return;
   }
-  final solved = {
-    for (final id in ids) id: _try(Motions.solved(id).then((_) => true)),
-  };
+  for (final id in ids) {
+    if (Stills.kept(rowStill(id, palette, dpr).$1) == null) {
+      unawaited(_try(Motions.solved(id)));
+    }
+  }
   for (final step in steps) {
     await _quiet();
     if (!current()) return;
     step();
   }
   ExercisesAhead.prepared.value = state;
+  var drew = false;
   for (final id in ids) {
-    if (await solved[id]! == null) continue;
     final (key, w, h, draw) = rowStill(id, palette, dpr);
     final file = File('${dir.path}/$id.png');
-    final kept = Stills.kept(key);
-    if (kept != null && !read.contains(id)) {
-      if (!file.existsSync()) await _try(_save(kept, file));
-      continue;
-    }
-    await _quiet();
-    if (!current()) return;
-    final fresh = Stills.draw(w, h, draw);
-    final same = kept != null && await _try(_alike(kept, fresh)) == true;
-    if (!current() || same) {
-      fresh.dispose();
+    if (Stills.kept(key) == null) {
+      if (await _try(Motions.solved(id)) == null) continue;
+      final drawn = await _drawn(w, h, draw, current);
+      if (drawn == null) return;
+      final (image, png) = drawn;
+      drew = true;
+      Stills.put(key, image);
+      await _try(_save(png, w, h, file));
       if (!current()) return;
-      continue;
+    } else if (!file.existsSync()) {
+      await _try(_save(await _try(_png(Stills.kept(key)!)), w, h, file));
     }
-    Stills.put(key, fresh);
-    await _try(_save(fresh, file));
   }
+  if (drew || await _try(Motions.solved(ids.first)) == null) return;
+  // The first figure drawn is the slowest: not the one a tap opens.
+  final (_, w, h, draw) = rowStill(ids.first, palette, dpr);
+  (await _drawn(w, h, draw, current))?.$1.dispose();
 }
 
 /// [work]'s value, or null if it fails: a figure not read or not saved is
@@ -201,28 +212,48 @@ Future<void> _ready(
 Future<T?> _try<T>(Future<T> work) =>
     work.then<T?>((v) => v, onError: (Object _) => null);
 
-Future<ui.Image> _decode(Uint8List bytes) async {
+/// The figure in [bytes], or null if it is not [w] by [h] pixels.
+Future<ui.Image?> _decode(Uint8List bytes, int w, int h) async {
   final codec = await ui.instantiateImageCodec(bytes);
-  final frame = await codec.getNextFrame();
+  final image = (await codec.getNextFrame()).image;
   codec.dispose();
-  return frame.image;
+  if (image.width == w && image.height == h) return image;
+  image.dispose();
+  return null;
 }
 
-Future<void> _save(ui.Image image, File file) async => file.writeAsBytes(
-  (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer
-      .asUint8List(),
-);
-
-/// Whether [a] and [b] differ by no more than one level in any channel, as
-/// one figure drawn twice can.
-Future<bool> _alike(ui.Image a, ui.Image b) async {
-  final x = (await a.toByteData())!.buffer.asUint8List();
-  final y = (await b.toByteData())!.buffer.asUint8List();
-  if (x.length != y.length) return false;
-  for (var i = 0; i < x.length; i++) {
-    if ((x[i] - y[i]).abs() > 1) return false;
+/// A figure drawn while the app stayed in front, and its PNG: iOS draws
+/// nothing for an app that left. Null once the run is no longer [current].
+Future<(ui.Image, Uint8List?)?> _drawn(
+  int w,
+  int h,
+  void Function(ui.Canvas) draw,
+  bool Function() current,
+) async {
+  while (true) {
+    await _quiet();
+    if (!current()) return null;
+    final left = _left;
+    final image = Stills.draw(w, h, draw);
+    final png = await _try(_png(image));
+    if (left == _left) return (image, png);
+    image.dispose();
   }
-  return true;
+}
+
+Future<Uint8List> _png(ui.Image image) async =>
+    (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer
+        .asUint8List();
+
+/// Whether [png] is a [w] by [h] picture of nothing, which packs to almost
+/// no bytes; a figure takes about half a byte a pixel.
+bool _empty(Uint8List png, int w, int h) => png.length < w * h ~/ 20;
+
+/// Saves [png] as [file], whole or not at all, unless it is [_empty].
+Future<void> _save(Uint8List? png, int w, int h, File file) async {
+  if (png == null || _empty(png, w, h)) return;
+  final part = await File('${file.path}.part').writeAsBytes(png, flush: true);
+  await part.rename(file.path);
 }
 
 /// Marks [dir]'s set of figures used now, and deletes all but the [_sets]
@@ -245,16 +276,28 @@ Future<void> _used(Directory dir) async {
   }
 }
 
-/// Counts frames drawn and fingers or buttons down from now on; the shell
-/// starts it as it is built, before anything can be touched.
+/// Counts frames drawn, fingers or buttons down and times the app left the
+/// front, from now on; the shell starts it as it is built, before anything
+/// can be touched.
 void _watch() {
   if (_counting) return;
   _counting = true;
   SchedulerBinding.instance.addPersistentFrameCallback((_) => _frames++);
+  AppLifecycleListener(onInactive: () => _left++);
   GestureBinding.instance.pointerRouter.addGlobalRoute((e) {
     if (e is PointerDownEvent) _down.add(e.pointer);
     if (e is PointerUpEvent || e is PointerCancelEvent) _down.remove(e.pointer);
   });
+}
+
+/// Waits until the app is in front.
+Future<void> _front() async {
+  final now = SchedulerBinding.instance.lifecycleState;
+  if (now == null || now == AppLifecycleState.resumed) return;
+  final back = Completer<void>();
+  final listener = AppLifecycleListener(onResume: back.complete);
+  await back.future;
+  listener.dispose();
 }
 
 Future<void> _quiet() async {
@@ -262,6 +305,7 @@ Future<void> _quiet() async {
   if (ExercisesAhead.hurry) return s.endOfFrame;
   _watch();
   while (true) {
+    await _front();
     if (s.hasScheduledFrame) await s.endOfFrame;
     final seen = _frames;
     await Future<void>.delayed(const Duration(milliseconds: 17));
