@@ -837,4 +837,58 @@ void main() {
       );
     }
   }
+
+  for (final how in ['as shown', 'turned', 'typed', 'held']) {
+    testWidgets('a change of text size leaves the numbers alone, $how', (
+      t,
+    ) async {
+      final (h, n) = await start(t);
+      final l = '$n set 1 weight';
+      final reps = '$n set 1 reps';
+      var want = 190;
+      if (how == 'turned') {
+        await turn(t, l, 2);
+        await turn(t, reps, -1);
+        want = 200;
+      }
+      if (how == 'typed') {
+        await type(t, l, '47');
+        want = 47;
+      }
+      final shown = val(t, l);
+      final count = val(t, reps);
+      TestGesture? g;
+      if (how == 'held') {
+        g = await t.startGesture(t.getCenter(field(l)));
+        await g.moveBy(const Offset(0, -9));
+        await g.moveBy(const Offset(0, -48));
+        await t.pump(const Duration(milliseconds: 300));
+        want = 200;
+      }
+      for (final s in [1.15, 1.3, 1.5, 1.8, 2.0, 1.3, 1.0]) {
+        await t.pumpWidget(flow(h, width: 390, scale: s));
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 500));
+        expect(val(t, l), shown, reason: 'x$s');
+        expect(val(t, reps), count, reason: 'x$s');
+        expect(card, how == 'held' ? findsOneWidget : findsNothing);
+      }
+      if (g != null) {
+        await g.up();
+        await rest(t);
+        expect(val(t, l), '$want');
+      }
+      if (how == 'typed') {
+        expect(t.testTextInput.isVisible, isTrue);
+        await t.testTextInput.receiveAction(TextInputAction.done);
+        await rest(t);
+      }
+      await t.ensureVisible(find.bySemanticsLabel('Log $n set 1'));
+      await t.dragFrom(const Offset(20, 400), const Offset(0, 160));
+      await rest(t);
+      await tapWrite(t, 'Log $n set 1');
+      expect(h.batches.last.join(), contains('"weight":$want'));
+      await close(t);
+    });
+  }
 }
