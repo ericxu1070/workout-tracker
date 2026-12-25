@@ -95,6 +95,7 @@ Future<void> main() async {
     folder: android ? const ChannelSyncFolder() : null,
     food: foods.food,
   );
+  ExercisesAhead.install = await _install();
   ExercisesAhead.on = true;
   Onboarding.playData = playDataAllowed(package);
   runApp(
@@ -182,6 +183,18 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
 
 /// The app's version, as the Kotlin build's `VERSION_NAME`.
 const appVersion = String.fromEnvironment('VERSION_NAME', defaultValue: '2.0');
+
+/// Differs after every install or update of the app, which [appVersion] does
+/// not: iOS gives each a new folder.
+Future<String> _install() async {
+  if (Platform.isAndroid) {
+    return '${await filesChannel.invokeMethod<int>('updatedAt')}';
+  }
+  final app = File(Platform.resolvedExecutable).parent;
+  final code = File('${app.path}/Frameworks/App.framework/App');
+  final at = (await code.stat()).modified.millisecondsSinceEpoch;
+  return '${app.parent.uri.pathSegments.reversed.skip(1).first}-$at';
+}
 
 /// Where a photo is written before it goes into the gallery.
 Directory get _scratch => Directory('${Directory.systemTemp.path}/gallery');
@@ -320,6 +333,7 @@ class _RepsilonState extends State<Repsilon>
   _Log? _log;
   _Log? _lastLog;
   var _logs = 0;
+  var _changes = 0;
 
   ShellNav get _place => ShellNav(_tab, track: _track.value, opened: _opened);
 
@@ -562,11 +576,13 @@ class _RepsilonState extends State<Repsilon>
         unawaited(pages.kept.album.photos.load());
         unawaited(pages.kept.pass.reload());
         pages.settings.refreshAllowed();
+        setState(() {});
         _milestone();
         unawaited(_takeAction());
       },
     );
     model
+      ..addListener(_changed)
       ..addListener(_milestone)
       ..addListener(_act);
     WidgetsBinding.instance.addPostFrameCallback((_) => _takeAction());
@@ -593,6 +609,7 @@ class _RepsilonState extends State<Repsilon>
     ExercisesAhead.prepared.removeListener(_prepared);
     model.appended = null;
     model
+      ..removeListener(_changed)
       ..removeListener(_milestone)
       ..removeListener(_act);
     _lifecycle.dispose();
@@ -663,6 +680,27 @@ class _RepsilonState extends State<Repsilon>
     );
   }
 
+  void _changed() => _changes++;
+
+  /// What [t]'s screen shows beyond what it listens to itself. Home counts
+  /// time as it passes: by the minute while something runs, else by the hour.
+  /// Exercises keeps its own screen while hidden ([ExercisesTab]).
+  Object _inputs(Tab t) {
+    final now = model.now();
+    final s = model.state;
+    final running = s.active != null || s.cardioActive != null;
+    return (
+      _changes,
+      now.date,
+      onboarding.paused,
+      switch (t) {
+        Tab.home => now.epochSecond ~/ (running ? 60 : 3600),
+        Tab.exercises => t == _tab,
+        _ => null,
+      },
+    );
+  }
+
   Widget _screen(BuildContext context, Tab t, Stamp now) => switch (t) {
     Tab.home => HomeScreen(
       state: model.state,
@@ -723,7 +761,7 @@ class _RepsilonState extends State<Repsilon>
     Tab.account => pages.accountTab(),
   };
 
-  Widget _shell(BuildContext context, Stamp now) => ValueListenableBuilder(
+  Widget _shell(BuildContext context) => ValueListenableBuilder(
     valueListenable: _track,
     builder: (context, _, child) =>
         _ShellBack(claim: _place.claimsBack, onBack: _back, child: child!),
@@ -759,9 +797,11 @@ class _RepsilonState extends State<Repsilon>
                                   excluding: t != _tab,
                                   child: _aboveUndo(
                                     context,
-                                    Builder(
-                                      builder: (context) =>
-                                          _screen(context, t, now),
+                                    _Kept(
+                                      awake: t == _tab || t == Tab.exercises,
+                                      inputs: () => _inputs(t),
+                                      build: (context) =>
+                                          _screen(context, t, model.now()),
                                     ),
                                   ),
                                 ),
@@ -841,7 +881,6 @@ class _RepsilonState extends State<Repsilon>
     return ListenableBuilder(
       listenable: model,
       builder: (context, _) {
-        final now = model.now();
         return MaterialApp(
           title: 'Repsilon',
           debugShowCheckedModeBanner: false,
@@ -887,43 +926,108 @@ class _RepsilonState extends State<Repsilon>
               ),
             ),
           ),
-          home: Builder(
-            builder: (context) => ColoredBox(
-              color: RepsilonTheme.of(context).bg,
-              child: onboarding.step != null
-                  ? OnboardingScreen(
-                      flow: onboarding,
-                      nav: pages.settings,
-                      account: account,
-                      loadPlayData: widget.loadPlayData,
-                      onDone: () {
-                        setState(() => _tab = Tab.home);
-                        _act();
-                      },
-                      onStart: () =>
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (_nav.currentContext case final c?) {
-                              unawaited(_workout(c, start: true));
-                            }
-                          }),
-                    )
-                  : ExercisesAhead(
-                      state: model.state,
-                      female: model.prefs.bodyFemale,
-                      birthYear: model.prefs.birthYear,
-                      today: now.date,
-                      child: _shell(context, now),
-                    ),
-            ),
-          ),
+          onGenerateRoute: (settings) =>
+              settings.name == Navigator.defaultRouteName
+              ? PushRoute<void>(
+                  forward: Duration.zero,
+                  reverse: Duration.zero,
+                  settings: settings,
+                  pageBuilder: (context, _, _) => _first(context),
+                )
+              : null,
         );
       },
+    );
+  }
+
+  /// The page under every other: the first-run setup, or the shell.
+  Widget _first(BuildContext context) {
+    final now = model.now();
+    return Semantics(
+      scopesRoute: true,
+      explicitChildNodes: true,
+      child: ColoredBox(
+        color: RepsilonTheme.of(context).bg,
+        child: onboarding.step != null
+            ? OnboardingScreen(
+                flow: onboarding,
+                nav: pages.settings,
+                account: account,
+                loadPlayData: widget.loadPlayData,
+                onDone: () {
+                  setState(() => _tab = Tab.home);
+                  _act();
+                },
+                onStart: () =>
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (_nav.currentContext case final c?) {
+                        unawaited(_workout(c, start: true));
+                      }
+                    }),
+              )
+            : ExercisesAhead(
+                state: model.state,
+                female: model.prefs.bodyFemale,
+                birthYear: model.prefs.birthYear,
+                today: now.date,
+                child: _shell(context),
+              ),
+      ),
     );
   }
 }
 
 /// The sheets the Track menu opens over the shell.
 enum _Log { quick, top }
+
+/// A tab's screen, kept until its [inputs] change. While it is not [awake] or
+/// a page covers it, it stays as it was, and catches up in the first frame it
+/// shows again, a drag back included.
+class _Kept extends StatefulWidget {
+  const _Kept({required this.awake, required this.inputs, required this.build});
+
+  final bool awake;
+  final Object Function() inputs;
+  final WidgetBuilder build;
+
+  @override
+  State<_Kept> createState() => _KeptState();
+}
+
+class _KeptState extends State<_Kept> {
+  Animation<double>? _over;
+  Object? _inputs;
+  Widget? _child;
+
+  void _moved(AnimationStatus _) => setState(() {});
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final over = ModalRoute.of(context)?.secondaryAnimation;
+    if (over == _over) return;
+    _over?.removeStatusListener(_moved);
+    _over = over?..addStatusListener(_moved);
+  }
+
+  @override
+  void dispose() {
+    _over?.removeStatusListener(_moved);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final covered = _over?.isCompleted ?? false;
+    if (_child case final child? when !widget.awake || covered) return child;
+    final inputs = widget.inputs();
+    if (_child == null || inputs != _inputs) {
+      _inputs = inputs;
+      _child = Builder(builder: widget.build);
+    }
+    return _child!;
+  }
+}
 
 /// Back on the shell's own route (`MainActivity.kt` `back`): while [claim],
 /// it runs [onBack], unless a sheet or another hold on the route takes this

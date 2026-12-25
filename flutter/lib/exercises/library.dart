@@ -9,7 +9,7 @@ import '../engine/programs.dart';
 import '../form/motion.dart' as form;
 import '../form/motions.dart';
 import '../form/worked.dart';
-import '../form_ui/form_view.dart' show FormView, Orbit, keptStill;
+import '../form_ui/form_view.dart' show FormView, Orbit, keptStill, loadFigure;
 import '../form_ui/scene.dart' show defaultYaw;
 import '../log/kotlin.dart' show toFloat;
 import '../log/muscles.dart';
@@ -100,9 +100,13 @@ class _FigureWellState extends State<FigureWell>
       final cam = _cam(id);
       if (cam == null) return;
       _on = cam;
-      _turn();
+      final move = Motions.resolve(id)!;
+      if (!Motions.apart || Motions.ready(move) != null) return _turn();
+      loadFigure().then((_) => Motions.solved(move)).then((_) {
+        if (mounted && _on == cam) _turn();
+      }, onError: (_) {});
     } else if (!on && _on != null) {
-      _ticker!.stop();
+      _ticker?.stop();
       _last = Duration.zero;
       _on!.rest();
       _on = null;
@@ -183,6 +187,12 @@ class _FigureWellState extends State<FigureWell>
             orbit: c.orbit,
             glow: playing! ? 1 - c.k : 1,
             moving: playing,
+            waiting: FittedBox(
+              child: SizedBox.square(
+                dimension: thumb,
+                child: FormView(m, still: _still, keep: true),
+              ),
+            ),
           ),
           (final m?, null) => FormView(m, still: _still, keep: true),
           (null, _) => LayoutBuilder(

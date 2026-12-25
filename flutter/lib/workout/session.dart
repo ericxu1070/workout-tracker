@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -24,6 +25,8 @@ import '../ui/theme.dart';
 import 'flow.dart';
 import 'format.dart';
 import 'parts.dart';
+
+part 'set_bar.dart';
 
 const checkSize = Sizes.tapTarget;
 const _setCol = 32.0;
@@ -125,7 +128,8 @@ typedef OnLog = void Function(
 );
 
 /// A workout in progress: its day, the minutes since it started, and a block
-/// per exercise under one step pill; the rest or End workout in the bar.
+/// per exercise under one step pill; the next set in the bar ([_SetBar]), or
+/// End workout once every set is logged.
 class SessionScreen extends StatelessWidget {
   const SessionScreen({
     super.key,
@@ -189,7 +193,8 @@ class SessionScreen extends StatelessWidget {
     final p = RepsilonTheme.of(context);
     final a = state.active!;
     final exercises = state.sessionExercises().map(plates.prescribe).toList();
-    final next = nextSet(a, exercises)?.key;
+    final up = nextSet(a, exercises);
+    final next = up?.key;
     final formOnce = switch ((next, formSeen)) {
       ((:final exercise, tier: _, setIndex: _)?, final seen?)
           when !seen.contains(exercise) =>
@@ -198,15 +203,21 @@ class SessionScreen extends StatelessWidget {
     };
     final model = state.strengthModel();
     final r = rest;
-    final resting = r != null && r.remainingSec > 0;
-    return WorkoutPage(
+    final end = PillButton('End workout', onEnd);
+    final page = WorkoutPage(
       overlay: undo,
       bottom: BottomBar(
         children: [
           SwapFade(
-            child: resting
-                ? RestBar(r, onSkipRest, key: const ValueKey('rest'))
-                : PillButton('End workout', onEnd, key: const ValueKey('end')),
+            child: up == null
+                ? _EndInBar(end, key: const ValueKey('end'))
+                : _SetBar(
+                    sets: up.ex.scheme.sets,
+                    rest: r != null && r.remainingSec > 0 ? r : null,
+                    onSkipRest: onSkipRest,
+                    onWheelHint: onWheelHint,
+                    keyboard: MediaQuery.viewInsetsOf(context).bottom,
+                  ),
           ),
         ],
       ),
@@ -247,15 +258,16 @@ class SessionScreen extends StatelessWidget {
                   start: startWeights[(ex.id, ex.tier)],
                   formOnce: formOnce == ex.id && next?.tier == ex.tier,
                   onFormSeen: () => onFormSeen?.call(ex.id),
-                  onWheelHint: onWheelHint,
                   effort: efforts[(ex.id, ex.tier)],
                 ),
               ],
             ],
           ),
         ),
+        if (up != null) ...[const SizedBox(height: Space.x3), end],
       ],
     );
+    return _NextSet(child: page);
   }
 }
 
@@ -275,60 +287,49 @@ class SessionScreen extends StatelessWidget {
   return null;
 }
 
-/// The running rest in the bottom bar: time left and Skip rest, then the
-/// label on one line (wrapping only above 130% text) over a draining bar.
+/// The running rest: the time left and Skip rest over a draining bar, the
+/// time alone when [brief].
 class RestBar extends StatelessWidget {
-  const RestBar(this.rest, this.onSkip, {super.key});
+  const RestBar(this.rest, this.onSkip, {super.key, this.brief = false});
+
+  static const skipText = 'Skip rest';
 
   final Rest rest;
   final VoidCallback onSkip;
+  final bool brief;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final clock = Txt(
-      clockText(rest.remainingSec),
-      TextStyles.tabularOf(TextStyles.title2),
-    );
-    final frac = (rest.remainingSec / math.max(rest.totalSec, 1)).clamp(
-      0.0,
-      1.0,
-    );
-    final bar = Padding(
-      padding: const EdgeInsets.only(top: Space.sm),
-      child: SizedBox(
-        height: 4,
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            color: p.fillPressed,
-            shape: const StadiumBorder(),
-          ),
-          child: FractionallySizedBox(
-            alignment: AlignmentDirectional.centerStart,
-            widthFactor: frac,
-            child: ColoredBox(color: p.accent),
-          ),
-        ),
-      ),
-    );
-    final skip = PillButton('Skip rest', onSkip);
+    final left = clockText(rest.remainingSec);
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.sm,
       children: [
-        Row(
-          spacing: Space.lg,
-          children: [
-            Expanded(child: clock),
-            skip,
-          ],
+        BesideOrUnder(
+          lead: Txt(
+            brief ? left : 'Rest $left',
+            TextStyles.tabularOf(TextStyles.title2),
+            maxLines: 1,
+          ),
+          trail: SmallPill(skipText, onSkip),
         ),
-        Txt(
-          rest.label,
-          TextStyles.footnote,
-          color: p.fg2,
-          maxLines: largeText(context) ? null : 1,
+        SizedBox(
+          height: 4,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: p.fillPressed,
+              shape: const StadiumBorder(),
+            ),
+            child: FractionallySizedBox(
+              alignment: AlignmentDirectional.centerStart,
+              widthFactor: (rest.remainingSec / math.max(rest.totalSec, 1))
+                  .clamp(0.0, 1.0),
+              child: ColoredBox(color: p.accent),
+            ),
+          ),
         ),
-        bar,
       ],
     );
   }
@@ -336,15 +337,16 @@ class RestBar extends StatelessWidget {
 
 /// Plates per side for [weight], or that the plates cannot make it.
 class PlateLine extends StatelessWidget {
-  const PlateLine(this.plates, this.weight, {super.key});
+  const PlateLine(this.plates, this.weight, {super.key, this.style});
 
   final Plates plates;
   final int weight;
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) => Txt(
     plates.perSideLabel(weight) ?? 'Not loadable with your plates',
-    TextStyles.tabularOf(TextStyles.footnote),
+    TextStyles.tabularOf(style ?? TextStyles.footnote),
     color: RepsilonTheme.of(context).fg2,
     maxLines: 1,
   );
@@ -406,7 +408,6 @@ class ExerciseBlock extends StatefulWidget {
     this.start,
     this.formOnce = false,
     this.onFormSeen,
-    this.onWheelHint,
     this.effort,
   });
 
@@ -430,7 +431,6 @@ class ExerciseBlock extends StatefulWidget {
   /// Whether its form opens by itself, then running [onFormSeen].
   final bool formOnce;
   final VoidCallback? onFormSeen;
-  final VoidCallback? onWheelHint;
 
   /// The set the effort check rated and the weight the sets after it start
   /// at, until another set is logged.
@@ -708,7 +708,6 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
                 defaultReps: _guess(i).reps,
                 weightStep: state.step(ex.id).abs(),
                 nearRpe: _lastRpe,
-                onWheelHint: widget.onWheelHint,
                 onWeight: (w) => setState(() {
                   _guesses = null;
                   if (w == null) {
@@ -899,7 +898,6 @@ class SetRow extends StatefulWidget {
     this.loadOf = _plainLoad,
     this.holdRecord,
     this.kept = false,
-    this.onWheelHint,
   });
 
   final int index;
@@ -954,9 +952,6 @@ class SetRow extends StatefulWidget {
   /// its fields are read-only, and it can only be cleared.
   final bool kept;
 
-  /// Set until this workout's next set has shown that its weight turns.
-  final VoidCallback? onWheelHint;
-
   @override
   State<SetRow> createState() => _SetRowState();
 }
@@ -967,7 +962,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   late String _rr;
   late String _e;
   late bool _max;
-  final _weightField = GlobalKey<NumberFieldState>();
+  final _weightKey = GlobalKey<NumberFieldState>();
   late final _ticker = createTicker(_tick);
   bool _timingRight = false;
   bool _buzzed = false;
@@ -976,6 +971,11 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   /// The fields as they were when the check logged them, which an undo
   /// brings back.
   (String, String, String, String, bool)? _draft;
+
+  /// The bar's fields, kept as the bar changes shape around one being typed
+  /// in.
+  final _barKeys = List.generate(4, (_) => GlobalKey<NumberFieldState>());
+  _LiveSet? _live;
 
   SetLogged? get _logged => widget.logged;
   int? get _loggedLeft => _logged?.left ?? _logged?.count;
@@ -1071,7 +1071,6 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   void _commit() {
     final l = _logged;
     if (l == null) return;
-    _draft = null;
     final wt = _weight() ?? l.weight;
     final rp = _reps();
     if (wt != l.weight ||
@@ -1084,14 +1083,17 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     widget.onLog(wt, rp, _rpe(), _right(), _max);
   }
 
-  void _check() {
+  /// Logs or clears the set, or opens its weight when it has none. [from] is
+  /// the button tapped, here or in the bar, which a record bursts from.
+  void _check(GlobalKey from) {
     FocusManager.instance.primaryFocus?.unfocus();
     final wt = _weight();
     if (_logged != null) {
       Haptics.heavyImpact();
+      _draft = null;
       widget.onClear();
     } else if (wt == null) {
-      _weightField.currentState?.open();
+      (from == _checkKey ? _weightKey : _barKeys[0]).currentState?.open();
     } else {
       _ticker.stop();
       final reps = _reps();
@@ -1101,24 +1103,163 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
         final held? => held(wt, low),
         null => isRecord(widget.best, widget.loadOf(wt), low),
       };
-      if (record) _celebrate(wt, reps, right);
+      if (record) _celebrate(wt, reps, right, from);
       _draft = (_w, _r, _rr, _e, _max);
       Haptics.mediumImpact();
       widget.onLog(wt, reps, _rpe(), right, _max);
     }
   }
 
-  void _celebrate(int wt, int reps, int? right) {
+  void _celebrate(int wt, int reps, int? right, GlobalKey from) {
     final w = widget;
     final count =
         '× ${repsText(reps, right == null ? null : reps, right, w.hold)}';
     final what = w.hold
         ? '${wt > 0 ? '${lb(wt)} ' : ''}$count'
         : (wt > 0 ? lb(wt) : count);
-    final box = _checkKey.currentContext?.findRenderObject() as RenderBox?;
+    final box = from.currentContext?.findRenderObject() as RenderBox?;
     CelebrationScope.maybeOf(context)?.record(
       'New record: ${w.exName} $what',
       box?.localToGlobal(box.size.center(Offset.zero)),
+    );
+  }
+
+  String get _name => '${widget.exName} set ${widget.index}';
+
+  bool get _short => switch (_logged) {
+    final l? => l.count < widget.targetReps,
+    null => false,
+  };
+
+  String get _target => widget.amrap && _guessR == widget.targetReps
+      ? '${widget.targetReps}+'
+      : '$_guessR';
+
+  static String _digits(String s, int n) {
+    final d = s.replaceAll(RegExp(r'\D'), '');
+    return d.length > n ? d.substring(0, n) : d;
+  }
+
+  void _turn(VoidCallback set) {
+    setState(set);
+    _live?.changed();
+  }
+
+  /// The set's weight, in its row or in the [bar].
+  Widget _weightField(
+    double width,
+    Color? fill, {
+    bool bar = false,
+    VoidCallback? onHint,
+  }) => NumberField(
+    key: bar ? _barKeys[0] : _weightKey,
+    _w,
+    (v) {
+      _turn(() => _w = _digits(v, 4));
+      widget.onWeight?.call(int.tryParse(_w));
+    },
+    label: _label('weight', bar),
+    onHint: onHint,
+    placeholder: widget.defaultWeight?.toString() ?? '',
+    width: width,
+    fill: fill,
+    onCommit: _commit,
+    enabled: !widget.kept,
+    live: _drags(bar),
+    wheel: WheelRange(
+      0,
+      maxLb,
+      step: widget.weightStep.gcd(5),
+      start: widget.defaultWeight,
+    ),
+  );
+
+  /// The set's reps or seconds: all of them, or one side's.
+  Widget _repsField(
+    double width,
+    Color? fill, {
+    bool right = false,
+    bool bar = false,
+  }) {
+    final w = widget;
+    final side = !w.oneSided ? '' : (right ? 'right ' : 'left ');
+    return NumberField(
+      key: bar ? _barKeys[right ? 2 : 1] : null,
+      right ? _rr : _r,
+      (v) => _turn(() {
+        _byHand(right);
+        if (right) {
+          _rr = _digits(v, 3);
+        } else {
+          _r = _digits(v, 3);
+        }
+      }),
+      label: _label('$side${w.hold ? 'seconds' : 'reps'}', bar),
+      placeholder: right && _r.isNotEmpty ? _r : _target,
+      width: width,
+      color: _short ? RepsilonTheme.of(context).red : null,
+      fill: fill,
+      mark: !w.oneSided ? null : (right ? 'R' : 'L'),
+      onCommit: _commit,
+      enabled: !w.kept,
+      live: _drags(bar),
+      wheel: WheelRange(
+        0,
+        w.hold ? Commands.quickSeconds.last : Commands.quickReps.last,
+        start: right ? _reps() : _guessR,
+      ),
+    );
+  }
+
+  Widget _rpeField(double width, Color? fill, {bool bar = false}) =>
+      NumberField(
+        key: bar ? _barKeys[3] : null,
+        _e,
+        (v) => _turn(() => _e = _rpeInput.hasMatch(v) ? v : _e),
+        label: _label('RPE', bar),
+        placeholder: '',
+        width: width,
+        decimal: true,
+        fill: fill,
+        onCommit: _commit,
+        enabled: !widget.kept,
+        live: _drags(bar),
+        wheel: WheelRange(
+          6,
+          10,
+          step: 0.5,
+          near: (widget.nearRpe ?? 8).clamp(6, 10),
+        ),
+      );
+
+  /// Whether a drag on a number turns it at once: in any other row it scrolls
+  /// the page, and turns the number only after a hold.
+  bool _drags(bool bar) => bar || (widget.current && _logged == null);
+
+  String _label(String what, bool bar) =>
+      bar ? 'Next, $_name $what' : '$_name $what';
+
+  Widget _timer(bool right, Color? fill, {bool bar = false}) {
+    final p = RepsilonTheme.of(context);
+    final running = _ticker.isActive && _timingRight == right;
+    final side = !widget.oneSided ? '' : (right ? ' right' : ' left');
+    final what = '${running ? 'Stop timer' : 'Start timer'}, $_name$side';
+    return Pressable(
+      onTap: () => _time(right),
+      shape: const CircleBorder(),
+      fill: running ? p.accent : fill ?? p.fill,
+      pressedFill: p.fillPressed,
+      label: bar ? 'Next, $what' : what,
+      scale: Motion.smallPressScale,
+      child: SizedBox.square(
+        dimension: checkSize,
+        child: Center(
+          child: GlyphIcon(
+            running ? Glyph.pause : Glyph.play,
+            color: running ? p.onAccent : p.fg2,
+          ),
+        ),
+      ),
     );
   }
 
@@ -1128,80 +1269,18 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     final w = widget;
     final cols = w.cols;
     final logged = _logged;
-    final short = logged != null && logged.count < w.targetReps;
+    final short = _short;
     final hit = logged != null && !short;
-    final name = '${w.exName} set ${w.index}';
-    final unit = w.hold ? 'seconds' : 'reps';
+    final name = _name;
     final fill = StepPill.fillOf(context, w.current);
     final twoTimers = w.oneSided && w.hold;
-    final target = w.amrap && _guessR == w.targetReps
-        ? '${w.targetReps}+'
-        : '$_guessR';
-    final digits = RegExp(r'\D');
-    String take(String s, int n) {
-      final d = s.replaceAll(digits, '');
-      return d.length > n ? d.substring(0, n) : d;
+    if (w.current) {
+      _live = _NextSet.maybeOf(context)?..row = this;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _live?.changed());
     }
-
-    Widget timer(bool right) {
-      final running = _ticker.isActive && _timingRight == right;
-      final side = !twoTimers ? '' : (right ? ' right' : ' left');
-      final say = '${running ? 'Stop timer' : 'Start timer'}, $name$side';
-      return Pressable(
-        onTap: () => _time(right),
-        shape: const CircleBorder(),
-        fill: running ? p.accent : fill,
-        pressedFill: p.fillPressed,
-        label: say,
-        scale: Motion.smallPressScale,
-        child: SizedBox.square(
-          dimension: checkSize,
-          child: Center(
-            child: GlyphIcon(
-              running ? Glyph.pause : Glyph.play,
-              color: running ? p.onAccent : p.fg2,
-            ),
-          ),
-        ),
-      );
-    }
-
-    final live = w.current && logged == null;
-    final counts = WheelRange(
-      0,
-      w.hold ? Commands.quickSeconds.last : Commands.quickReps.last,
-      start: _guessR,
-    );
-    Widget rpeField(double width) => NumberField(
-      _e,
-      (v) => setState(() => _e = _rpeInput.hasMatch(v) ? v : _e),
-      label: '$name RPE',
-      placeholder: '',
-      width: width,
-      decimal: true,
-      fill: fill,
-      onCommit: _commit,
-      enabled: !w.kept,
-      live: live,
-      wheel: WheelRange(6, 10, step: 0.5, near: (w.nearRpe ?? 8).clamp(6, 10)),
-    );
-    final rightField = NumberField(
-      _rr,
-      (v) => setState(() {
-        _byHand(true);
-        _rr = take(v, 3);
-      }),
-      label: '$name right $unit',
-      placeholder: _r.isEmpty ? target : _r,
-      width: cols.reps,
-      color: short ? p.red : p.fg,
-      fill: fill,
-      mark: 'R',
-      onCommit: _commit,
-      enabled: !w.kept,
-      live: live,
-      wheel: WheelRange(counts.min, counts.max, start: _reps()),
-    );
+    Widget timer(bool right) => _timer(right, fill);
+    Widget rpeField(double width) => _rpeField(width, fill);
+    final rightField = _repsField(cols.reps, fill, right: true);
     Widget under(List<Widget> content) => Row(
       spacing: Space.md,
       children: [
@@ -1235,45 +1314,8 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                       ),
                     ),
                   ),
-                  NumberField(
-                    key: _weightField,
-                    _w,
-                    (v) {
-                      setState(() => _w = take(v, 4));
-                      widget.onWeight?.call(int.tryParse(_w));
-                    },
-                    label: '$name weight',
-                    placeholder: w.defaultWeight?.toString() ?? '',
-                    width: cols.weight,
-                    fill: fill,
-                    onCommit: _commit,
-                    enabled: !w.kept,
-                    live: live,
-                    onHint: live ? w.onWheelHint : null,
-                    wheel: WheelRange(
-                      0,
-                      maxLb,
-                      step: w.weightStep.gcd(5),
-                      start: w.defaultWeight,
-                    ),
-                  ),
-                  NumberField(
-                    _r,
-                    (v) => setState(() {
-                      _byHand(false);
-                      _r = take(v, 3);
-                    }),
-                    label: w.oneSided ? '$name left $unit' : '$name $unit',
-                    placeholder: target,
-                    width: cols.reps,
-                    color: short ? p.red : p.fg,
-                    fill: fill,
-                    mark: w.oneSided ? 'L' : null,
-                    onCommit: _commit,
-                    enabled: !w.kept,
-                    live: live,
-                    wheel: counts,
-                  ),
+                  _weightField(cols.weight, fill),
+                  _repsField(cols.reps, fill),
                   if (twoTimers && !w.timerTucked) timer(false),
                   if (w.oneSided && !w.rightTucked) rightField,
                   if (w.hold && !w.rightTucked) timer(twoTimers),
@@ -1282,7 +1324,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                     child: Align(
                       alignment: AlignmentDirectional.centerEnd,
                       child: Pressable(
-                        onTap: _check,
+                        onTap: () => _check(_checkKey),
                         writes: true,
                         shape: const CircleBorder(),
                         fill: hit

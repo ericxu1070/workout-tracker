@@ -34,6 +34,7 @@ object Files {
             when (call.method) {
                 "filesDir" -> context.filesDir.path
                 "packageName" -> context.packageName
+                "updatedAt" -> context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
                 "folderName" -> name(context, Uri.parse(call.arguments as String))
                 "readLog" -> read(context, Uri.parse(call.argument<String>("uri")!!), call.argument<Boolean>("create")!!)
                 "appendLog" -> append(context, Uri.parse(call.argument<String>("uri")!!), call.argument<ByteArray>("bytes")!!, call.argument<Number>("at")!!.toLong())
