@@ -653,14 +653,22 @@ class NumberFieldState extends State<NumberField>
   }
 
   @override
-  Widget build(BuildContext context) => OverlayPortal(
-    controller: _card,
-    overlayChildBuilder: _popout,
-    child: Opacity(
-      opacity: _turn == null ? 1 : 0,
-      alwaysIncludeSemantics: true,
-      child: _field(context),
-    ),
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.passthrough,
+    children: [
+      Opacity(
+        opacity: _turn == null ? 1 : 0,
+        alwaysIncludeSemantics: true,
+        child: _field(context),
+      ),
+      // Around the field, the portal's own semantics node loses its place
+      // when the row changes.
+      OverlayPortal(
+        controller: _card,
+        overlayChildBuilder: _popout,
+        child: const SizedBox.shrink(),
+      ),
+    ],
   );
 
   Widget _field(BuildContext context) {
