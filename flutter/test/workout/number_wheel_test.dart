@@ -301,7 +301,7 @@ void main() {
                 ),
                 width: 390,
                 scale: s,
-                palette: Palettes.of(dark, Tint.blue),
+                palette: Palettes.of(dark, Tint.iris),
               ),
             );
             await t.pump();
