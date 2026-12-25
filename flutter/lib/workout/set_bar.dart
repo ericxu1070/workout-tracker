@@ -16,10 +16,15 @@ class _LiveSet extends ChangeNotifier {
   }
 }
 
-/// Holds the current row for the bar.
-class _NextSet extends StatefulWidget {
-  const _NextSet({required this.child});
+/// Where the next set lands when the page moves to it.
+const _nextTop = 180.0;
 
+/// Holds the current row for the bar. When the [next] set changes to one the
+/// page's header or bottom bar covers, moves the page to it.
+class _NextSet extends StatefulWidget {
+  const _NextSet(this.next, {required this.child});
+
+  final SetKey? next;
   final Widget child;
 
   static _LiveSet? maybeOf(BuildContext context) =>
@@ -31,15 +36,74 @@ class _NextSet extends StatefulWidget {
 
 class _NextSetState extends State<_NextSet> {
   final _live = _LiveSet();
+  Timer? _follow;
+  int _fingers = 0;
+
+  @override
+  void didUpdateWidget(_NextSet old) {
+    super.didUpdateWidget(old);
+    if (widget.next != old.next) _followSoon();
+  }
+
+  /// Waits out the Undo bar's rise, which makes the bottom bar taller.
+  void _followSoon() {
+    _follow?.cancel();
+    _follow = Timer(Motion.sheetIn, _toNext);
+  }
+
+  /// Moves the page so the next set sits at [_nextTop], or lower when it opens
+  /// a lift, to leave the lift's name in view. A finger down, a number turning
+  /// or a page still scrolling puts it off.
+  void _toNext() {
+    final row = _live.row;
+    if (row == null || !row.mounted || !row.widget.current) return;
+    final at = Scrollable.of(row.context).position;
+    if (_fingers > 0 || row._turning || at.isScrollingNotifier.value) {
+      return _followSoon();
+    }
+    final (above, below) = row._clearance();
+    if (above >= 0 && below >= 0) return;
+    final head = MediaQuery.viewPaddingOf(context).top + Sizes.tapTarget;
+    final lift = row.context.findAncestorStateOfType<_ExerciseBlockState>()!;
+    final name = (row.context.findRenderObject()! as RenderBox)
+        .localToGlobal(Offset.zero, ancestor: lift.context.findRenderObject())
+        .dy;
+    final want = row.widget.index > 1
+        ? _nextTop - head
+        : math.max(_nextTop - head, name);
+    final to = (at.pixels + above - math.max(0, math.min(want, above + below)))
+        .clamp(at.minScrollExtent, at.maxScrollExtent);
+    if (Motion.on(context)) {
+      at.animateTo(
+        to,
+        duration: Motion.highlightSettle,
+        curve: Motion.highlightCurve,
+      );
+    } else {
+      at.jumpTo(to);
+    }
+  }
 
   @override
   void dispose() {
+    _follow?.cancel();
     _live.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (_) => _fingers++,
+    onPointerUp: (_) => _fingers--,
+    onPointerCancel: (_) => _fingers--,
+    child: NotificationListener<ScrollStartNotification>(
+      onNotification: (n) {
+        if (n.dragDetails != null) _follow?.cancel();
+        return false;
+      },
+      child: widget.child,
+    ),
+  );
 }
 
 /// End workout where Log was. It takes no tap for its first [_wait], so a
@@ -294,16 +358,48 @@ class _SetBarState extends State<_SetBar> {
         writes: true,
       ),
     );
+    final unseen = row._passingUnseen;
     if (!short) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           rest,
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: Space.md,
-            children: [name, ?plates],
+          Stack(
+            children: [
+              Visibility.maintain(
+                visible: unseen == null,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: Space.md,
+                    children: [name, ?plates],
+                  ),
+                ),
+              ),
+              if (unseen != null)
+                Positioned.fill(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: Space.md,
+                    children: [
+                      Flexible(
+                        fit: row._passing!.$1 == 3
+                            ? FlexFit.loose
+                            : FlexFit.tight,
+                        child: name,
+                      ),
+                      Txt(
+                        unseen,
+                        TextStyles.tabularOf(TextStyles.title3),
+                        color: RepsilonTheme.of(context).accent,
+                        maxLines: 1,
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: Space.xs),
           _numbers(context, parts, width),
