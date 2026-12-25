@@ -1,0 +1,63 @@
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+
+import 'align.dart' show Anchors;
+
+/// A body part's place on a photo, from 0 to 1 across and down it, upright
+/// as it shows, and how sure the detector is, from 0 to 1.
+typedef Landmark = (Offset, double);
+
+/// Reads the body's landmarks on a photo, or with `face` the eyes, by name,
+/// left being the person's own left; empty when it shows no one.
+typedef FindLandmarks = Future<Map<String, Landmark>> Function(
+  File photo, {
+  required bool face,
+});
+
+/// What the timelapse holds still, and the pair of landmarks whose middle
+/// each point takes.
+enum Fixed {
+  face('Face', ('leftEye', 'leftEye'), ('rightEye', 'rightEye')),
+  torso('Torso', _shoulders, _hips),
+  upperBody('Upper body', _ears, _hips),
+  legs('Legs', _hips, _ankles),
+  wholeBody('Whole body', _ears, _ankles);
+
+  const Fixed(this.label, this.first, this.second);
+
+  final String label;
+  final (String, String) first;
+  final (String, String) second;
+
+  static const _ears = ('leftEar', 'rightEar');
+  static const _shoulders = ('leftShoulder', 'rightShoulder');
+  static const _hips = ('leftHip', 'rightHip');
+  static const _ankles = ('leftAnkle', 'rightAnkle');
+}
+
+/// Below this a landmark is a guess, and the photo is left to the user.
+const sureEnough = 0.4;
+
+/// Points closer than this turn a slip of the detector into a wild scale, as
+/// the eyes do from the side.
+const farEnough = 0.02;
+
+/// The two points that hold [fixed] still, or null when a landmark they
+/// need is missing, unsure or off the photo, or they all but meet.
+Anchors? anchorsFor(Fixed fixed, Map<String, Landmark> found) {
+  Offset? middle((String, String) pair) {
+    final a = found[pair.$1];
+    final b = found[pair.$2];
+    if (a == null || b == null) return null;
+    if (a.$2 < sureEnough || b.$2 < sureEnough) return null;
+    final at = (a.$1 + b.$1) / 2;
+    return const Rect.fromLTRB(0, 0, 1, 1).contains(at) ? at : null;
+  }
+
+  final first = middle(fixed.first);
+  final second = middle(fixed.second);
+  if (first == null || second == null) return null;
+  if ((first - second).distance < farEnough) return null;
+  return (first, second);
+}
