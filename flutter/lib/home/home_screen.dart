@@ -112,7 +112,7 @@ class HomeScreen extends StatelessWidget {
         SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             Space.lg,
-            MediaQuery.paddingOf(context).top + Space.xxl,
+            MediaQuery.paddingOf(context).top + Space.sm,
             Space.lg,
             TabFrame.space(context) + Space.xxl,
           ),
