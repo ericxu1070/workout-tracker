@@ -751,6 +751,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       onBack: widget.onBack,
       formSeen: _prefs.level == 'noob' ? _prefs.formSeen : null,
       onFormSeen: (id) => _prefs.formSeen = {..._prefs.formSeen, id},
+      onWheelHint: _prefs.wheelHinted ? null : () => _prefs.wheelHinted = true,
     );
   }
 

@@ -298,6 +298,10 @@ final class Prefs {
   };
   set formSeen(Set<String> v) => _set(_p, 'form_seen', v.join(','));
 
+  /// Whether a number has shown once that a drag turns it.
+  bool get wheelHinted => _get(_p, 'wheel_hinted', false);
+  set wheelHinted(bool v) => _set(_p, 'wheel_hinted', v);
+
   /// The day the setup ended, which Home's "First 30 days" card counts
   /// from; null before it or once the card is put away.
   String? get firstMonth => switch (_get(_p, 'first_month', '')) {
