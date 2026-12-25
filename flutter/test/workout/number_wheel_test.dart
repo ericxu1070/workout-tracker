@@ -666,7 +666,7 @@ void main() {
     expect(card, findsOneWidget);
     expect(h.batches.length, k);
     await t.binding.handlePopRoute();
-    await t.pump(const Duration(seconds: 1));
+    await rest(t);
     expect(field(l), findsNothing, reason: 'left the page');
     await t.pump();
     await rest(t);
