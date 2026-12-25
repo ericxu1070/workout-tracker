@@ -6,13 +6,23 @@ part of '../components.dart';
 /// before [near].
 @immutable
 class WheelRange {
-  const WheelRange(this.min, this.max, {this.step = 1, this.start, this.near});
+  const WheelRange(
+    this.min,
+    this.max, {
+    this.step = 1,
+    this.start,
+    this.near,
+    this.digits = 1,
+  });
 
   final num min;
   final num max;
   final num step;
   final num? start;
   final num? near;
+
+  /// The fewest digits a stop shows: 2 makes 5 read 05.
+  final int digits;
 
   /// The stops, a null for the dash, with [own] as a stop of its own when it
   /// falls between two of them.
@@ -35,10 +45,11 @@ class WheelRange {
       other.max == max &&
       other.step == step &&
       other.start == start &&
-      other.near == near;
+      other.near == near &&
+      other.digits == digits;
 
   @override
-  int get hashCode => Object.hash(min, max, step, start, near);
+  int get hashCode => Object.hash(min, max, step, start, near, digits);
 }
 
 /// The numbers under a finger: [at] is where they stand, in stops, and moves
