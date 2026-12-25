@@ -12,6 +12,7 @@ import 'account/pose.dart';
 import 'account/progress_camera.dart';
 import 'account/progress_photos.dart';
 import 'account/supabase.dart';
+import 'account/timelapse.dart';
 import 'app/app_model.dart';
 import 'app/mirror.dart';
 import 'app/pages.dart';
@@ -174,21 +175,33 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
       scan: Scanner.scan,
       saveVideo: _phone
           ? (v) => filesChannel.invokeMethod<String>('saveTimelapse', {
-              'photos': [for (final f in v.photos) f.path],
-              'dates': v.dates,
-              'slotMs': v.slot.inMilliseconds,
-              'fade': v.fade,
+              ..._timelapse(v),
               if (Platform.isIOS) 'folder': '${gallery!.root}/Timelapses',
-              'aligns': [
-                for (final a in v.aligns)
-                  if (a == null) null else [a.a, a.b, a.dx, a.dy],
-              ],
             })
+          : null,
+      makeVideo: _phone
+          ? (v) async => File(
+              (await filesChannel.invokeMethod<String>(
+                'makeTimelapse',
+                _timelapse(v),
+              ))!,
+            )
           : null,
       lens: _phone ? PluginLens() : null,
       findLandmarks: Platform.isIOS ? visionLandmarks : findLandmarks,
       brighten: brighten,
     );
+
+Map<String, Object?> _timelapse(TimelapseVideo v) => {
+  'photos': [for (final f in v.photos) f.path],
+  'dates': v.dates,
+  'slotMs': v.slot.inMilliseconds,
+  'fade': v.fade,
+  'aligns': [
+    for (final a in v.aligns)
+      if (a == null) null else [a.a, a.b, a.dx, a.dy],
+  ],
+};
 
 /// The app's version, as the Kotlin build's `VERSION_NAME`.
 const appVersion = String.fromEnvironment('VERSION_NAME', defaultValue: '2.0');

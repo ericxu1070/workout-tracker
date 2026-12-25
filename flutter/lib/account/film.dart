@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
@@ -12,6 +13,7 @@ import 'align.dart';
 import 'framing.dart' show TileImage;
 import 'progress_camera.dart' show progressAspect;
 import 'progress_photos.dart' show PhotoAlbum;
+import 'timelapse.dart';
 
 /// The most empty frames one gap between photos shows, so an old photo does
 /// not push the rest off the strip.
@@ -643,4 +645,233 @@ class _Before extends CustomClipper<Rect> {
 
   @override
   bool shouldReclip(_Before old) => old.x != x;
+}
+
+/// The first and the latest of [shots] side by side as a PNG, each
+/// [progressAspect] and [width] across, moved to line up.
+Future<File> firstAndLast(
+  PhotoAlbum album,
+  List<Meal> shots, {
+  int width = 1080,
+}) async {
+  final pair = [shots.first, shots.last];
+  await readSizes(pair);
+  final box = Size(width.toDouble(), width / progressAspect);
+  final rec = ui.PictureRecorder();
+  final canvas = Canvas(rec)..drawPaint(Paint()..color = Shades.black);
+  for (final (i, s) in pair.indexed) {
+    final to = lineUp(album, pair, s.file);
+    final zoom = to == null ? 1.0 : Offset(to.a, to.b).distance;
+    final codec = await ui.instantiateImageCodecWithSize(
+      await ui.ImmutableBuffer.fromFilePath(s.file.path),
+      getTargetSize: (w, h) {
+        final drawn = cover(box, Size(w.toDouble(), h.toDouble())).width * zoom;
+        return ui.TargetImageSize(
+          width: math.min(w, math.max(1, drawn.ceil())),
+        );
+      },
+    );
+    final image = (await codec.getNextFrame()).image;
+    codec.dispose();
+    canvas
+      ..save()
+      ..translate(i * box.width, 0)
+      ..clipRect(Offset.zero & box);
+    if (to != null) canvas.transform(alignMatrix(to, box.width).storage);
+    paintImage(
+      canvas: canvas,
+      rect: Offset.zero & box,
+      image: image,
+      fit: BoxFit.cover,
+      filterQuality: FilterQuality.medium,
+    );
+    canvas.restore();
+    image.dispose();
+  }
+  final picture = rec.endRecording();
+  final image = await picture.toImage(width * 2, box.height.round());
+  picture.dispose();
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return File(
+    '${Directory.systemTemp.path}/first-and-last-${DateTime.now().millisecondsSinceEpoch}.png',
+  )..writeAsBytesSync(png!.buffer.asUint8List());
+}
+
+enum Shared { timelapse, firstAndLast, photo }
+
+/// The share sheet's choices for [shots] with [shot] open: what to share,
+/// and for a timelapse its speed and cut, which the page plays too.
+class ShareChoices extends StatelessWidget {
+  const ShareChoices({
+    super.key,
+    required this.album,
+    required this.shots,
+    required this.shot,
+    required this.kinds,
+    required this.kind,
+    required this.onKind,
+    required this.speed,
+    required this.onSpeed,
+    required this.fade,
+    required this.onFade,
+    required this.busy,
+    required this.note,
+    required this.onSend,
+    this.onSave,
+  });
+
+  final PhotoAlbum album;
+  final List<Meal> shots;
+  final Meal shot;
+  final List<Shared> kinds;
+  final Shared kind;
+  final ValueChanged<Shared> onKind;
+  final int speed;
+  final ValueChanged<int> onSpeed;
+  final bool fade;
+  final ValueChanged<bool> onFade;
+  final bool busy;
+  final String? note;
+  final VoidCallback onSend;
+  final VoidCallback? onSave;
+
+  static const _names = {
+    Shared.timelapse: 'Timelapse',
+    Shared.firstAndLast: 'First and last',
+    Shared.photo: 'This photo',
+  };
+
+  Widget _picture(Shared k) => switch (k) {
+    Shared.timelapse => Stack(
+      fit: StackFit.expand,
+      children: [
+        LinedPhoto(shots.last.file, lineUp(album, shots, shots.last.file)),
+        const Center(
+          child: GlyphIcon(
+            Glyph.play,
+            color: Shades.white,
+            size: Sizes.tileGlyph,
+          ),
+        ),
+      ],
+    ),
+    Shared.firstAndLast => Center(
+      child: AspectRatio(
+        aspectRatio: progressAspect * 2,
+        child: Row(
+          children: [
+            for (final s in [shots.first, shots.last])
+              Expanded(
+                child: LinedPhoto(
+                  s.file,
+                  lineUp(album, [shots.first, shots.last], s.file),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+    Shared.photo => LayoutBuilder(
+      builder: (context, c) => Image(
+        image: TileImage(
+          shot.file,
+          c.biggest * MediaQuery.devicePixelRatioOf(context),
+        ),
+        fit: BoxFit.cover,
+        excludeFromSemantics: true,
+      ),
+    ),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.lg,
+      children: [
+        if (kinds.length > 1)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.sm,
+            children: [
+              for (final k in kinds)
+                Expanded(
+                  child: Pressable(
+                    onTap: () => onKind(k),
+                    selected: k == kind,
+                    child: Column(
+                      spacing: Space.xs,
+                      children: [
+                        Container(
+                          foregroundDecoration: BoxDecoration(
+                            border: k == kind
+                                ? Border.all(
+                                    color: p.accent,
+                                    width: Sizes.focusRing,
+                                  )
+                                : null,
+                            borderRadius: BorderRadius.circular(Radii.md),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(Radii.md),
+                            child: AspectRatio(
+                              aspectRatio: progressAspect,
+                              child: ColoredBox(
+                                color: p.fill,
+                                child: _picture(k),
+                              ),
+                            ),
+                          ),
+                        ),
+                        LayoutBuilder(
+                          builder: (context, c) => Txt(
+                            _names[k]!,
+                            fitLabels(
+                              context,
+                              [_names[Shared.timelapse]!],
+                              TextStyles.weighted(
+                                TextStyles.footnote,
+                                k == kind ? 600 : 400,
+                              ),
+                              c.maxWidth,
+                            ),
+                            align: TextAlign.center,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        if (kind == Shared.timelapse) ...[
+          Segmented([for (final (n, _) in timelapseSpeeds) n], speed, onSpeed),
+          Segmented(
+            const ['Crossfade', 'Hard cut'],
+            fade ? 0 : 1,
+            (i) => onFade(i == 0),
+          ),
+        ],
+        if (note case final n?) Txt(n, TextStyles.footnote, color: p.red),
+        if (onSave case final save? when kind == Shared.timelapse)
+          TwoUp(
+            fit: TwoUpFit.halvesOrStacked,
+            gap: Space.md,
+            children: [
+              PillButton('Save video', save, onSurface: true, enabled: !busy),
+              PillButton(
+                busy ? 'Making video' : 'Send',
+                onSend,
+                primary: true,
+                enabled: !busy,
+              ),
+            ],
+          )
+        else
+          PillButton('Send', onSend, primary: true, enabled: !busy),
+      ],
+    );
+  }
 }

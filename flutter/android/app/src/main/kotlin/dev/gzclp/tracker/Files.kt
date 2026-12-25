@@ -47,7 +47,8 @@ object Files {
                 "linkCopy" -> Gallery.copy(context, Uri.parse(call.argument<String>("uri")!!), File(call.argument<String>("out")!!))
                 "linkHold" -> Gallery.hold(context, Uri.parse(call.argument<String>("uri")!!))
                 "linkRelease" -> Gallery.release(context, Uri.parse(call.argument<String>("uri")!!)).let { null }
-                "saveTimelapse" -> saveTimelapse(context, call.argument<List<String>>("photos")!!.map(::File), call.argument<List<String>>("dates")!!, call.argument<Number>("slotMs")!!.toInt(), call.argument<Boolean>("fade")!!, call.argument<List<List<Number>?>>("aligns")?.map { it?.map(Number::toFloat) })
+                "saveTimelapse" -> makeTimelapse(context, call).let { try { saveVideo(context, it) } finally { it.delete() } }
+                "makeTimelapse" -> makeTimelapse(context, call).path
                 else -> return result.notImplemented()
             }
         } catch (e: Exception) {
@@ -147,15 +148,23 @@ object Files {
         return length(context, doc)
     }
 
-    /** The progress photos' timelapse ([Timelapse]) as an mp4 in the gallery under [MOVIES], as its content URI; the photos stay where they are. */
-    fun saveTimelapse(context: Context, photos: List<File>, dates: List<String>, slotMs: Int, fade: Boolean, aligns: List<List<Float>?>? = null): String {
+    /** The progress photos' timelapse ([Timelapse]) as an mp4 in the cache, for the caller to delete; the photos stay where they are. */
+    private fun makeTimelapse(context: Context, call: MethodCall): File {
         val out = File(context.cacheDir, "timelapse-${System.currentTimeMillis()}.mp4")
         try {
-            Timelapse.encode(photos, dates, slotMs, fade, out, aligns)
-            return saveVideo(context, out)
-        } finally {
+            Timelapse.encode(
+                call.argument<List<String>>("photos")!!.map(::File),
+                call.argument<List<String>>("dates")!!,
+                call.argument<Number>("slotMs")!!.toInt(),
+                call.argument<Boolean>("fade")!!,
+                out,
+                call.argument<List<List<Number>?>>("aligns")?.map { it?.map(Number::toFloat) },
+            )
+        } catch (e: Exception) {
             out.delete()
+            throw e
         }
+        return out
     }
 
     /** A copy of [file] in the phone's gallery under [MOVIES], as its content URI; it needs no permission. */
