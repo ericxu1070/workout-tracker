@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
@@ -74,8 +76,69 @@ FoodEstimate unconfirmed(FoodEstimate e) => FoodEstimate(
 
 String photoName(File f) => f.uri.pathSegments.last;
 
-/// A meal photo cropped to fill [width] by [height]; with [maxHeight] it
-/// spans the width at its own shape, cropped only past [maxHeight].
+/// The photo in [file], decoded no larger than fills [width] by [height]
+/// pixels when cropped to them.
+@immutable
+class SmallPhoto extends FileImage {
+  const SmallPhoto(super.file, this.width, this.height);
+
+  final int width;
+  final int height;
+
+  /// Each photo's sizes shown so far, by its path.
+  static final _shown = <String, Set<SmallPhoto>>{};
+
+  /// Drops every size of [file] kept in memory, for a photo deleted.
+  static void evictAll(File file) {
+    FileImage(file).evict();
+    for (final s in _shown.remove(file.path) ?? const <SmallPhoto>{}) {
+      s.evict();
+    }
+  }
+
+  /// A size of [file] ready in memory, if there is one.
+  static SmallPhoto? ready(File file) => _shown[file.path]
+      ?.where((s) => PaintingBinding.instance.imageCache.containsKey(s))
+      .firstOrNull;
+
+  @override
+  Future<FileImage> obtainKey(ImageConfiguration configuration) {
+    (_shown[file.path] ??= {}).add(this);
+    return SynchronousFuture(this);
+  }
+
+  @override
+  ImageStreamCompleter loadImage(FileImage key, ImageDecoderCallback decode) =>
+      super.loadImage(
+        key,
+        (buffer, {getTargetSize}) => decode(
+          buffer,
+          getTargetSize: (w, h) {
+            final k = math.max(width / w, height / h);
+            return k >= 1
+                ? ui.TargetImageSize(width: w, height: h)
+                : ui.TargetImageSize(
+                    width: (w * k).round(),
+                    height: (h * k).round(),
+                  );
+          },
+        ),
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is SmallPhoto &&
+      other.file.path == file.path &&
+      other.width == width &&
+      other.height == height;
+
+  @override
+  int get hashCode => Object.hash(file.path, width, height);
+}
+
+/// A meal photo cropped to fill [width] by [height], the screen's width when
+/// null; with [maxHeight] it spans the width at its own shape, cropped only
+/// past [maxHeight].
 class MealPhoto extends StatefulWidget {
   const MealPhoto(
     this.file,
@@ -113,9 +176,33 @@ class _MealPhotoState extends State<MealPhoto> {
     });
   }, onError: (_, _) {});
 
+  /// The photo at the size it is drawn, or all of it with a
+  /// [MealPhoto.maxHeight], over any size of it already in memory.
   void _resolve() {
-    final s = FileImage(widget.file)
-        .resolve(createLocalImageConfiguration(context));
+    final file = widget.file;
+    final config = createLocalImageConfiguration(context);
+    if (widget.maxHeight == null) {
+      final dpr = MediaQuery.devicePixelRatioOf(context);
+      final width = widget.width ?? MediaQuery.sizeOf(context).width;
+      return _show(
+        SmallPhoto(
+          file,
+          (width * dpr).ceil(),
+          (widget.height! * dpr).ceil(),
+        ).resolve(config),
+      );
+    }
+    final whole = FileImage(file);
+    if (_info == null &&
+        !PaintingBinding.instance.imageCache.containsKey(whole)) {
+      if (SmallPhoto.ready(file) case final small?) {
+        _show(small.resolve(config));
+      }
+    }
+    _show(whole.resolve(config));
+  }
+
+  void _show(ImageStream s) {
     if (s.key == _stream?.key) return;
     _stream?.removeListener(_listener);
     _stream = s..addListener(_listener);
@@ -130,7 +217,11 @@ class _MealPhotoState extends State<MealPhoto> {
   @override
   void didUpdateWidget(MealPhoto old) {
     super.didUpdateWidget(old);
-    if (old.file.path != widget.file.path) _resolve();
+    if (old.file.path != widget.file.path ||
+        old.width != widget.width ||
+        old.height != widget.height) {
+      _resolve();
+    }
   }
 
   @override
