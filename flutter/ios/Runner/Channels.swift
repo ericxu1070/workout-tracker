@@ -142,6 +142,9 @@ final class Channels {
         }
       }
 
+    FlutterMethodChannel(name: "dev.gzclp.tracker/google_sign_in", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in GoogleSignIn.shared.handle(call, result) }
+
     FlutterMethodChannel(name: "dev.gzclp.tracker/barcode", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in BarcodeScanner.handle(call, result) }
 

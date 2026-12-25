@@ -31,6 +31,7 @@
 		F4B0A10000000000000000B2 /* Notices.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A2 /* Notices.swift */; };
 		F4B0A10000000000000010B2 /* PhotoLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000010A2 /* PhotoLibrary.swift */; };
 		F4B0A10000000000000000B3 /* Screen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A3 /* Screen.swift */; };
+		F4B0A10000000000000020B3 /* GoogleSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000020A3 /* GoogleSignIn.swift */; };
 		F4B0A10000000000000000B9 /* GlassBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A9 /* GlassBar.swift */; };
 		F4B0A10000000000000000B4 /* BarcodeScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A4 /* BarcodeScanner.swift */; };
 		F4B0A10000000000000000B5 /* ShrinkPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A5 /* ShrinkPhoto.swift */; };
@@ -105,6 +106,7 @@
 		F4B0A10000000000000000A2 /* Notices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notices.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000010A2 /* PhotoLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibrary.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000000A3 /* Screen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen.swift; sourceTree = "<group>"; };
+		F4B0A10000000000000020A3 /* GoogleSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleSignIn.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000000A9 /* GlassBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassBar.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000000A4 /* BarcodeScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeScanner.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000000A5 /* ShrinkPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShrinkPhoto.swift; sourceTree = "<group>"; };
@@ -190,6 +192,7 @@
 				F4B0A10000000000000000A2 /* Notices.swift */,
 				F4B0A10000000000000010A2 /* PhotoLibrary.swift */,
 				F4B0A10000000000000000A3 /* Screen.swift */,
+				F4B0A10000000000000020A3 /* GoogleSignIn.swift */,
 				F4B0A10000000000000000A9 /* GlassBar.swift */,
 				F4B0A10000000000000000A4 /* BarcodeScanner.swift */,
 				F4B0A10000000000000000A5 /* ShrinkPhoto.swift */,
@@ -380,6 +383,7 @@
 				F4B0A10000000000000000B2 /* Notices.swift in Sources */,
 				F4B0A10000000000000010B2 /* PhotoLibrary.swift in Sources */,
 				F4B0A10000000000000000B3 /* Screen.swift in Sources */,
+				F4B0A10000000000000020B3 /* GoogleSignIn.swift in Sources */,
 				F4B0A10000000000000000B9 /* GlassBar.swift in Sources */,
 				F4B0A10000000000000000B4 /* BarcodeScanner.swift in Sources */,
 				F4B0A10000000000000000B5 /* ShrinkPhoto.swift in Sources */,
@@ -653,7 +657,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 7AFA3C8E1D35360C0083082E /* Release.xcconfig */;
 			buildSettings = {
-				APP_GROUP = group.dev.gzclp.repsilon;
+				APP_GROUP = "group.dev.gzclp.repsilon$(APP_ID_SUFFIX)";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Runner/AppGroup.entitlements;
@@ -664,7 +668,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.gzclp.repsilon;
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.gzclp.repsilon$(APP_ID_SUFFIX)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
@@ -677,7 +681,7 @@
 			baseConfigurationReference = 9740EEB31CF90195004384FC /* Generated.xcconfig */;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
-				APP_GROUP = group.dev.gzclp.repsilon;
+				APP_GROUP = "group.dev.gzclp.repsilon$(APP_ID_SUFFIX)";
 				CODE_SIGN_ENTITLEMENTS = Runner/AppGroup.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_FILE = Live/Info.plist;
@@ -687,7 +691,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = dev.gzclp.repsilon.live;
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.gzclp.repsilon$(APP_ID_SUFFIX).live";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
