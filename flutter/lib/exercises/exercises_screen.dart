@@ -22,11 +22,12 @@ import 'lift_math.dart';
 
 /// The Exercises tab: a search field and three filters (muscle, equipment,
 /// and isometric or dynamic) that stay in reach as the page scrolls, the
-/// muscle map of the day, week or month, body weight and Strength, then every
-/// exercise the app knows: the ones logged first, most recent first with
-/// their estimated 1RM, then the rest A to Z. Typing or filtering narrows
-/// both and hides the rest of the tab; what was typed and filtered stays
-/// for the next time the tab opens ([ExercisesFind]).
+/// lifter's own lifts (the ones logged, most recent first with their
+/// estimated 1RM, then the program's others), the muscle map of the day, week
+/// or month, folded until opened, body weight and Strength, then every other
+/// exercise A to Z. Typing or filtering narrows both lists and hides the rest
+/// of the tab; what was typed and filtered stays for the next time the tab
+/// opens ([ExercisesFind]).
 class ExercisesScreen extends StatefulWidget {
   const ExercisesScreen({
     super.key,
@@ -39,6 +40,8 @@ class ExercisesScreen extends StatefulWidget {
     this.female = false,
     this.birthYear,
     this.onBack,
+    this.mapOpen = false,
+    this.onMapOpen,
   });
 
   final AppState state;
@@ -50,6 +53,10 @@ class ExercisesScreen extends StatefulWidget {
   final bool female;
   final int? birthYear;
   final VoidCallback? onBack;
+
+  /// Whether the muscle map starts open, and what keeps it as it is left.
+  final bool mapOpen;
+  final ValueChanged<bool>? onMapOpen;
 
   @override
   State<ExercisesScreen> createState() => _ExercisesScreenState();
@@ -66,6 +73,12 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
   var _picking = false;
   var _facet = FilterFacet.muscle;
   var _span = MuscleSpan.week;
+  late var _mapOpen = widget.mapOpen;
+
+  void _toggleMap() {
+    setState(() => _mapOpen = !_mapOpen);
+    widget.onMapOpen?.call(_mapOpen);
+  }
 
   void _setFilter(LibraryFilter f) => setState(() {
     ExercisesFind.filter = f;
@@ -82,18 +95,17 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
     final today = widget.now().date;
     final seen = _Seen.of(state);
     final logs = seen.logs;
-    final library = seen.library;
     final searching = _query.trim().isNotEmpty;
     final finding = searching || _filter.any;
     final mine = byMatch(_query, [
-      for (final l in logs)
+      for (final id in seen.own)
         if (!finding ||
-            (_filter.keeps(l.id) &&
-                (!searching || matches(_query, state.name(l.id), l.id))))
-          l,
-    ], (l) => state.name(l.id));
+            (_filter.keeps(id) &&
+                (!searching || matches(_query, state.name(id), id))))
+          id,
+    ], state.name);
     final rest = byMatch(_query, [
-      for (final m in library)
+      for (final m in seen.library)
         if (!finding ||
             (_filter.keeps(m.id) &&
                 (!searching || matches(_query, m.name, m.id))))
@@ -150,31 +162,6 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
           ),
         ),
       ),
-      if (!finding)
-        box(
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: Space.lg),
-              _SpanMap(
-                state,
-                today,
-                widget.female,
-                _span,
-                (s) => setState(() => _span = s),
-              ),
-              const SizedBox(height: Space.xxl),
-              _BodyAndStrength(
-                state: state,
-                today: today,
-                female: widget.female,
-                birthYear: widget.birthYear,
-                onBodyWeight: widget.onBodyWeight,
-                onStrength: widget.onStrength,
-              ),
-            ],
-          ),
-        ),
       if (finding && mine.isEmpty && rest.isEmpty)
         box(
           Padding(
@@ -213,7 +200,8 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                 Expanded(
                   child: Txt('Lifts', TextStyles.footnote, color: p.fg2),
                 ),
-                Txt('Estimated 1RM', TextStyles.footnote, color: p.fg2),
+                if (mine.any(logs.containsKey))
+                  Txt('Estimated 1RM', TextStyles.footnote, color: p.fg2),
               ],
             ),
           ),
@@ -225,19 +213,42 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
             itemBuilder: (context, i) => GroupSlice(
               i,
               mine.length,
-              key: ValueKey('log/${mine[i].id}'),
-              child: _LoggedRow(
-                source: widget.rowKey?.call(mine[i].id),
+              key: ValueKey('own/${mine[i]}'),
+              child: _OwnRow(
+                source: widget.rowKey?.call(mine[i]),
                 state: state,
-                log: mine[i],
+                id: mine[i],
                 today: today,
                 first: i == 0,
-                onTap: () => widget.onOpen(mine[i].id),
+                onTap: () => widget.onOpen(mine[i]),
               ),
             ),
           ),
         ),
       ],
+      if (!finding)
+        box(
+          Padding(
+            padding: const EdgeInsets.only(top: Space.xxl),
+            child: _BodyAndStrength(
+              state: state,
+              today: today,
+              female: widget.female,
+              birthYear: widget.birthYear,
+              onBodyWeight: widget.onBodyWeight,
+              onStrength: widget.onStrength,
+              mapOpen: _mapOpen,
+              onMap: _toggleMap,
+              map: () => _SpanMap(
+                state,
+                today,
+                widget.female,
+                _span,
+                (s) => setState(() => _span = s),
+              ),
+            ),
+          ),
+        ),
       if (rest.isNotEmpty) ...[
         box(
           GroupHeader(
@@ -348,7 +359,7 @@ List<T> byMatch<T>(String query, List<T> items, String Function(T) name) {
 List<String> listedMoves(AppState state) {
   final seen = _Seen.of(state);
   return {
-    for (final l in seen.logs) ?Motions.resolve(l.id),
+    for (final id in seen.own) ?Motions.resolve(id),
     for (final m in seen.library) ?Motions.resolve(m.id),
   }.toList();
 }
@@ -369,7 +380,7 @@ List<void Function()> tabSteps(
     () => seen.lifts,
     () => seen.total(female, birthYear, today),
     () {
-      for (final l in seen.logs) {
+      for (final l in seen.logs.values) {
         seen.row(l, today);
       }
     },
@@ -391,8 +402,17 @@ final class _Seen {
   static _Seen of(AppState state) => _all[state] ??= _Seen(state);
 
   final AppState state;
-  late final logs = state.exerciseLogs();
-  late final library = libraryMoves(state, {for (final l in logs) l.id});
+  late final logs = {for (final l in state.exerciseLogs()) l.id: l};
+
+  /// The lifter's own lifts: the ones logged, most recent first, then the
+  /// others in the program, in its order.
+  late final own = <String>{
+    ...logs.keys,
+    if (state.started)
+      for (final d in state.program.days)
+        for (final s in state.slots(state.program, d)) s.ex,
+  }.toList();
+  late final library = libraryMoves(state, own.toSet());
   late final choices = filterChoices([
     for (final id in state.moves.keys)
       if (!state.remappedFrom.contains(id)) id,
@@ -439,7 +459,9 @@ final class _Seen {
       });
 }
 
-class _BodyAndStrength extends StatelessWidget {
+/// The muscle map under its row, which folds it, then body weight and
+/// Strength.
+class _BodyAndStrength extends StatefulWidget {
   const _BodyAndStrength({
     required this.state,
     required this.today,
@@ -447,6 +469,9 @@ class _BodyAndStrength extends StatelessWidget {
     required this.birthYear,
     required this.onBodyWeight,
     required this.onStrength,
+    required this.mapOpen,
+    required this.onMap,
+    required this.map,
   });
 
   final AppState state;
@@ -455,9 +480,36 @@ class _BodyAndStrength extends StatelessWidget {
   final int? birthYear;
   final VoidCallback onBodyWeight;
   final VoidCallback? onStrength;
+  final bool mapOpen;
+  final VoidCallback onMap;
+  final Widget Function() map;
+
+  @override
+  State<_BodyAndStrength> createState() => _BodyAndStrengthState();
+}
+
+class _BodyAndStrengthState extends State<_BodyAndStrength> {
+  /// The map is worked out only once it is first opened.
+  late var _drawn = widget.mapOpen;
+
+  @override
+  void didUpdateWidget(_BodyAndStrength old) {
+    super.didUpdateWidget(old);
+    _drawn |= widget.mapOpen;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final _BodyAndStrength(
+      :state,
+      :today,
+      :female,
+      :birthYear,
+      :onBodyWeight,
+      :onStrength,
+      :mapOpen,
+      :onMap,
+    ) = widget;
     final p = RepsilonTheme.of(context);
     final seen = _Seen.of(state);
     final daily = seen.daily;
@@ -470,8 +522,40 @@ class _BodyAndStrength extends StatelessWidget {
     );
     return Group(
       children: [
+        MergeSemantics(
+          child: Semantics(
+            expanded: mapOpen,
+            child: GroupRow(
+              first: true,
+              onTap: onMap,
+              children: [
+                Expanded(child: Txt('Muscles worked', TextStyles.headline)),
+                AnimatedRotation(
+                  turns: mapOpen ? 0.25 : 0,
+                  duration: Motion.of(context, Motion.chevron),
+                  curve: Motion.easeOutQuart,
+                  child: GlyphIcon(Glyph.chevronRight, color: p.fg3),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Disclosed(
+          open: mapOpen,
+          child: _drawn
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Space.lg,
+                    Space.sm,
+                    Space.lg,
+                    Space.lg,
+                  ),
+                  child: widget.map(),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
         GroupRow(
-          first: true,
+          first: false,
           onTap: onBodyWeight,
           children: [
             Expanded(
@@ -555,11 +639,11 @@ class _BodyAndStrength extends StatelessWidget {
   }
 }
 
-class _LoggedRow extends StatelessWidget {
-  const _LoggedRow({
+class _OwnRow extends StatelessWidget {
+  const _OwnRow({
     required this.source,
     required this.state,
-    required this.log,
+    required this.id,
     required this.today,
     required this.first,
     required this.onTap,
@@ -567,18 +651,22 @@ class _LoggedRow extends StatelessWidget {
 
   final AppState state;
   final GlobalKey? source;
-  final ExerciseLog log;
+  final String id;
   final Day today;
   final bool first;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final (detail, e1rm) = _Seen.of(state).row(log, today);
+    final seen = _Seen.of(state);
+    final (detail, e1rm) = switch (seen.logs[id]) {
+      final log? => seen.row(log, today),
+      null => (primaryMuscles(id), null),
+    };
     return FigureRow(
       source: source,
-      id: log.id,
-      name: state.name(log.id),
+      id: id,
+      name: state.name(id),
       detail: detail,
       first: first,
       onTap: onTap,

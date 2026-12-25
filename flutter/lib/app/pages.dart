@@ -726,6 +726,8 @@ final class Pages {
     onOpen: (id) => lift(context, id, row: _rows[id]),
     onBodyWeight: () => bodyWeight(context),
     onStrength: () => strength(context),
+    mapOpen: model.prefs.muscleMapOpen,
+    onMapOpen: (v) => model.prefs.muscleMapOpen = v,
   );
 
   /// One exercise's page; from Strength, a rated lift opens on Percentile.
