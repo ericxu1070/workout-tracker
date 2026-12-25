@@ -71,8 +71,10 @@ class _EndInBarState extends State<_EndInBar> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      AbsorbPointer(absorbing: !_ready, child: widget.end);
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: AbsorbPointer(absorbing: !_ready, child: widget.end),
+  );
 }
 
 /// The next set, pinned under the workout: the running rest, the lift and its

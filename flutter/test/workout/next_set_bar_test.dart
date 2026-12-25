@@ -199,9 +199,13 @@ void main() {
   );
 
   testWidgets('End workout is in the bar once every set is logged', (t) async {
-    await startLogged(t, 0);
+    await startLogged(t, 1);
+    final pill = find.descendant(of: bottom, matching: find.byType(PillButton));
+    final wide = t.getSize(pill).width;
+    await tapLog(t);
     expect(log, findsNothing);
     expect(endInBar, findsOneWidget);
+    expect(t.getSize(pill).width, wide);
     await close(t);
   });
 
