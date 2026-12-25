@@ -285,6 +285,150 @@ void main() {
     ]);
   });
 
+  /// Every photo on the shelf by its path, with what is in it.
+  Map<String, String> kept(Shelf shelf) => {
+    for (final f in shelf.folder.listSync(recursive: true).whereType<File>())
+      if (f.path.endsWith('.jpg')) f.path: base64Encode(f.readAsBytesSync()),
+  };
+
+  Future<Shelf> twoGroups(WidgetTester tester) async {
+    final shelf = Shelf().seeded();
+    final arms = shelf.album.create('Arms');
+    shelf.album.create('Legs');
+    for (final back in [40, 20, 0]) {
+      await tester.runAsync(
+        () => shelf.album.add(
+          arms.id,
+          shelf.picked(width: 100 + back),
+          day(today.minusDays(back)),
+        ),
+      );
+    }
+    await tester.pumpWidget(_page(shelf));
+    await settle(tester);
+    return shelf;
+  }
+
+  for (final (place, open, button, count) in [
+    ('Edit', <String>['Edit'], 'Delete this photo', 1),
+    ('the viewer', ['Edit', 'All photos', 'Mar\u00a014'], 'Delete', 1),
+    ('one selected photo', ['Edit', 'All photos', 'hold'], 'Delete', 1),
+    (
+      'several selected photos',
+      ['Edit', 'All photos', 'hold', 'Feb\u00a022'],
+      'Delete',
+      2,
+    ),
+  ]) {
+    for (final apart in [0, 150]) {
+      testWidgets('a double tap on delete in $place, $apart ms apart, then '
+          'Undo: every photo of the group is there as it was', (tester) async {
+        await screen(tester);
+        final shelf = await twoGroups(tester);
+        final before = kept(shelf);
+        expect(before, hasLength(6));
+        for (final step in open) {
+          await switch (step) {
+            'hold' => tester.longPress(_shown('Mar\u00a014')),
+            'Edit' ||
+            'All photos' => tester.tap(find.bySemanticsLabel(step).last),
+            _ => tester.tap(_shown(step)),
+          };
+          await settle(tester);
+        }
+        final at = tester.getCenter(find.text(button));
+        await tester.tapAt(at);
+        if (apart > 0) await tester.pump(Duration(milliseconds: apart));
+        await tester.tapAt(at);
+        await settle(tester);
+        expect(
+          find.text(count == 1 ? 'Photo deleted' : '$count photos deleted'),
+          findsOneWidget,
+        );
+        expect(kept(shelf), before);
+        await tester.pump(const Duration(seconds: 6));
+        await tester.tap(find.text('Undo'));
+        await settle(tester);
+        await tester.pump(const Duration(seconds: 10));
+        await settle(tester);
+        expect(find.text('Undo'), findsNothing);
+        expect(kept(shelf), before);
+        expect(shelf.album.of(shelf.album.groups.first.id), hasLength(3));
+        expect(shelf.album.of(null), hasLength(3));
+      });
+    }
+  }
+
+  testWidgets('after half a second another photo can be deleted', (
+    tester,
+  ) async {
+    await screen(tester);
+    final shelf = await twoGroups(tester);
+    await _edit(tester, 'Delete this photo');
+    await _edit(tester, 'Delete this photo');
+    await tester.pump(const Duration(seconds: 9));
+    await settle(tester);
+    expect(shelf.album.of(shelf.album.groups.first.id), hasLength(1));
+    expect(shelf.album.of(null), hasLength(3));
+  });
+
+  for (final apart in [0, 150]) {
+    testWidgets('a double tap on Delete of a group, $apart ms apart, deletes '
+        'that group alone', (tester) async {
+      await screen(tester);
+      final shelf = await twoGroups(tester);
+      final loose = {...kept(shelf)}
+        ..removeWhere((path, _) => path.contains('/Arms/'));
+      expect(loose, hasLength(3));
+      await _edit(tester, 'Groups');
+      await tester.tap(find.text('Edit'));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel('Remove Arms'));
+      await tester.pump();
+      final at = tester.getCenter(find.text('Delete'));
+      await tester.tapAt(at);
+      if (apart > 0) await tester.pump(Duration(milliseconds: apart));
+      await tester.tapAt(at);
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 10));
+      await settle(tester);
+      expect([for (final g in shelf.album.groups) g.name], ['Legs']);
+      expect(kept(shelf), loose);
+    });
+  }
+
+  testWidgets('a photo gone while it is framed from Edit leaves the next '
+      'Frame to close only itself', (tester) async {
+    await screen(tester);
+    final shelf = Shelf().seeded();
+    final album = shelf.album;
+    await tester.pumpWidget(
+      host(
+        ProgressScreen(
+          album: album,
+          source: shelf.source,
+          now: () => now,
+          takenAt: (_) async => null,
+          onBack: () {},
+        ),
+      ),
+    );
+    await settle(tester);
+    await _edit(tester, 'Frame this photo');
+    expect(find.text('Done'), findsOneWidget);
+    File('${shelf.folder.path}/20300314T080000-0700.jpg').deleteSync();
+    await tester.runAsync(album.photos.load);
+    await settle(tester);
+    expect(find.text('Done'), findsNothing);
+    await _edit(tester, 'All photos');
+    await tester.tap(_shown('Feb\u00a012'));
+    await settle(tester);
+    await tester.tap(find.text('Frame'));
+    await settle(tester);
+    await _back(tester);
+    expect(find.text('Frame'), findsOneWidget);
+  });
+
   for (final still in [false, true]) {
     testWidgets('the shutter ${still ? 'does not play' : 'plays'} the '
         'timelapse ${still ? 'with animations off' : 'until a touch'}', (

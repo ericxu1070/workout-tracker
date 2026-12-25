@@ -696,6 +696,7 @@ class _ProgressScreenState extends State<ProgressScreen>
   /// alone, so photos that arrive meanwhile never move it to another one.
   List<Meal>? _kept;
   Timer? _undoTimer;
+  Timer? _twice;
   var _pages = PageController();
 
   @override
@@ -726,6 +727,7 @@ class _ProgressScreenState extends State<ProgressScreen>
   void dispose() {
     _album.photos.removeListener(_changed);
     _ticker.dispose();
+    _twice?.cancel();
     _forget();
     _pages.dispose();
     super.dispose();
@@ -763,7 +765,10 @@ class _ProgressScreenState extends State<ProgressScreen>
   /// page, or with [next] shows the photo that took its place.
   void _show(Meal shot, {bool next = false}) {
     final at = _shots.indexOf(shot);
-    if (at < 0) _framing = null;
+    if (at < 0) {
+      _framing = null;
+      _frameOnly = false;
+    }
     if (at < 0 && (!next || _shots.isEmpty)) return _leave();
     final to = at < 0 ? _viewing!.clamp(0, _shots.length - 1) : at;
     if (to == _viewing) return;
@@ -1001,14 +1006,26 @@ class _ProgressScreenState extends State<ProgressScreen>
     _changed();
   }
 
+  /// Holds [shots] back for Undo, or asks iOS's question. A second tap of a
+  /// double tap does nothing: it would delete for good what the first one
+  /// holds back.
   void _delete(List<Meal> shots) {
+    final going = {...?_deleted, ...?_going};
+    if ((_twice?.isActive ?? false) || shots.map(_now).any(going.contains)) {
+      return;
+    }
+    _twice = Timer(const Duration(milliseconds: 500), () {});
     _forget();
     final asks = [
       if (_album.library case final l?)
         for (final s in shots)
           if (s.photos.any(l.holds)) s,
     ];
-    if (asks.isNotEmpty) return unawaited(_ask(asks, shots));
+    asks.isEmpty ? _hold(shots) : unawaited(_ask(asks, shots));
+  }
+
+  void _hold(List<Meal> shots) {
+    _forget();
     _undoTimer = Timer(const Duration(seconds: 8), _forget);
     setState(() {
       _deleted = shots;
@@ -1033,7 +1050,7 @@ class _ProgressScreenState extends State<ProgressScreen>
         if (!asks.contains(s)) _now(s),
     ];
     if (!gone || rest.isEmpty) return;
-    if (mounted) return _delete(rest);
+    if (mounted) return _hold(rest);
     await _album.remove(rest);
   }
 
