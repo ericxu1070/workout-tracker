@@ -192,7 +192,8 @@ class TileRow extends StatelessWidget {
 }
 
 /// [lead] with [trail] at the end beside it when [lead] fits whole on that
-/// line, else [trail] on a line of its own under [lead], at the end.
+/// line with a gap between them, else [trail] on a line of its own under
+/// [lead], at the end.
 class BesideOrUnder extends StatelessWidget {
   const BesideOrUnder({super.key, required this.lead, required this.trail});
 
@@ -320,9 +321,10 @@ class _RenderTwoUp extends RenderBox
       return;
     }
     b.layout(BoxConstraints(maxWidth: w), parentUsesSize: true);
-    if (a.getMaxIntrinsicWidth(double.infinity) + b.size.width <= w) {
+    final between = b.size.width == 0 ? 0 : Space.sm;
+    if (a.getMaxIntrinsicWidth(double.infinity) + between + b.size.width <= w) {
       a.layout(
-        BoxConstraints(maxWidth: w - b.size.width),
+        BoxConstraints(maxWidth: w - between - b.size.width),
         parentUsesSize: true,
       );
       final h = [
