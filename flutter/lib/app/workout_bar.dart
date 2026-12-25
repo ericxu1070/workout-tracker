@@ -18,13 +18,14 @@ import '../workout/top_sets.dart';
 /// What the workout bar says: the rest left, the line over the next set
 /// and the set's weight and reps beside it, the exercise or the day, and
 /// the time since the workout started; the rest only while one runs, the
-/// time only for a workout with a clock.
+/// time only for a workout with a clock; and how many sets or lines are left.
 typedef WorkoutBarText = ({
   String? rest,
   String caption,
   String? detail,
   String next,
   String? elapsed,
+  int left,
 });
 
 /// Set [setIndex] of [ex] at [weight], else its own, as the bar gives it:
@@ -46,22 +47,24 @@ WorkoutBarText? workoutBarText(AppState state, Prefs prefs, Stamp now) {
   final a = state.active;
   if (a == null) return null;
   if (!a.clock) {
-    final next = topLines(
-      state,
-      const [],
-    ).where((e) => !a.sets.containsKey(topKey(e))).firstOrNull;
+    final left = [
+      for (final e in topLines(state, const []))
+        if (!a.sets.containsKey(topKey(e))) e,
+    ];
     return (
       rest: null,
       caption: 'Top sets',
       detail: null,
-      next: next?.name ?? 'Every line logged',
+      next: left.firstOrNull?.name ?? 'Every line logged',
       elapsed: null,
+      left: left.length,
     );
   }
   final rest = restOf(prefs, now);
-  final next = nextSet(a, [
+  final exercises = [
     for (final ex in state.sessionExercises()) prefs.plates.prescribe(ex),
-  ]);
+  ];
+  final next = nextSet(a, exercises);
   return (
     rest: rest == null || rest.remainingSec <= 0
         ? null
@@ -82,6 +85,11 @@ WorkoutBarText? workoutBarText(AppState state, Prefs prefs, Stamp now) {
           ),
     next: next?.ex.name ?? a.day.title,
     elapsed: Fmt.minutes(Stamp.secondsBetween(a.startedAt, now)),
+    left: [
+      for (final ex in exercises)
+        for (var i = 1; i <= ex.scheme.sets; i++)
+          if (a.at(ex, i) == null) i,
+    ].length,
   );
 }
 
@@ -93,38 +101,32 @@ String? noticeNext(AppState state, Prefs prefs, Stamp now) {
   return [t.next, ?t.detail].join(' · ');
 }
 
-/// The open workout, on a bar over the tab bar as wide and as tall as it,
-/// on the same glass: the rest left, the next set and the time so far,
-/// read again each second and as the app comes back, and drawn again only
-/// when one of them changed. A tap opens the workout page.
-class WorkoutBar extends StatefulWidget {
-  const WorkoutBar({
-    super.key,
-    required this.state,
-    required this.prefs,
-    required this.now,
-    required this.onOpen,
-  });
+/// [builder] over the open workout's words, read again each second while in
+/// sight and as the app comes back, and built again only when one of them
+/// changed; nothing with no workout open.
+class _WorkoutTick extends StatefulWidget {
+  const _WorkoutTick(this.state, this.prefs, this.now, this.builder);
 
   final AppState state;
   final Prefs prefs;
   final Stamp Function() now;
-  final VoidCallback onOpen;
+  final Widget Function(BuildContext context, WorkoutBarText t) builder;
 
   @override
-  State<WorkoutBar> createState() => _WorkoutBarState();
+  State<_WorkoutTick> createState() => _WorkoutTickState();
 }
 
-class _WorkoutBarState extends State<WorkoutBar> {
+class _WorkoutTickState extends State<_WorkoutTick> {
   late final Timer _tick;
   late final AppLifecycleListener _lifecycle;
   WorkoutBarText? _shown;
+  var _inSight = true;
 
   WorkoutBarText? get _text =>
       workoutBarText(widget.state, widget.prefs, widget.now());
 
   void _read() {
-    if (_text != _shown) setState(() {});
+    if (_inSight && _text != _shown) setState(() {});
   }
 
   @override
@@ -140,6 +142,87 @@ class _WorkoutBarState extends State<WorkoutBar> {
     _lifecycle.dispose();
     super.dispose();
   }
+
+  @override
+  Widget build(BuildContext context) {
+    _inSight = TickerMode.valuesOf(context).enabled;
+    final t = _shown = _text;
+    return t == null ? const SizedBox.shrink() : widget.builder(context, t);
+  }
+}
+
+/// What is left of the open workout, on Home's card: its sets, the time so
+/// far, the rest left and the next set.
+class WorkoutLeft extends StatelessWidget {
+  const WorkoutLeft({
+    super.key,
+    required this.state,
+    required this.prefs,
+    required this.now,
+  });
+
+  final AppState state;
+  final Prefs prefs;
+  final Stamp Function() now;
+
+  @override
+  Widget build(BuildContext context) =>
+      _WorkoutTick(state, prefs, now, (context, t) {
+        final p = RepsilonTheme.of(context);
+        final clock = state.active!.clock;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.xs,
+          children: [
+            if (t.left > 0 || clock)
+              BesideOrUnder(
+                lead: Txt(
+                  [
+                    if (t.left > 0)
+                      '${plural(t.left, clock ? 'set' : 'line')} left',
+                    ?t.elapsed,
+                  ].join(' · '),
+                  TextStyles.tabularOf(TextStyles.subhead),
+                  color: p.fg2,
+                ),
+                trail: switch (t.rest) {
+                  final r? => Txt(
+                    'Rest $r',
+                    TextStyles.tabularOf(
+                      TextStyles.weighted(TextStyles.subhead, 600),
+                    ),
+                    color: p.accent,
+                  ),
+                  null => const SizedBox.shrink(),
+                },
+              ),
+            Txt(
+              t.left == 0
+                  ? (clock ? t.caption : t.next)
+                  : 'Next: ${[t.next, ?t.detail].join(' · ')}',
+              TextStyles.body,
+            ),
+          ],
+        );
+      });
+}
+
+/// The open workout, on a bar over the tab bar as wide and as tall as it,
+/// on the same glass: the rest left, the next set and the time so far. A tap
+/// opens the workout page.
+class WorkoutBar extends StatelessWidget {
+  const WorkoutBar({
+    super.key,
+    required this.state,
+    required this.prefs,
+    required this.now,
+    required this.onOpen,
+  });
+
+  final AppState state;
+  final Prefs prefs;
+  final Stamp Function() now;
+  final VoidCallback onOpen;
 
   /// How far the bar's text shrinks so its two lines fit its height and
   /// each line its width beside the rest and the time: the largest share
@@ -192,10 +275,10 @@ class _WorkoutBarState extends State<WorkoutBar> {
       k == 1 ? s : s.copyWith(fontSize: s.fontSize! * k);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _WorkoutTick(state, prefs, now, _bar);
+
+  Widget _bar(BuildContext context, WorkoutBarText t) {
     final p = RepsilonTheme.of(context);
-    final t = _shown = _text;
-    if (t == null) return const SizedBox.shrink();
     final k = _fit(context, t);
     final said = [
       if (t.rest case final r?) 'Rest $r',
@@ -212,7 +295,7 @@ class _WorkoutBarState extends State<WorkoutBar> {
           children: [
             const GlassBar(shape: Radii.control),
             Pressable(
-              onTap: widget.onOpen,
+              onTap: onOpen,
               pressedFill: p.fillPressed,
               label: 'Open workout. $said',
               child: ExcludeSemantics(
