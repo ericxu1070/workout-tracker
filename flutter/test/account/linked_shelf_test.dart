@@ -58,14 +58,19 @@ void main() {
       ),
     );
     await settle(tester);
-    await tester.tap(find.text('Add photo'));
+    await tester.tap(find.bySemanticsLabel('Add photo'));
     await settle(tester);
-    await tester.tap(find.text('Choose photo').last);
+    await tester.tap(find.bySemanticsLabel('Choose photo').last);
     await settle(tester);
     expect(store.images, isEmpty);
     final [shot] = album.photos.meals();
     expect(album.linked(shot.file), isTrue);
-    await tester.tap(find.bySemanticsLabel(RegExp('^Progress photo, ')).first);
+    await tester.tap(find.bySemanticsLabel('Edit'));
+    await settle(tester);
+    expect(find.text('Remove this photo'), findsOneWidget);
+    await tester.tap(find.text('All photos'));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Progress photo, ')).last);
     await settle(tester);
     expect(find.text('Remove'), findsOneWidget);
     expect(find.text('Delete'), findsNothing);
@@ -137,9 +142,9 @@ void main() {
       ),
     );
     await settle(tester);
-    await tester.tap(find.text('Add photo'));
+    await tester.tap(find.bySemanticsLabel('Add photo'));
     await settle(tester);
-    await tester.tap(find.text('Choose photo').last);
+    await tester.tap(find.bySemanticsLabel('Choose photo').last);
     await settle(tester);
     expect(album.photos.meals(), hasLength(1));
     expect(find.text('2 photos not added.'), findsOneWidget);

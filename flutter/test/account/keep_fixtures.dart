@@ -193,6 +193,9 @@ final class FakeLens implements Lens {
   var fail = false;
   var flips = true;
 
+  /// Holds the shot back until it completes.
+  Completer<void>? stall;
+
   @override
   Future<void> open({required bool front}) async {
     if (fail) throw StateError('No camera');
@@ -211,6 +214,7 @@ final class FakeLens implements Lens {
   @override
   Future<File> shoot() async {
     shots++;
+    await stall?.future;
     return shelf.picked();
   }
 
