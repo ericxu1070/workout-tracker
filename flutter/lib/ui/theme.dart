@@ -814,6 +814,9 @@ abstract final class Glass {
   static const haloSigma = 4 * 0.57735 + 0.5;
   static const haloAlpha = 0.5;
   static const scrollEdge = 36.0;
+
+  /// How far past the iPhone's own tab bar its shadow falls.
+  static const shadowRoom = 24.0;
 }
 
 /// [spring] from 0 to 1 as a curve over [settle], so a tween can follow it,

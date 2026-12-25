@@ -179,6 +179,72 @@ class GlassBar extends StatelessWidget {
   }
 }
 
+/// Whether the system draws Liquid Glass: iOS 26 and later.
+final bool _systemGlass =
+    Platform.isIOS &&
+    (int.tryParse(
+              RegExp(r'\d+').stringMatch(Platform.operatingSystemVersion) ?? '',
+            ) ??
+            0) >=
+        26;
+
+/// The iPhone's own tab bar (`GlassBar.swift`) with [labels] over the page,
+/// one with an empty label a gap for the Track button.
+class _SystemTabs extends StatefulWidget {
+  const _SystemTabs(this.labels, this.selected, this.onSelect);
+
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  State<_SystemTabs> createState() => _SystemTabsState();
+}
+
+class _SystemTabsState extends State<_SystemTabs> {
+  static const _type = 'dev.gzclp.tracker/tab_bar';
+  MethodChannel? _channel;
+
+  Map<String, Object> _look(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return {'selected': widget.selected, 'dark': p.dark, 'fg': p.fg.toARGB32()};
+  }
+
+  void _show() => _channel?.invokeMethod<void>('show', _look(context));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _show();
+  }
+
+  @override
+  void didUpdateWidget(_SystemTabs old) {
+    super.didUpdateWidget(old);
+    if (old.selected != widget.selected) _show();
+  }
+
+  @override
+  Widget build(BuildContext context) => UiKitView(
+    viewType: _type,
+    creationParams: {
+      ..._look(context),
+      'tabs': widget.labels,
+      'height': Sizes.tabBar,
+      'gap': Sizes.trackButton,
+    },
+    creationParamsCodec: const StandardMessageCodec(),
+    gestureBlockingPolicy: UiKitViewGestureBlockingPolicy.doNotBlockGesture,
+    onPlatformViewCreated: (id) {
+      _channel = MethodChannel('$_type/$id')
+        ..setMethodCallHandler((call) async {
+          if (mounted) widget.onSelect(call.arguments as int);
+        });
+      _show();
+    },
+  );
+}
+
 /// The Track button's hold and the menu it opens: [onHold] runs once a
 /// press has lasted [Motion.longPress], [onPointer] gets that finger's press,
 /// moves and lift, [open] turns the plus into a close mark, and [TabFrame]
@@ -285,6 +351,12 @@ class TabBar extends StatelessWidget {
     );
     Tab? tabAt(int i) =>
         i == _middle ? null : Tab.values[i < _middle ? i : i - 1];
+    final labels = [for (var i = 0; i < _cells; i++) tabAt(i)?.label ?? ''];
+    final at = selected.index < _middle ? selected.index : selected.index + 1;
+    void pick(int i) {
+      if (tabAt(i) case final t?) onSelect(t);
+    }
+
     return Padding(
       padding: EdgeInsets.fromLTRB(
         Space.lg,
@@ -298,43 +370,48 @@ class TabBar extends StatelessWidget {
           alignment: Alignment.center,
           clipBehavior: Clip.none,
           children: [
-            ThumbRow(
-              count: _cells,
-              selected: selected.index < _middle
-                  ? selected.index
-                  : selected.index + 1,
-              onSelect: (i) {
-                if (tabAt(i) case final t?) onSelect(t);
-              },
-              onDown: true,
-              thumb: p.pill,
-              frame: const GlassBar(),
-              cellHeight: Sizes.tabBar - Space.xs * 2,
-              labels: [for (var i = 0; i < _cells; i++) tabAt(i)?.label ?? ''],
-              segment: (i, thumb) {
-                final t = tabAt(i);
-                if (t == null) return const SizedBox.shrink();
-                final c = thumb ? p.fg : p.fg2;
-                return Halo(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: Sizes.tabGap,
-                    children: [
-                      GlyphIcon(t.glyph, color: c, size: Sizes.tabIcon),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: room),
-                        child: Txt(
-                          t.label,
-                          thumb ? TextStyles.weighted(label, 600) : label,
-                          color: c,
-                          maxLines: 1,
+            if (_systemGlass)
+              Positioned(
+                left: -Space.lg,
+                right: -Space.lg,
+                top: -Glass.shadowRoom,
+                bottom: -Glass.shadowRoom,
+                child: _SystemTabs(labels, at, pick),
+              )
+            else
+              ThumbRow(
+                count: _cells,
+                selected: at,
+                onSelect: pick,
+                onDown: true,
+                thumb: p.pill,
+                frame: const GlassBar(),
+                cellHeight: Sizes.tabBar - Space.xs * 2,
+                labels: labels,
+                segment: (i, thumb) {
+                  final t = tabAt(i);
+                  if (t == null) return const SizedBox.shrink();
+                  final c = thumb ? p.fg : p.fg2;
+                  return Halo(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: Sizes.tabGap,
+                      children: [
+                        GlyphIcon(t.glyph, color: c, size: Sizes.tabIcon),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: room),
+                          child: Txt(
+                            t.label,
+                            thumb ? TextStyles.weighted(label, 600) : label,
+                            color: c,
+                            maxLines: 1,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             Listener(
               onPointerDown: hold?.onPointer,
               onPointerMove: hold?.onPointer,
@@ -385,6 +462,7 @@ class TabFrame extends StatelessWidget {
     final p = RepsilonTheme.of(context);
     final bar = MediaQuery.viewInsetsOf(context).bottom == 0;
     final nav = MediaQuery.paddingOf(context).bottom;
+    final under = _systemGlass ? 0.0 : Sizes.tabBar / 2;
     return Stack(
       children: [
         Positioned.fill(
@@ -398,7 +476,7 @@ class TabFrame extends StatelessWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            height: Sizes.tabBar / 2 + Space.xs + nav,
+            height: under + Space.xs + nav,
             child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -408,7 +486,7 @@ class TabFrame extends StatelessWidget {
                     colors: [withAlpha(p.bg, 0), p.bg],
                     stops: [
                       0,
-                      (Sizes.tabBar / 2) / (Sizes.tabBar / 2 + Space.xs + nav),
+                      _systemGlass ? 1 : under / (under + Space.xs + nav),
                     ],
                   ),
                 ),
