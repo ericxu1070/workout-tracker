@@ -358,7 +358,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('shell.undo-bar: End workout sits above the bar and takes '
+  testWidgets('shell.undo-bar: Log sits clear of the bar and takes '
       'taps while it shows, at 320 dp and 200% text', (tester) async {
     final h = gzclp();
     await start(tester, h, width: 320, height: 640, scale: 2);
@@ -378,14 +378,16 @@ void main() {
           )
           .first,
     );
-    final end = find
-        .ancestor(
-          of: find.text('End workout'),
-          matching: find.byType(Pressable),
-        )
-        .first;
-    expect(tester.getRect(end).overlaps(bar), isFalse);
-    expect(find.text('End workout').hitTestable(), findsOneWidget);
+    final log = find.descendant(
+      of: find.byType(BottomBar),
+      matching: find.widgetWithText(PillButton, 'Log'),
+    );
+    expect(tester.getRect(log).overlaps(bar), isFalse);
+    expect(log.hitTestable(), findsOneWidget);
+    await guard(tester);
+    await tester.tap(log);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(h.state.active!.at(squat, 1), isNotNull);
     await tester.pump(const Duration(seconds: 9));
     await close(tester);
   });

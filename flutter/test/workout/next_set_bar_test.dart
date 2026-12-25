@@ -1,0 +1,201 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/log/commands.dart';
+import 'package:repsilon/log/stats.dart';
+import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/workout/format.dart';
+
+import 'harness.dart';
+
+final bottom = find.byType(BottomBar);
+Finder inBar(String what) => find.bySemanticsLabel(RegExp('^Next, .* $what\$'));
+Finder log = find.descendant(
+  of: bottom,
+  matching: find.textContaining(RegExp(r'^Log( set|$)'), findRichText: true),
+);
+Finder rowField(String label) => find.byWidgetPredicate(
+  (w) => w is NumberField && w.label == label,
+  skipOffstage: false,
+);
+String shown(WidgetTester t, String label) =>
+    t.widget<NumberField>(rowField(label)).value;
+ScrollPosition page(WidgetTester t) =>
+    t.state<ScrollableState>(find.byType(Scrollable).first).position;
+
+Future<(Host, Exercise)> start(
+  WidgetTester t, {
+  double width = 390,
+  double height = 800,
+}) async {
+  final h = gzclp();
+  h.prefs.wheelHinted = true;
+  h.seed(Commands.start(h.state, h.clock));
+  await open(t, h, width: width, height: height);
+  final ex = h.prefs.plates.prescribe(h.state.sessionExercises().first);
+  return (h, ex);
+}
+
+Future<void> settle(WidgetTester t) async {
+  for (var i = 0; i < 60; i++) {
+    await t.pump(const Duration(milliseconds: 20));
+  }
+}
+
+Future<void> tapLog(WidgetTester t) async {
+  await guard(t);
+  await t.tap(log);
+  await settle(t);
+}
+
+Future<void> raise(WidgetTester t, String what) async {
+  final node = t.getSemantics(inBar(what));
+  node.owner!.performAction(node.id, SemanticsAction.increase);
+  await t.pump(const Duration(milliseconds: 50));
+}
+
+void main() {
+  testWidgets('the bar logs the numbers it shows, and Undo brings them back', (
+    t,
+  ) async {
+    final (h, ex) = await start(t);
+    expect(
+      find.descendant(of: bottom, matching: find.text('End workout')),
+      findsNothing,
+    );
+    await raise(t, 'weight');
+    await raise(t, 'RPE');
+    await tapLog(t);
+    var set = h.state.active!.at(ex, 1)!.event;
+    expect(
+      (set.weight, set.count, set.rpe),
+      (ex.weight! + 5, ex.scheme.reps, 8.0),
+    );
+    await answerEffort(t);
+    await tapText(t, 'Undo');
+    await settle(t);
+    expect(h.state.active!.at(ex, 1), isNull);
+    expect(h.prefs.restEndMillis, 0);
+    await tapLog(t);
+    set = h.state.active!.at(ex, 1)!.event;
+    expect((set.weight, set.rpe), (ex.weight! + 5, 8.0));
+    await close(t);
+  });
+
+  testWidgets('two sets logged within 8 seconds, Log clear of Undo', (t) async {
+    for (final height in [600.0, 800.0]) {
+      final (h, ex) = await start(t, height: height);
+      await tapLog(t);
+      await answerEffort(t);
+      await tapLog(t);
+      expect(h.state.active!.at(ex, 2), isNotNull, reason: 'bar, $height');
+      final undo = find.byType(UndoBar);
+      expect(t.getSize(undo).height, greaterThan(40));
+      expect(t.getRect(undo).overlaps(t.getRect(log)), isFalse);
+      await close(t);
+    }
+  });
+
+  testWidgets('a double tap on Log logs one set', (t) async {
+    final (h, _) = await start(t);
+    await guard(t);
+    final at = t.getCenter(log);
+    await t.tapAt(at);
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tapAt(at);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(h.state.active!.sets.length, 1);
+    await close(t);
+  });
+
+  for (final height in [568.0, 914.0]) {
+    testWidgets('a number typed in the bar logs, $height high', (t) async {
+      final (h, ex) = await start(t, height: height);
+      await t.tap(inBar('weight'));
+      await t.pump(const Duration(milliseconds: 300));
+      t.view.viewInsets = const FakeViewPadding(bottom: 520);
+      await settle(t);
+      t.testTextInput.enterText('147');
+      await t.pump();
+      await tapLog(t);
+      expect(h.state.active!.at(ex, 1)!.event.weight, 147);
+      await close(t);
+    });
+  }
+
+  testWidgets('Log opens the weight of a lift that has none', (t) async {
+    final h = gzclp();
+    h.seed(Commands.start(h.state, h.clock));
+    final first = h.state.sessionExercises().first;
+    h.seed(Commands.swap(h.state, first, 'Hack squat', keepSets: true));
+    await open(t, h);
+    await tapLog(t);
+    expect(h.state.active!.sets, isEmpty);
+    t.testTextInput.enterText('20');
+    await t.pump();
+    await tapLog(t);
+    expect(h.state.active!.sets.values.single.event.weight, 20);
+    await close(t);
+  });
+
+  testWidgets('a finger that slides sideways keeps turning and never logs', (
+    t,
+  ) async {
+    for (final (width, height) in [(390.0, 800.0), (390.0, 568.0)]) {
+      final (h, ex) = await start(t, width: width, height: height);
+      final label = '${ex.name} set 1 weight';
+      final from = t.getCenter(inBar('weight'));
+      final to = t.getCenter(log);
+      final g = await t.startGesture(from);
+      for (var i = 0; i < 4; i++) {
+        await g.moveBy(const Offset(0, -10));
+        await t.pump(const Duration(milliseconds: 30));
+      }
+      await g.moveTo(to);
+      await t.pump(const Duration(milliseconds: 30));
+      for (var i = 0; i < 6; i++) {
+        await g.moveBy(const Offset(0, -10));
+        await t.pump(const Duration(milliseconds: 30));
+      }
+      expect(shown(t, label), '', reason: 'not landed yet');
+      await g.moveTo(to);
+      await t.pump(const Duration(milliseconds: 300));
+      await g.up();
+      await settle(t);
+      expect(shown(t, label), isNotEmpty);
+      expect(h.state.active!.sets, isEmpty);
+      await close(t);
+    }
+  });
+
+  testWidgets('End workout is in the bar once every set is logged', (t) async {
+    final (h, _) = await start(t);
+    for (final ex in h.state.sessionExercises()) {
+      for (var i = 1; i <= ex.scheme.sets; i++) {
+        h.seed(
+          Commands.logSet(
+            h.state,
+            ex,
+            i,
+            ex.scheme.reps,
+            ex.weight ?? 20,
+            h.clock,
+            h.restTargets,
+          ),
+        );
+      }
+    }
+    await open(t, h);
+    await settle(t);
+    expect(log, findsNothing);
+    expect(
+      find.descendant(
+        of: bottom,
+        matching: find.text('End workout', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+    await close(t);
+  });
+}

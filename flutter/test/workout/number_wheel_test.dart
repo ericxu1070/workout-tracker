@@ -80,7 +80,7 @@ void main() {
           FakeAccessibilityFeatures(disableAnimations: still);
       addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
       final (h, n) = await start(t, hint: true);
-      final l = '$n set 1 weight';
+      final l = 'Next, $n set 1 weight';
       final k = h.batches.length;
       expect(h.prefs.wheelHinted, isFalse);
       await t.pump(const Duration(milliseconds: 800));
@@ -124,7 +124,7 @@ void main() {
     t,
   ) async {
     final (h, n) = await start(t, hint: true);
-    final l = '$n set 1 weight';
+    final l = 'Next, $n set 1 weight';
     await t.pump(const Duration(milliseconds: 800));
     await t.pump();
     await t.pump(const Duration(milliseconds: 1000));
@@ -766,7 +766,7 @@ void main() {
           final box = t.getRect(field(l));
           Map<String, String> others() => {
             for (final f in t.widgetList<NumberField>(find.byType(NumberField)))
-              if (f.label != l) f.label: f.value,
+              if (f.label != l && f.label != 'Next, $l') f.label: f.value,
           };
           final before = others();
           var lb = 190;
@@ -823,6 +823,7 @@ void main() {
             await rest(t);
             expect(card, findsNothing);
             expect(val(t, l), '$lb', reason: 'ended at $end');
+            if (!logged) expect(val(t, 'Next, $l'), '$lb');
             expect(others(), before);
             expect(h.batches.length, logged ? k + 1 : k);
             expect(t.testTextInput.isVisible, isFalse);
