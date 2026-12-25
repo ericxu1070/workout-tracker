@@ -682,6 +682,7 @@ abstract final class Commands {
     int? weight,
     Stamp now, {
     int? right,
+    bool maxAttempt = false,
   }) {
     if (!state.started || !_within(sets, quickSets)) return const [];
     final found = _findOrDefine(state, name);
@@ -716,6 +717,7 @@ abstract final class Commands {
               targetWeight: 0,
               weight: _atLeast0(weight ?? 0),
               amrap: false,
+              maxAttempt: maxAttempt && reps == 1 && (right ?? 1) == 1,
             ),
             right,
           ).asHold(builtins),
