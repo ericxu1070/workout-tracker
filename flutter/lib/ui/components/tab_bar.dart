@@ -230,7 +230,7 @@ class _SystemTabsState extends State<_SystemTabs> {
     creationParams: {
       ..._look(context),
       'tabs': widget.labels,
-      'height': Sizes.tabBar,
+      'top': Glass.shadowRoom,
       'gap': Sizes.trackButton,
     },
     creationParamsCodec: const StandardMessageCodec(),

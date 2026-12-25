@@ -49,9 +49,6 @@ private final class GlassBarView: NSObject, FlutterPlatformView, UITabBarDelegat
     box = UIView(frame: frame)
     self.channel = channel
     super.init()
-    let height = args["height"] as? Double ?? 0
-    bar.frame = CGRect(x: 0, y: (frame.height - height) / 2, width: frame.width, height: height)
-    bar.autoresizingMask = [.flexibleWidth, .flexibleTopMargin, .flexibleBottomMargin]
     bar.traitOverrides.horizontalSizeClass = .compact
     bar.traitOverrides.verticalSizeClass = .regular
     bar.delegate = self
@@ -66,6 +63,12 @@ private final class GlassBarView: NSObject, FlutterPlatformView, UITabBarDelegat
       return item
     }
     box.addSubview(bar)
+    bar.translatesAutoresizingMaskIntoConstraints = false
+    NSLayoutConstraint.activate([
+      bar.topAnchor.constraint(equalTo: box.topAnchor, constant: args["top"] as? Double ?? 0),
+      bar.leadingAnchor.constraint(equalTo: box.leadingAnchor),
+      bar.trailingAnchor.constraint(equalTo: box.trailingAnchor),
+    ])
     show(args)
     channel.setMethodCallHandler { [weak self] call, result in
       self?.show(call.arguments as? [String: Any] ?? [:])
