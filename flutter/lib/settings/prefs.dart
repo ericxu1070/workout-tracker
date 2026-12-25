@@ -18,6 +18,8 @@ enum Mode {
 }
 
 enum Tint {
+  // No hue: an old theme's accent (`nearestTint`) never becomes Iris.
+  iris('Iris', null),
   graphite('Graphite', null),
   blue('Blue', 260),
   purple('Purple', 305),
@@ -109,7 +111,7 @@ final class Prefs {
   final PrefStore _p;
 
   static const onboarded = 'done';
-  static const defaultTheme = (mode: Mode.dark, tint: Tint.blue);
+  static const defaultTheme = (mode: Mode.dark, tint: Tint.iris);
   static const restDefaults = {
     't1': 180,
     't2': 120,

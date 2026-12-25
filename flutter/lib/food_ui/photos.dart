@@ -147,9 +147,17 @@ Stamp? takenFrom(String? dateTime, String? offset, OffsetAt offsetAt) {
 /// while the app may read every photo. After a refusal it says what that
 /// means; with only some photos allowed, Choose more photos asks again.
 class GalleryAccessNote extends StatefulWidget {
-  const GalleryAccessNote(this.gallery, {super.key, required this.onChanged});
+  const GalleryAccessNote(
+    this.gallery, {
+    super.key,
+    this.hidden = 0,
+    required this.onChanged,
+  });
 
   final Gallery gallery;
+
+  /// How many of the app's photos are in the gallery and cannot show.
+  final int hidden;
   final VoidCallback onChanged;
 
   @override
@@ -187,11 +195,19 @@ class _GalleryAccessNoteState extends State<GalleryAccessNote> {
   @override
   Widget build(BuildContext context) => switch (_access) {
     null || GalleryAccess.full => const SizedBox.shrink(),
-    GalleryAccess.none when _refused => const EmptyState(
+    GalleryAccess.none when widget.hidden > 0 => EmptyState(
+      'Your photos are still in Photos',
+      body:
+          'Repsilon can no longer read them. They show again when you allow '
+          'all photos. Until then, new photos stay in the app.',
+      action: PillButton('Allow access', _ask),
+    ),
+    GalleryAccess.none when _refused => EmptyState(
       'No access to your photos',
       body:
           'Repsilon shows only the photos it saved since it was installed. To '
-          'see the rest, allow Photos for Repsilon in Android Settings.',
+          'see the rest, allow Photos for Repsilon in '
+          '${Platform.isIOS ? 'Settings' : 'Android Settings'}.',
     ),
     GalleryAccess.none => EmptyState(
       'Photos from before?',
@@ -199,6 +215,14 @@ class _GalleryAccessNoteState extends State<GalleryAccessNote> {
           'Photos an earlier install of Repsilon saved show once you allow '
           'access to your photos.',
       action: PillButton('Allow access', _ask),
+    ),
+    GalleryAccess.partial when Platform.isIOS => EmptyState(
+      'Repsilon needs all photos',
+      body:
+          'iPhone hides albums from an app that may see only some photos. '
+          'Photos already in its albums show again when you allow all photos. '
+          'Until then, new photos stay in the app.',
+      action: PillButton('Open Settings', _ask),
     ),
     GalleryAccess.partial => EmptyState(
       'Some photos may not show',

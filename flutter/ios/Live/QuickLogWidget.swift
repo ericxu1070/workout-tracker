@@ -72,10 +72,10 @@ struct WidgetShade {
 
   init(_ scheme: ColorScheme) {
     let dark = scheme == .dark
-    bg = dark ? WidgetShade.rgb(0x111825) : WidgetShade.rgb(0xEBF0F8)
-    tile = dark ? WidgetShade.rgb(0x1D2839) : WidgetShade.rgb(0xFCFDFF)
-    fg = dark ? WidgetShade.rgb(0xD3DFF3) : WidgetShade.rgb(0x171F2E)
-    accent = dark ? WidgetShade.rgb(0x71AAFF) : WidgetShade.rgb(0x2A61B9)
+    bg = dark ? WidgetShade.rgb(0x181819) : WidgetShade.rgb(0xF0F0F1)
+    tile = dark ? WidgetShade.rgb(0x272729) : WidgetShade.rgb(0xFDFDFE)
+    fg = dark ? WidgetShade.rgb(0xDEDEE0) : WidgetShade.rgb(0x1F1F21)
+    accent = dark ? WidgetShade.rgb(0xB39FFF) : WidgetShade.rgb(0x6647C0)
   }
 
   private static func rgb(_ hex: Int) -> Color {
