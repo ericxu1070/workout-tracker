@@ -36,9 +36,11 @@ class FilterChip extends StatelessWidget {
       pressedFill: selected ? Shades.pressedTint : p.fillPressed,
       selected: selected,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.md,
-          vertical: Sizes.chipPadding,
+        padding: EdgeInsetsDirectional.fromSTEB(
+          Space.md,
+          Sizes.chipPadding,
+          glyph == null ? Space.md : Space.sm,
+          Sizes.chipPadding,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

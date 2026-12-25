@@ -257,7 +257,8 @@ class _Popout extends StatelessWidget {
                   ),
                 ),
                 clipBehavior: Clip.antiAlias,
-                elevation: Elevation.callout * g,
+                // No shadow until the card is solid: it would show through.
+                elevation: Elevation.callout * math.max(0, (g - 0.25) / 0.75),
                 color: withAlpha(solid, solid.a * shown),
                 shadowColor: Shades.black,
                 child: Stack(
