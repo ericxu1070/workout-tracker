@@ -290,8 +290,9 @@ class NumberFieldState extends State<NumberField>
       return;
     }
     _hintWait = Timer(Motion.wheelHintWait, () {
-      final focus = FocusManager.instance.primaryFocus?.context?.widget;
-      if (!mounted || focus is EditableText || _turn != null) return;
+      final typing = FocusManager.instance.primaryFocus?.context
+          ?.findAncestorStateOfType<EditableTextState>();
+      if (!mounted || typing != null || _turn != null) return;
       if (_known) return _wasHinted();
       if (!_inSight()) return;
       _wasHinted();
