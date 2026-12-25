@@ -317,6 +317,9 @@ class _LifterCardState extends State<LifterCard> {
 
   static const _column = 72.0;
 
+  /// Text too large for the numbers to stand in columns.
+  bool get _big => MediaQuery.textScalerOf(context).scale(10) > 13;
+
   @override
   Widget build(BuildContext context) {
     final LifterCard(:state, :friends) = widget;
@@ -325,19 +328,16 @@ class _LifterCardState extends State<LifterCard> {
     final friend =
         friends?.where((f) => f.id == _friend).firstOrNull ??
         friends?.firstOrNull;
-    final big = MediaQuery.textScalerOf(context).scale(10) > 13;
     return Group(
       children: [
-        _head(context, rated, untested),
-        if (friend case final f?) _names(context, f, big),
+        _head(rated, untested),
+        if (friend case final f?) _names(f),
         for (final (i, lift) in NormLift.lifts.indexed)
           _lift(
-            context,
             lift,
             rated[lift]?.lb,
             untested,
             friend,
-            big,
             first: i == 0 && friend != null,
           ),
         if (friend case final f?) ...[
@@ -361,11 +361,7 @@ class _LifterCardState extends State<LifterCard> {
     );
   }
 
-  Widget _head(
-    BuildContext context,
-    Map<NormLift, Rated> rated,
-    Set<NormLift> untested,
-  ) {
+  Widget _head(Map<NormLift, Rated> rated, Set<NormLift> untested) {
     final p = RepsilonTheme.of(context);
     final LifterCard(:state, :peer, :today) = widget;
     final total = totalOf(rated);
@@ -418,7 +414,7 @@ class _LifterCardState extends State<LifterCard> {
 
   /// Whose number each column holds, and the friend to compare with when
   /// there is a choice.
-  Widget _names(BuildContext context, FriendCompare friend, bool big) {
+  Widget _names(FriendCompare friend) {
     final p = RepsilonTheme.of(context);
     final friends = widget.friends!;
     final pick = friends.length < 2
@@ -449,7 +445,7 @@ class _LifterCardState extends State<LifterCard> {
                       color: p.fg2,
                     ),
                   ),
-                  if (!big)
+                  if (!_big)
                     for (final who in ['You', _first(friend.name)])
                       ExcludeSemantics(
                         child: SizedBox(
@@ -475,12 +471,10 @@ class _LifterCardState extends State<LifterCard> {
   static String _first(String name) => name.split(' ').first;
 
   Widget _lift(
-    BuildContext context,
     NormLift lift,
     int? lb,
     Set<NormLift> untested,
-    FriendCompare? friend,
-    bool big, {
+    FriendCompare? friend, {
     required bool first,
   }) {
     final p = RepsilonTheme.of(context);
@@ -516,7 +510,7 @@ class _LifterCardState extends State<LifterCard> {
                   TextStyles.footnote,
                   color: p.fg2,
                 ),
-              if (big) ...[
+              if (_big) ...[
                 if (lb != null)
                   Txt(friend == null ? mine : 'You $mine', number),
                 if (friend != null)
@@ -529,7 +523,7 @@ class _LifterCardState extends State<LifterCard> {
             ],
           ),
         ),
-        if (!big) ...[
+        if (!_big) ...[
           if (friend != null || lb != null)
             cell(mine, 'You', lb == null ? p.fg3 : p.fg),
           if (friend != null) cell(theirs, _first(friend.name), p.fg2),
