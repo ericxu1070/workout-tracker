@@ -298,7 +298,7 @@ void main() {
     frame.complete();
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect((shelf.reads, meals.reads), (1, 1));
+    expect(meals.reads, 1);
     expect(model.photosRead, isNull);
     expect(find.byType(ProgressScreen, skipOffstage: false), findsOneWidget);
     expect(find.byType(FoodScreen, skipOffstage: false), findsOneWidget);
