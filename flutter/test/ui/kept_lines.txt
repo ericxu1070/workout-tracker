@@ -10,8 +10,6 @@ label: Sign in with Google
 empty: No lifts in common yet
 value: ${_format.label} cannot hold this number. ${_format.takes}
 value: A group has that name.
-label: Slower
-label: Faster
 empty: No sessions yet
 value: Not set
 value: Later that day, not counted
@@ -31,10 +29,19 @@ warn: Discard deletes them.
 warn: Its photo is deleted from this phone and cannot be recovered.
 warn: Its ${s.meal.photos.length} photos are deleted from this phone and cannot be recovered.
 warn: It is deleted from this phone and cannot be recovered. The meal keeps its other photos.
-label: kcal
-required: Repsilon shows only the photos it saved since it was installed. To see the rest, allow Photos for Repsilon in Android Settings.
-required: Photos an earlier install of Repsilon saved show once you allow access to your photos.
 required: Repsilon sees only the photos you picked.
+warn: Its photo is deleted from Photos, where Recently Deleted keeps it for 30 days.
+warn: Its ${s.meal.photos.length} photos are deleted from Photos, where Recently Deleted keeps them for 30 days.
+warn: It is deleted from Photos, where Recently Deleted keeps it for 30 days. The meal keeps its other photos.
+label: kcal
+required: Repsilon shows only the photos it saved since it was installed. To see the rest, allow Photos for Repsilon in ${Platform.isIOS ? 'Settings' : 'Android Settings'}.
+required: Photos an earlier install of Repsilon saved show once you allow access to your photos.
+required: iPhone hides albums from an app that may see only some photos. Photos already in its albums show again when you allow all photos. Until then, new photos stay in the app.
+required: Repsilon can no longer read them. They show again when you allow all photos. Until then, new photos stay in the app.
+required: Your photos are only in this app. Allow all photos, and Repsilon moves them to the Photos app, where they stay if you delete Repsilon.
+warn: New photos stay in this app, and deleting the app deletes them.
+required: Needs access
+label: estimated 1RM
 required: To find the product, the app sends its barcode, and nothing else, to Open Food Facts.
 value: Asking Open Food Facts about $barcode.
 warn: It comes off this day's food.
@@ -44,7 +51,6 @@ label: average workout
 value: Workout in progress
 label: Next workout
 label: Train at home
-label: lb
 value: No weight yet
 value: Suggested
 required: Voice by ElevenLabs.
@@ -66,7 +72,6 @@ label: Friend code, e.g. 7K3M-9QAZ
 value: Female
 value: Male
 value: None
-value: Not logged yet
 label: Last move
 label: Next
 label: Switch
@@ -80,7 +85,7 @@ label: Footnote
 label: Caption
 label: 3 min
 label: 5 × 135 lb
-value: ${ex.name} missed 10×1+. It restarts at 5×3+ with 85% of this 5RM: ${lb(Progression.t1FromFiveRm(fiveRm))}.
+value: ${ex.name} missed 10×1+. It restarts at 5×3+ with ${fiveRm * 0.85 < Wendler.bar ? 'the empty bar' : '85% of this 5RM'}: ${lb(Progression.t1FromFiveRm(fiveRm))}.
 warn: $unlogged ${unlogged == 1 ? 'set' : 'sets'} not logged
 value: Your body weight, ${bw.toStringAsFixed(1)} lb, counts as the load, plus anything added.
 label: Recent exercises
@@ -92,11 +97,10 @@ value: Stop cardio to log top sets.
 label: Top sets
 label: Seconds
 value: In progress
-value: Leave them empty to start light: the empty bar, 95 lb on the deadlift. The program adds weight as you go.
-value: Body weight
-label: 1 rep
 value: Kept: ${kept.join(', ')}
-value: In place of ${state.name(from)}
 label: Max attempt
-value: No tested max yet
-empty: Mark a single as Max attempt (or RPE 10) to count it
+label: Gym passes
+label: Total
+empty: No body weight yet
+required: Sign in to see their lifts beside yours
+value: ${Programs.of(split.from!).name} takes over.
