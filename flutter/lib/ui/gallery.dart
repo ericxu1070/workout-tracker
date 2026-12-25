@@ -20,6 +20,7 @@ class _GalleryState extends State<Gallery> {
   var _segment = 1;
   var _mode = 0;
   var _weight = 135;
+  String _number = '';
   var _chip = 0;
   var _more = false;
   var _step = 1;
@@ -97,6 +98,22 @@ class _GalleryState extends State<Gallery> {
                 () => setState(() => _weight += 5),
                 unit: 'lb',
                 label: 'squat weight',
+              ),
+            ]),
+            _section('NumberField', [
+              Row(
+                spacing: Space.md,
+                children: [
+                  for (final live in [true, false])
+                    NumberField(
+                      _number,
+                      (v) => setState(() => _number = v),
+                      label: live ? 'Live wheel' : 'Wheel on a tap',
+                      placeholder: '45',
+                      live: live,
+                      wheel: const WheelRange(0, 500, step: 5, start: 45),
+                    ),
+                ],
               ),
             ]),
             _section('Segmented', [

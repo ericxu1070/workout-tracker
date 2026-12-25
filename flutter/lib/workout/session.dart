@@ -7,6 +7,7 @@ import '../engine/program.dart';
 import '../engine/warmup.dart';
 import '../form_ui/form_view.dart';
 import '../log/app_state.dart';
+import '../log/commands.dart';
 import '../log/events.dart';
 import '../log/load.dart';
 import '../log/predict.dart';
@@ -437,6 +438,7 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
   (AppState, String)? _bestFor;
   int? _past;
   double? _dayBodyWeight;
+  double? _lastRpe;
   List<SetLogged> _held = const [];
   final _typed = <int, int>{};
   (AppState, int?, (int, int)?, Map<int, Guess>)? _guesses;
@@ -477,6 +479,13 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
       final a? => state.snapshotBodyweight(a.startedAt),
       null => null,
     };
+    _lastRpe = [
+      for (final r in state.records)
+        for (final x in r.sets)
+          if (x.exercise == ex) ?x.rpe,
+      for (final s in state.active?.sets.values ?? const <LoggedSet>[])
+        if (s.event.exercise == ex) ?s.event.rpe,
+    ].lastOrNull;
     _held = hold
         ? [
             for (final r in state.records)
@@ -691,6 +700,7 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
                 defaultWeight: _guess(i).weight,
                 defaultReps: _guess(i).reps,
                 weightStep: state.step(ex.id).abs(),
+                nearRpe: _lastRpe,
                 onWeight: (w) => setState(() {
                   _guesses = null;
                   if (w == null) {
@@ -861,6 +871,7 @@ class SetRow extends StatefulWidget {
     required this.defaultWeight,
     this.defaultReps,
     this.weightStep = 0,
+    this.nearRpe,
     required this.logged,
     required this.current,
     required this.exName,
@@ -891,8 +902,11 @@ class SetRow extends StatefulWidget {
   final int? defaultWeight;
   final int? defaultReps;
 
-  /// What the current set's weight chips add or take off; none when 0.
+  /// The lift's plate step; 0 for a hold.
   final int weightStep;
+
+  /// The RPE last logged for this lift, which its RPE wheel starts beside.
+  final double? nearRpe;
   final SetLogged? logged;
   final bool current;
   final String exName;
@@ -941,7 +955,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   late String _rr;
   late String _e;
   late bool _max;
-  final _weightFocus = FocusNode();
+  final _weightField = GlobalKey<NumberFieldState>();
   late final _ticker = createTicker(_tick);
   bool _timingRight = false;
   bool _buzzed = false;
@@ -986,7 +1000,6 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     _ticker.dispose();
-    _weightFocus.dispose();
     super.dispose();
   }
 
@@ -1047,7 +1060,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
       Haptics.heavyImpact();
       widget.onClear();
     } else if (wt == null) {
-      _weightFocus.requestFocus();
+      _weightField.currentState?.open();
     } else {
       _ticker.stop();
       final reps = _reps();
@@ -1075,48 +1088,6 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
       'New record: ${w.exName} $what',
       box?.localToGlobal(box.size.center(Offset.zero)),
     );
-  }
-
-  /// The current set's steppers: a plate step off or on its weight, and a
-  /// rep fewer or more; null when it has neither.
-  Widget? _nudges(BuildContext context, String name) {
-    final w = widget;
-    final step = w.weightStep;
-    final wt = _weight();
-    void weight(int d) {
-      setState(() => _w = '${math.max(0, (wt ?? 0) + d)}');
-      w.onWeight?.call(int.tryParse(_w));
-    }
-
-    void reps(int d) => setState(() => _r = '${math.max(0, _reps() + d)}');
-    Widget group(String unit, String less, String more, ValueChanged<int> by) =>
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: Space.xs,
-          children: [
-            MiniStep(Glyph.minus, less, () => by(-1)),
-            Txt(
-              unit,
-              TextStyles.tabularOf(TextStyles.footnote),
-              color: RepsilonTheme.of(context).fg2,
-              maxLines: 1,
-            ),
-            MiniStep(Glyph.plus, more, () => by(1)),
-          ],
-        );
-    final groups = [
-      if (step > 0 && wt != null)
-        group(
-          '$step lb',
-          'Take $step lb off $name',
-          'Add $step lb to $name',
-          (d) => weight(d * step),
-        ),
-      if (!w.hold && !w.oneSided)
-        group('1 rep', 'One rep fewer, $name', 'One rep more, $name', reps),
-    ];
-    if (groups.isEmpty) return null;
-    return Wrap(spacing: Space.lg, runSpacing: Space.sm, children: groups);
   }
 
   @override
@@ -1163,6 +1134,12 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
       );
     }
 
+    final live = w.current && logged == null;
+    final counts = WheelRange(
+      0,
+      w.hold ? Commands.quickSeconds.last : Commands.quickReps.last,
+      start: _guessR,
+    );
     Widget rpeField(double width) => NumberField(
       _e,
       (v) => setState(() => _e = _rpeInput.hasMatch(v) ? v : _e),
@@ -1173,6 +1150,8 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
       fill: fill,
       onCommit: _commit,
       enabled: !w.kept,
+      live: live,
+      wheel: WheelRange(6, 10, step: 0.5, near: (w.nearRpe ?? 8).clamp(6, 10)),
     );
     final rightField = NumberField(
       _rr,
@@ -1185,6 +1164,8 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
       mark: 'R',
       onCommit: _commit,
       enabled: !w.kept,
+      live: live,
+      wheel: WheelRange(counts.min, counts.max, start: _reps()),
     );
     Widget under(List<Widget> content) => Row(
       spacing: Space.md,
@@ -1220,6 +1201,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                     ),
                   ),
                   NumberField(
+                    key: _weightField,
                     _w,
                     (v) {
                       setState(() => _w = take(v, 4));
@@ -1230,9 +1212,15 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                     width: cols.weight,
                     fill: fill,
                     last: false,
-                    focus: _weightFocus,
                     onCommit: _commit,
                     enabled: !w.kept,
+                    live: live,
+                    wheel: WheelRange(
+                      0,
+                      maxLb,
+                      step: w.weightStep.gcd(5),
+                      start: w.defaultWeight,
+                    ),
                   ),
                   NumberField(
                     _r,
@@ -1245,6 +1233,8 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                     mark: w.oneSided ? 'L' : null,
                     onCommit: _commit,
                     enabled: !w.kept,
+                    live: live,
+                    wheel: counts,
                   ),
                   if (twoTimers && !w.timerTucked) timer(false),
                   if (w.oneSided && !w.rightTucked) rightField,
@@ -1292,7 +1282,6 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                   if (w.hold && !(twoTimers && w.timerTucked)) timer(twoTimers),
                 ]),
               if (twoTimers && w.timerTucked) under([timer(true)]),
-              if (w.current && logged == null) ?_nudges(context, name),
               if (!w.hold && !w.kept && _reps() == 1)
                 ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
