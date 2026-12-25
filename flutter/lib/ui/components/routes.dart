@@ -13,7 +13,57 @@ class PageHolds extends InheritedNotifier<ValueNotifier<int>> {
 /// finger when nothing holds it open, and the route's transition should then
 /// follow [animation] unbent ([popGestureInProgress]). A page that answers Back
 /// itself gets that Back when the drag ends.
+///
+/// The page also stays in place while another opens or closes over it, faded
+/// by [under]: every page route must share one [delegatedTransition], or
+/// Flutter moves the page below to a new parent and builds all of it again.
 mixin EdgeBack<T> on PageRoute<T> {
+  var _fades = false;
+
+  @override
+  DelegatedTransitionBuilder get delegatedTransition => _inPlace;
+
+  static Widget? _inPlace(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondary,
+    bool snapshot,
+    Widget? child,
+  ) => child;
+
+  @override
+  void didChangeNext(Route<dynamic>? nextRoute) {
+    _fades = nextRoute is PushRoute;
+    super.didChangeNext(nextRoute);
+  }
+
+  @override
+  void didPopNext(Route<dynamic> nextRoute) {
+    _fades = nextRoute is PushRoute;
+    super.didPopNext(nextRoute);
+  }
+
+  /// [child] fading out as a [PushRoute] slides over it, and still under any
+  /// other page.
+  Widget under(
+    BuildContext context,
+    Animation<double> secondary,
+    Widget child,
+  ) => FadeTransition(
+    opacity: ReverseAnimation(
+      !_fades
+          ? kAlwaysDismissedAnimation
+          : Navigator.of(context).userGestureInProgress
+          ? secondary
+          : CurvedAnimation(
+              parent: secondary,
+              curve: const Interval(0, 2 / 3, curve: Curves.fastOutSlowIn),
+              reverseCurve: Curves.fastOutSlowIn.flipped,
+            ),
+    ),
+    child: child,
+  );
+
   static const _edge = 20.0;
   static const _fling = 1.0;
   static const _settle = Duration(milliseconds: 350);
@@ -164,7 +214,7 @@ class PushRoute<T> extends PageRouteBuilder<T> with EdgeBack<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => _under(
+  ) => under(
     context,
     secondaryAnimation,
     SlideTransition(
@@ -179,34 +229,6 @@ class PushRoute<T> extends PageRouteBuilder<T> with EdgeBack<T> {
       ),
       child: edgeBack(child),
     ),
-  );
-
-  @override
-  DelegatedTransitionBuilder? get delegatedTransition => _delegate;
-
-  static Widget? _delegate(
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondary,
-    bool snapshot,
-    Widget? child,
-  ) => _under(context, secondary, child ?? const SizedBox.shrink());
-
-  static Widget _under(
-    BuildContext context,
-    Animation<double> secondary,
-    Widget child,
-  ) => FadeTransition(
-    opacity: ReverseAnimation(
-      Navigator.of(context).userGestureInProgress
-          ? secondary
-          : CurvedAnimation(
-              parent: secondary,
-              curve: const Interval(0, 2 / 3, curve: Curves.fastOutSlowIn),
-              reverseCurve: Curves.fastOutSlowIn.flipped,
-            ),
-    ),
-    child: child,
   );
 }
 

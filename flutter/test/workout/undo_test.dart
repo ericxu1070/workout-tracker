@@ -64,6 +64,29 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('Undo after an edit brings back the number typed first', (
+    tester,
+  ) async {
+    final h = gzclp();
+    h.seed(Commands.start(h.state, h.clock));
+    final ex = h.state.sessionExercises().first;
+    final set = '${ex.name} set 1';
+    await open(tester, h);
+    await type(tester, '$set weight', '147');
+    await tapWrite(tester, 'Log $set');
+    await answerEffort(tester);
+    await type(tester, '$set weight', '150');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(h.state.active!.at(ex, 1)!.event.weight, 150);
+
+    await tapText(tester, 'Undo');
+    await tester.pump(const Duration(seconds: 1));
+    expect(h.state.active!.at(ex, 1), isNull);
+    expect(shown(tester, '$set weight'), '147');
+    await close(tester);
+  });
+
   testWidgets('Max attempt shows on the current single and where it is on', (
     tester,
   ) async {
