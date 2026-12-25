@@ -177,7 +177,9 @@ final class NeedsFiveRm extends Outcome {
 }
 
 abstract final class Progression {
-  static int t1FromFiveRm(int fiveRm) => round5(fiveRm * 0.85);
+  /// Never under the empty bar: a T1 lift is always a barbell one.
+  static int t1FromFiveRm(int fiveRm) =>
+      math.max(Wendler.bar, round5(fiveRm * 0.85));
   static int t2FromFiveRm(int fiveRm) => round5(fiveRm * 0.65);
 
   static LiftState t1Reset(int fiveRm) => LiftState(t1FromFiveRm(fiveRm), 0);
