@@ -45,6 +45,7 @@ import '../settings/prefs.dart';
 import '../settings/store.dart';
 import '../settings_ui/rows.dart';
 import '../settings_ui/settings_nav.dart';
+import '../settings_ui/settings_screen.dart' show SettingsPage;
 import '../social/friend_screen.dart';
 import '../social/social_screen.dart';
 import '../social/social_sheets.dart';
@@ -236,7 +237,9 @@ final class Pages {
       late final mine = Lifts.rows(model.state, model.now());
       return SheetHost(
         builder: (context, show) => AccountTab(
-          account: [if (a != null) _accountRows(a, show)],
+          ui: a?.ui,
+          signIn: [if (a != null && !a.ui.signedIn) _accountRows(a, show)],
+          onAccount: () => settings.page(context, SettingsPage.account),
           state: model.state,
           female: model.prefs.bodyFemale,
           birthYear: model.prefs.birthYear,
@@ -265,14 +268,15 @@ final class Pages {
           onCompare: () =>
               a == null || a.ui.signedIn ? social(context) : a.signIn(),
           passes: kept.pass.passes,
-          onPass: () =>
-              kept.pass.passes.isEmpty ? editPass(context) : passes(context),
-          photos: [
-            for (final m in kept.album.shots)
-              if (!kept.album.missing(m.file)) m,
-          ],
+          lastPass: kept.pass.lastId,
+          onPassShown: kept.pass.shown,
+          onPass: (p) => pass(context, start: p.id),
+          onPasses: () => passes(context),
+          onAddPass: () => editPass(context),
+          photos: kept.album.shots
+              .where((m) => !kept.album.missing(m.file))
+              .length,
           hiddenPhotos: kept.album.hidden(),
-          framing: kept.album.framing,
           onPhotos: () => progress(context),
         ),
       );
@@ -335,7 +339,7 @@ final class Pages {
         );
       });
 
-  /// Progress photos, from the Account tab, whose tile shows the newest.
+  /// Progress photos, from the Account tab.
   Future<void> progress(BuildContext context) => _push(
     context,
     (context) => ProgressScreen(

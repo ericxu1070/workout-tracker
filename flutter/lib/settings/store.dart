@@ -42,10 +42,16 @@ final class MemoryStore implements PrefStore {
 /// prefix. The prefixes are not the Kotlin files' names on purpose: nothing
 /// here may write `gzclp`, `account` or `celebrations`.
 final class SharedPrefsStore implements PrefStore {
-  SharedPrefsStore(this._cache, this._prefix);
+  SharedPrefsStore(
+    this._cache,
+    this._prefix, [
+    this._options = const SharedPreferencesOptions(),
+  ]);
 
-  final SharedPreferencesWithCache _cache;
+  SharedPreferencesWithCache _cache;
   final String _prefix;
+  final SharedPreferencesOptions _options;
+  int _puts = 0;
 
   @override
   Object? operator [](String key) => _cache.get('$_prefix$key');
@@ -57,7 +63,12 @@ final class SharedPrefsStore implements PrefStore {
   ];
 
   @override
-  Future<void> put(String key, Object? value) => switch (value) {
+  Future<void> put(String key, Object? value) {
+    _puts++;
+    return _put(key, value);
+  }
+
+  Future<void> _put(String key, Object? value) => switch (value) {
     null => _cache.remove('$_prefix$key'),
     bool v => _cache.setBool('$_prefix$key', v),
     int v => _cache.setInt('$_prefix$key', v),
@@ -70,8 +81,18 @@ final class SharedPrefsStore implements PrefStore {
   @override
   Future<void> clear() => Future.wait(keys.toList().map((k) => put(k, null)));
 
+  /// Reads into a new cache, because `reloadCache` empties the old one
+  /// first. Reads again when a put came meanwhile.
   @override
-  Future<void> reload() => _cache.reloadCache();
+  Future<void> reload() async {
+    final puts = _puts;
+    final fresh = await SharedPreferencesWithCache.create(
+      sharedPreferencesOptions: _options,
+      cacheOptions: const SharedPreferencesWithCacheOptions(),
+    );
+    if (puts != _puts) return reload();
+    _cache = fresh;
+  }
 }
 
 /// The Kotlin app's three files, kept apart as it keeps them, and the
@@ -103,18 +124,22 @@ const passFile = 'repsilon_pass';
 
 /// The Android SharedPreferences file [name], as a store of its own. iOS has
 /// no such files, only one UserDefaults, so there it is the prefix [name].
-Future<PrefStore> openFile(String name) async => SharedPrefsStore(
-  await SharedPreferencesWithCache.create(
-    sharedPreferencesOptions: SharedPreferencesAsyncAndroidOptions(
-      backend: SharedPreferencesAndroidBackendLibrary.SharedPreferences,
-      originalSharedPreferencesOptions: AndroidSharedPreferencesStoreOptions(
-        fileName: name,
-      ),
+Future<PrefStore> openFile(String name) async {
+  final options = SharedPreferencesAsyncAndroidOptions(
+    backend: SharedPreferencesAndroidBackendLibrary.SharedPreferences,
+    originalSharedPreferencesOptions: AndroidSharedPreferencesStoreOptions(
+      fileName: name,
     ),
-    cacheOptions: const SharedPreferencesWithCacheOptions(),
-  ),
-  defaultTargetPlatform == TargetPlatform.android ? '' : '$name.',
-);
+  );
+  return SharedPrefsStore(
+    await SharedPreferencesWithCache.create(
+      sharedPreferencesOptions: options,
+      cacheOptions: const SharedPreferencesWithCacheOptions(),
+    ),
+    defaultTargetPlatform == TargetPlatform.android ? '' : '$name.',
+    options,
+  );
+}
 
 Future<Stores> openStores() async {
   final account = defaultTargetPlatform == TargetPlatform.iOS
