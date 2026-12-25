@@ -180,8 +180,10 @@ final class PassStore extends ChangeNotifier {
 
   /// Reads the file again, for a `last` the lock screen's pass wrote.
   Future<void> reload() async {
+    final before = passes;
     await store.reload();
     lastId.value = last?.id;
+    if (!listEquals(before, passes)) notifyListeners();
   }
 
   Future<void> _write(List<GymPass> all) async {
