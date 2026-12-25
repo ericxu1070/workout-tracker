@@ -32,29 +32,22 @@ class RippleRoute<T> extends PageRouteBuilder<T> with EdgeBack<T> {
             curve: Motion.rippleEase,
             reverseCurve: Motion.rippleEase.flipped,
           );
-    return AnimatedBuilder(
-      animation: animation,
-      builder: (context, page) => ClipOval(
-        clipBehavior: animation.isCompleted ? Clip.none : Clip.antiAlias,
-        clipper: _Circle(center, grown),
-        child: page,
+    return under(
+      context,
+      secondaryAnimation,
+      AnimatedBuilder(
+        animation: animation,
+        builder: (context, page) => ClipOval(
+          clipBehavior: animation.isCompleted ? Clip.none : Clip.antiAlias,
+          clipper: _Circle(center, grown),
+          child: page,
+        ),
+        child: RepaintBoundary(child: edgeBack(child)),
       ),
-      child: RepaintBoundary(child: edgeBack(child)),
     );
   }
 
   final Offset center;
-
-  @override
-  DelegatedTransitionBuilder? get delegatedTransition => _still;
-
-  static Widget? _still(
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondary,
-    bool snapshot,
-    Widget? child,
-  ) => child;
 }
 
 class _Circle extends CustomClipper<Rect> {
