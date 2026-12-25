@@ -97,6 +97,7 @@ Future<void> end(WidgetTester tester, Host h, {bool confirm = false}) async {
   if (find.text('Skip rest', findRichText: true).evaluate().isNotEmpty) {
     await tapText(tester, 'Skip rest');
   }
+  await tester.pump(const Duration(seconds: 1));
   await tapText(tester, 'End workout');
   if (confirm) {
     expect(find.text('End workout?', findRichText: true), findsOneWidget);

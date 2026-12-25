@@ -42,6 +42,39 @@ class _NextSetState extends State<_NextSet> {
   Widget build(BuildContext context) => widget.child;
 }
 
+/// End workout where Log was. It takes no tap for its first [_wait], so a
+/// second tap meant for the last Log cannot end the workout.
+class _EndInBar extends StatefulWidget {
+  const _EndInBar(this.end, {super.key});
+
+  final Widget end;
+
+  @override
+  State<_EndInBar> createState() => _EndInBarState();
+}
+
+class _EndInBarState extends State<_EndInBar> {
+  static const _wait = Duration(seconds: 1);
+  bool _ready = false;
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(_wait, () => setState(() => _ready = true));
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      AbsorbPointer(absorbing: !_ready, child: widget.end);
+}
+
 /// The next set, pinned under the workout: the running rest, the lift and its
 /// plates, its numbers, and a wide Log. The numbers are the current row's own.
 /// On a short screen, for its text size, it keeps the rest, the numbers and
@@ -162,38 +195,44 @@ class _SetBarState extends State<_SetBar> {
     bool heads = true,
   }) {
     final spare = math.max(0.0, width - _sum(parts)) / parts.length;
-    return SizedBox(
-      width: width,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          spacing: _gap,
-          children: [
-            for (final part in parts)
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                spacing: Space.xs,
-                children: [
-                  if (heads)
-                    SizedBox(
-                      width: part.min + spare,
-                      child: Padding(
-                        padding: EdgeInsetsDirectional.only(
-                          end: part.timer ? 0 : Space.md,
-                        ),
-                        child: Txt(
-                          part.head,
-                          TextStyles.caption,
-                          color: RepsilonTheme.of(context).fg2,
-                          maxLines: 1,
-                          align: part.timer ? TextAlign.center : TextAlign.end,
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: SizedBox(
+        width: width,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            spacing: _gap,
+            children: [
+              for (final part in parts)
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: Space.xs,
+                  children: [
+                    if (heads)
+                      SizedBox(
+                        width: part.min + spare,
+                        child: Padding(
+                          padding: EdgeInsetsDirectional.only(
+                            end: part.timer ? 0 : Space.md,
+                          ),
+                          child: Txt(
+                            part.head,
+                            TextStyles.caption,
+                            color: RepsilonTheme.of(context).fg2,
+                            maxLines: 1,
+                            align: part.timer
+                                ? TextAlign.center
+                                : TextAlign.end,
+                          ),
                         ),
                       ),
-                    ),
-                  part.build(part.min + spare),
-                ],
-              ),
-          ],
+                    part.build(part.min + spare),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );

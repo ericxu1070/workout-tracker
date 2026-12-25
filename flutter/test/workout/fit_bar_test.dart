@@ -64,6 +64,22 @@ void main() {
             expect(t.takeException(), isNull, reason: at);
             final bar = find.byType(BottomBar);
             expect(t.getRect(bar).top, greaterThanOrEqualTo(0), reason: at);
+            final read = [
+              for (final n in t.semantics.simulatedAccessibilityTraversal())
+                if (n.label.startsWith(RegExp(r'Next, |Log$|Log set \d+ of')))
+                  n.label.split(' ').last,
+            ];
+            expect(read.first, 'weight', reason: 'read $read at $at');
+            expect(
+              read.indexWhere((l) => l == 'RPE'),
+              anyOf(-1, read.length - 2),
+              reason: 'read $read at $at',
+            );
+            expect(
+              read.last,
+              matches(RegExp(r'^(Log|\d+)$')),
+              reason: 'read $read at $at',
+            );
             for (final e
                 in find
                     .descendant(of: bar, matching: find.byType(RichText))

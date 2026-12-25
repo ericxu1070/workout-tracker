@@ -169,33 +169,60 @@ void main() {
     }
   });
 
-  testWidgets('End workout is in the bar once every set is logged', (t) async {
+  Future<(Host, Exercise, int)> startLogged(WidgetTester t, int left) async {
     final (h, _) = await start(t);
-    for (final ex in h.state.sessionExercises()) {
-      for (var i = 1; i <= ex.scheme.sets; i++) {
-        h.seed(
-          Commands.logSet(
-            h.state,
-            ex,
-            i,
-            ex.scheme.reps,
-            ex.weight ?? 20,
-            h.clock,
-            h.restTargets,
-          ),
-        );
-      }
+    final sets = [
+      for (final ex in h.state.sessionExercises())
+        for (var i = 1; i <= ex.scheme.sets; i++) (ex, i),
+    ];
+    for (final (ex, i) in sets.take(sets.length - left)) {
+      h.seed(
+        Commands.logSet(
+          h.state,
+          ex,
+          i,
+          ex.scheme.reps,
+          ex.weight ?? 20,
+          h.clock,
+          h.restTargets,
+        ),
+      );
     }
     await open(t, h);
     await settle(t);
+    return (h, sets.last.$1, sets.last.$2);
+  }
+
+  final endInBar = find.descendant(
+    of: bottom,
+    matching: find.text('End workout', findRichText: true),
+  );
+
+  testWidgets('End workout is in the bar once every set is logged', (t) async {
+    await startLogged(t, 0);
     expect(log, findsNothing);
-    expect(
-      find.descendant(
-        of: bottom,
-        matching: find.text('End workout', findRichText: true),
-      ),
-      findsOneWidget,
-    );
+    expect(endInBar, findsOneWidget);
     await close(t);
   });
+
+  for (final gap in [50, 100, 150, 200, 250, 300, 400, 500, 700, 900]) {
+    testWidgets('a second tap on the last Log, $gap ms later, does not end '
+        'the workout', (t) async {
+      final (h, ex, i) = await startLogged(t, 1);
+      await guard(t);
+      final at = t.getCenter(log);
+      await t.tapAt(at);
+      for (var ms = 0; ms < gap; ms += 10) {
+        await t.pump(const Duration(milliseconds: 10));
+      }
+      await t.tapAt(at);
+      await settle(t);
+      expect(h.state.active?.at(ex, i), isNotNull);
+      expect(find.text('Undo', findRichText: true), findsOneWidget);
+      await t.tap(endInBar);
+      await settle(t);
+      expect(h.state.active, isNull);
+      await close(t);
+    });
+  }
 }

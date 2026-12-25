@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -202,14 +203,14 @@ class SessionScreen extends StatelessWidget {
     };
     final model = state.strengthModel();
     final r = rest;
-    final end = PillButton('End workout', onEnd, key: const ValueKey('end'));
+    final end = PillButton('End workout', onEnd);
     final page = WorkoutPage(
       overlay: undo,
       bottom: BottomBar(
         children: [
           SwapFade(
             child: up == null
-                ? end
+                ? _EndInBar(end, key: const ValueKey('end'))
                 : _SetBar(
                     sets: up.ex.scheme.sets,
                     rest: r != null && r.remainingSec > 0 ? r : null,
