@@ -14,6 +14,19 @@ double widestWord(BuildContext context, String text, TextStyle style) {
   return width;
 }
 
+/// [style] shown at [k] of its size, never below its size at 100% text.
+/// Android enlarges small text more than large, so [k] times the font size
+/// would show too big.
+TextStyle _shrunk(BuildContext context, TextStyle style, double k) {
+  final scaler = MediaQuery.textScalerOf(context);
+  var size = style.fontSize!;
+  final want = math.max(scaler.scale(size) * k, size);
+  for (var i = 0; i < 8; i++) {
+    size *= want / scaler.scale(size);
+  }
+  return style.copyWith(fontSize: size);
+}
+
 /// [text] in [style], shrunk until no word breaks, never below its size at
 /// 100% text.
 class FitTxt extends StatelessWidget {
@@ -27,10 +40,7 @@ class FitTxt extends StatelessWidget {
     builder: (context, c) {
       final widest = widestWord(context, text, style);
       if (widest <= c.maxWidth) return Txt(text, style);
-      final size = style.fontSize!;
-      final floor = size / MediaQuery.textScalerOf(context).scale(size);
-      final k = math.max(c.maxWidth / widest * 0.98, floor);
-      return Txt(text, style.copyWith(fontSize: size * k));
+      return Txt(text, _shrunk(context, style, c.maxWidth / widest * 0.98));
     },
   );
 }
