@@ -967,7 +967,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   late String _rr;
   late String _e;
   late bool _max;
-  final _weightField = GlobalKey<NumberFieldState>();
+  final _weightKey = GlobalKey<NumberFieldState>();
   late final _ticker = createTicker(_tick);
   bool _timingRight = false;
   bool _buzzed = false;
@@ -1071,7 +1071,6 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   void _commit() {
     final l = _logged;
     if (l == null) return;
-    _draft = null;
     final wt = _weight() ?? l.weight;
     final rp = _reps();
     if (wt != l.weight ||
@@ -1089,9 +1088,10 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     final wt = _weight();
     if (_logged != null) {
       Haptics.heavyImpact();
+      _draft = null;
       widget.onClear();
     } else if (wt == null) {
-      _weightField.currentState?.open();
+      _weightKey.currentState?.open();
     } else {
       _ticker.stop();
       final reps = _reps();
@@ -1122,86 +1122,134 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     );
   }
 
+  String get _name => '${widget.exName} set ${widget.index}';
+
+  bool get _short => switch (_logged) {
+    final l? => l.count < widget.targetReps,
+    null => false,
+  };
+
+  bool get _live => widget.current && _logged == null;
+
+  static String _digits(String s, int n) {
+    final d = s.replaceAll(RegExp(r'\D'), '');
+    return d.length > n ? d.substring(0, n) : d;
+  }
+
+  Widget _weightField(double width, Color fill) => NumberField(
+    key: _weightKey,
+    _w,
+    (v) {
+      setState(() => _w = _digits(v, 4));
+      widget.onWeight?.call(int.tryParse(_w));
+    },
+    label: '$_name weight',
+    placeholder: widget.defaultWeight?.toString() ?? '',
+    width: width,
+    fill: fill,
+    last: false,
+    onCommit: _commit,
+    enabled: !widget.kept,
+    live: _live,
+    onHint: _live ? widget.onWheelHint : null,
+    wheel: WheelRange(
+      0,
+      maxLb,
+      step: widget.weightStep.gcd(5),
+      start: widget.defaultWeight,
+    ),
+  );
+
+  /// The set's reps or seconds: all of them, or one side's.
+  Widget _repsField(double width, Color fill, {bool right = false}) {
+    final w = widget;
+    final side = !w.oneSided ? '' : (right ? 'right ' : 'left ');
+    final target = w.amrap && _guessR == w.targetReps
+        ? '${w.targetReps}+'
+        : '$_guessR';
+    return NumberField(
+      right ? _rr : _r,
+      (v) => setState(() {
+        _byHand(right);
+        if (right) {
+          _rr = _digits(v, 3);
+        } else {
+          _r = _digits(v, 3);
+        }
+      }),
+      label: '$_name $side${w.hold ? 'seconds' : 'reps'}',
+      placeholder: right && _r.isNotEmpty ? _r : target,
+      width: width,
+      color: _short ? RepsilonTheme.of(context).red : null,
+      fill: fill,
+      mark: !w.oneSided ? null : (right ? 'R' : 'L'),
+      onCommit: _commit,
+      enabled: !w.kept,
+      live: _live,
+      wheel: WheelRange(
+        0,
+        w.hold ? Commands.quickSeconds.last : Commands.quickReps.last,
+        start: right ? _reps() : _guessR,
+      ),
+    );
+  }
+
+  Widget _rpeField(double width, Color fill) => NumberField(
+    _e,
+    (v) => setState(() => _e = _rpeInput.hasMatch(v) ? v : _e),
+    label: '$_name RPE',
+    placeholder: '',
+    width: width,
+    decimal: true,
+    fill: fill,
+    onCommit: _commit,
+    enabled: !widget.kept,
+    live: _live,
+    wheel: WheelRange(
+      6,
+      10,
+      step: 0.5,
+      near: (widget.nearRpe ?? 8).clamp(6, 10),
+    ),
+  );
+
+  Widget _timer(bool right, Color fill) {
+    final p = RepsilonTheme.of(context);
+    final running = _ticker.isActive && _timingRight == right;
+    final side = !widget.oneSided ? '' : (right ? ' right' : ' left');
+    return Pressable(
+      onTap: () => _time(right),
+      shape: const CircleBorder(),
+      fill: running ? p.accent : fill,
+      pressedFill: p.fillPressed,
+      label: '${running ? 'Stop timer' : 'Start timer'}, $_name$side',
+      scale: Motion.smallPressScale,
+      child: SizedBox.square(
+        dimension: checkSize,
+        child: Center(
+          child: GlyphIcon(
+            running ? Glyph.pause : Glyph.play,
+            color: running ? p.onAccent : p.fg2,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final w = widget;
     final cols = w.cols;
     final logged = _logged;
-    final short = logged != null && logged.count < w.targetReps;
+    final short = _short;
     final hit = logged != null && !short;
-    final name = '${w.exName} set ${w.index}';
-    final unit = w.hold ? 'seconds' : 'reps';
+    final name = _name;
     final fill = StepPill.fillOf(context, w.current);
     final twoTimers = w.oneSided && w.hold;
-    final target = w.amrap && _guessR == w.targetReps
-        ? '${w.targetReps}+'
-        : '$_guessR';
-    final digits = RegExp(r'\D');
-    String take(String s, int n) {
-      final d = s.replaceAll(digits, '');
-      return d.length > n ? d.substring(0, n) : d;
-    }
-
-    Widget timer(bool right) {
-      final running = _ticker.isActive && _timingRight == right;
-      final side = !twoTimers ? '' : (right ? ' right' : ' left');
-      final say = '${running ? 'Stop timer' : 'Start timer'}, $name$side';
-      return Pressable(
-        onTap: () => _time(right),
-        shape: const CircleBorder(),
-        fill: running ? p.accent : fill,
-        pressedFill: p.fillPressed,
-        label: say,
-        scale: Motion.smallPressScale,
-        child: SizedBox.square(
-          dimension: checkSize,
-          child: Center(
-            child: GlyphIcon(
-              running ? Glyph.pause : Glyph.play,
-              color: running ? p.onAccent : p.fg2,
-            ),
-          ),
-        ),
-      );
-    }
-
-    final live = w.current && logged == null;
-    final counts = WheelRange(
-      0,
-      w.hold ? Commands.quickSeconds.last : Commands.quickReps.last,
-      start: _guessR,
-    );
-    Widget rpeField(double width) => NumberField(
-      _e,
-      (v) => setState(() => _e = _rpeInput.hasMatch(v) ? v : _e),
-      label: '$name RPE',
-      placeholder: '',
-      width: width,
-      decimal: true,
-      fill: fill,
-      onCommit: _commit,
-      enabled: !w.kept,
-      live: live,
-      wheel: WheelRange(6, 10, step: 0.5, near: (w.nearRpe ?? 8).clamp(6, 10)),
-    );
-    final rightField = NumberField(
-      _rr,
-      (v) => setState(() {
-        _byHand(true);
-        _rr = take(v, 3);
-      }),
-      label: '$name right $unit',
-      placeholder: _r.isEmpty ? target : _r,
-      width: cols.reps,
-      color: short ? p.red : p.fg,
-      fill: fill,
-      mark: 'R',
-      onCommit: _commit,
-      enabled: !w.kept,
-      live: live,
-      wheel: WheelRange(counts.min, counts.max, start: _reps()),
-    );
+    Widget timer(bool right) => _timer(right, fill);
+    Widget rpeField(double width) => _rpeField(width, fill);
+    final rightField = _repsField(cols.reps, fill, right: true);
     Widget under(List<Widget> content) => Row(
       spacing: Space.md,
       children: [
@@ -1235,46 +1283,8 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                       ),
                     ),
                   ),
-                  NumberField(
-                    key: _weightField,
-                    _w,
-                    (v) {
-                      setState(() => _w = take(v, 4));
-                      widget.onWeight?.call(int.tryParse(_w));
-                    },
-                    label: '$name weight',
-                    placeholder: w.defaultWeight?.toString() ?? '',
-                    width: cols.weight,
-                    fill: fill,
-                    last: false,
-                    onCommit: _commit,
-                    enabled: !w.kept,
-                    live: live,
-                    onHint: live ? w.onWheelHint : null,
-                    wheel: WheelRange(
-                      0,
-                      maxLb,
-                      step: w.weightStep.gcd(5),
-                      start: w.defaultWeight,
-                    ),
-                  ),
-                  NumberField(
-                    _r,
-                    (v) => setState(() {
-                      _byHand(false);
-                      _r = take(v, 3);
-                    }),
-                    label: w.oneSided ? '$name left $unit' : '$name $unit',
-                    placeholder: target,
-                    width: cols.reps,
-                    color: short ? p.red : p.fg,
-                    fill: fill,
-                    mark: w.oneSided ? 'L' : null,
-                    onCommit: _commit,
-                    enabled: !w.kept,
-                    live: live,
-                    wheel: counts,
-                  ),
+                  _weightField(cols.weight, fill),
+                  _repsField(cols.reps, fill),
                   if (twoTimers && !w.timerTucked) timer(false),
                   if (w.oneSided && !w.rightTucked) rightField,
                   if (w.hold && !w.rightTucked) timer(twoTimers),
