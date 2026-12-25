@@ -207,7 +207,5 @@ TextStyle fitLabels(
       )
       .reduce(math.max);
   if (widest <= width) return base;
-  final size = base.fontSize!;
-  final floor = size / scaler.scale(size);
-  return base.copyWith(fontSize: size * math.max(width / widest * 0.98, floor));
+  return _shrunk(context, base, width / widest * 0.98);
 }

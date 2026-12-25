@@ -1,0 +1,173 @@
+{
+  "rules": [
+    "barbell_from_45"
+  ],
+  "lines": {
+    "129": "{\"v\":2,\"seq\":129,\"ts\":\"2025-04-22T21:11:45+09:00\",\"type\":\"progression\",\"exercise\":\"squat\",\"tier\":\"t1\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"5x3+\",\"five_rm\":45}",
+    "130": "{\"v\":2,\"seq\":130,\"ts\":\"2025-04-22T21:11:45+09:00\",\"type\":\"progression\",\"exercise\":\"squat\",\"tier\":\"t2\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x10\"}",
+    "131": "{\"v\":2,\"seq\":131,\"ts\":\"2025-04-22T21:11:45+09:00\",\"type\":\"progression\",\"exercise\":\"squat\",\"tier\":\"cycle\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x12\",\"cycle_week\":1,\"cycle_base\":45}"
+  },
+  "steps": {
+    "14": [
+      {
+        "day": "chest",
+        "exercises": [
+          {
+            "id": "bench",
+            "name": "Bench press",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": 325,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "incline_db_press",
+            "name": "Incline dumbbell press",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": 370,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "chest_fly",
+            "name": "Cable fly",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": 290,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "tricep_pushdown",
+            "name": "Tricep pushdown",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": 15,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          }
+        ]
+      },
+      {
+        "day": "back",
+        "exercises": [
+          {
+            "id": "deadlift",
+            "name": "Deadlift",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": 210,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "barbell_row",
+            "name": "Barbell row",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": null,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "lat_pulldown",
+            "name": "Lat pulldown",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": null,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "barbell_curl",
+            "name": "Barbell curl",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": null,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          }
+        ]
+      },
+      {
+        "day": "legs",
+        "exercises": [
+          {
+            "id": "squat",
+            "name": "Squat",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": 45,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "romanian_deadlift",
+            "name": "Romanian deadlift",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": null,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "leg_press",
+            "name": "Leg press",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": null,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          },
+          {
+            "id": "calf_raise",
+            "name": "Calf raise",
+            "tier": "cycle",
+            "sets": 3,
+            "reps": 12,
+            "amrap": false,
+            "weight": null,
+            "week": 0,
+            "swappedFrom": null,
+            "wave": null
+          }
+        ]
+      }
+    ]
+  }
+}

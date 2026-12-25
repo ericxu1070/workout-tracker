@@ -1,0 +1,12 @@
+{
+  "rules": [
+    "barbell_from_45",
+    "one_sided_hold"
+  ],
+  "lines": {
+    "130": "{\"v\":2,\"seq\":130,\"ts\":\"2026-04-05T02:14:15+11:00\",\"type\":\"progression\",\"exercise\":\"deadlift\",\"tier\":\"t2\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x10\"}",
+    "131": "{\"v\":2,\"seq\":131,\"ts\":\"2026-04-05T02:14:15+11:00\",\"type\":\"progression\",\"exercise\":\"deadlift\",\"tier\":\"cycle\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x12\",\"cycle_week\":1,\"cycle_base\":45}",
+    "182": "{\"v\":2,\"seq\":182,\"ts\":\"2026-04-11T17:57:57+09:00\",\"type\":\"stretch_routine_define\",\"routine\":\"my_split\",\"name\":\"My split\",\"moves\":[{\"move\":\"hips_pigeon\",\"hold_sec\":60}]}"
+  },
+  "steps": {}
+}

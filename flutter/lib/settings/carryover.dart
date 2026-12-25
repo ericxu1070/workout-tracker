@@ -130,31 +130,31 @@ const _saved = <String, Theme>{
   'light': (mode: Mode.light, tint: Tint.graphite),
   'dark': (mode: Mode.dark, tint: Tint.graphite),
   'system': (mode: Mode.system, tint: Tint.graphite),
-  'tokyo': (mode: Mode.dark, tint: Tint.blue),
-  'midnight': (mode: Mode.dark, tint: Tint.blue),
-  'jade': (mode: Mode.dark, tint: Tint.green),
-  'catppuccin-latte': (mode: Mode.light, tint: Tint.blue),
-  'catppuccin': (mode: Mode.dark, tint: Tint.blue),
-  'city-783': (mode: Mode.dark, tint: Tint.pink),
-  'deep-ocean': (mode: Mode.dark, tint: Tint.teal),
-  'desert-dusk': (mode: Mode.dark, tint: Tint.orange),
-  'ethereal': (mode: Mode.dark, tint: Tint.blue),
-  'everforest': (mode: Mode.dark, tint: Tint.teal),
-  'flexoki-light': (mode: Mode.light, tint: Tint.blue),
-  'gruvbox': (mode: Mode.dark, tint: Tint.green),
-  'hackerman': (mode: Mode.dark, tint: Tint.green),
+  'tokyo': (mode: Mode.dark, tint: Tint.iris),
+  'midnight': (mode: Mode.dark, tint: Tint.iris),
+  'jade': (mode: Mode.dark, tint: Tint.pine),
+  'catppuccin-latte': (mode: Mode.light, tint: Tint.iris),
+  'catppuccin': (mode: Mode.dark, tint: Tint.iris),
+  'city-783': (mode: Mode.dark, tint: Tint.iris),
+  'deep-ocean': (mode: Mode.dark, tint: Tint.pine),
+  'desert-dusk': (mode: Mode.dark, tint: Tint.pine),
+  'ethereal': (mode: Mode.dark, tint: Tint.iris),
+  'everforest': (mode: Mode.dark, tint: Tint.pine),
+  'flexoki-light': (mode: Mode.light, tint: Tint.iris),
+  'gruvbox': (mode: Mode.dark, tint: Tint.pine),
+  'hackerman': (mode: Mode.dark, tint: Tint.pine),
   'kanagawa': (mode: Mode.dark, tint: Tint.graphite),
   'last-horizon': (mode: Mode.dark, tint: Tint.graphite),
-  'lumon': (mode: Mode.dark, tint: Tint.blue),
-  'lupine': (mode: Mode.light, tint: Tint.blue),
-  'matte-black': (mode: Mode.dark, tint: Tint.orange),
-  'miasma': (mode: Mode.dark, tint: Tint.green),
-  'nord': (mode: Mode.dark, tint: Tint.blue),
-  'retro-82': (mode: Mode.dark, tint: Tint.orange),
-  'ristretto': (mode: Mode.dark, tint: Tint.orange),
-  'rose-pine': (mode: Mode.light, tint: Tint.teal),
+  'lumon': (mode: Mode.dark, tint: Tint.iris),
+  'lupine': (mode: Mode.light, tint: Tint.iris),
+  'matte-black': (mode: Mode.dark, tint: Tint.pine),
+  'miasma': (mode: Mode.dark, tint: Tint.pine),
+  'nord': (mode: Mode.dark, tint: Tint.iris),
+  'retro-82': (mode: Mode.dark, tint: Tint.pine),
+  'ristretto': (mode: Mode.dark, tint: Tint.pine),
+  'rose-pine': (mode: Mode.light, tint: Tint.pine),
   'solitude': (mode: Mode.dark, tint: Tint.graphite),
-  'starship': (mode: Mode.dark, tint: Tint.orange),
+  'starship': (mode: Mode.dark, tint: Tint.pine),
   'vantablack': (mode: Mode.dark, tint: Tint.graphite),
   'white': (mode: Mode.light, tint: Tint.graphite),
 };
@@ -181,7 +181,8 @@ Theme migrateTheme(String id, String? laptop) {
   );
 }
 
-/// The tint whose Oklch hue is nearest [rgb]'s; Graphite below 0.045 chroma.
+/// Iris for [rgb]'s Oklch hue from blue round to pink, Pine for the rest, and
+/// Graphite below 0.045 chroma.
 Tint nearestTint(int rgb) {
   double channel(int shift) {
     final v = Float32List.fromList([(rgb >> shift & 0xff) / 255])[0];
@@ -198,15 +199,7 @@ Tint nearestTint(int rgb) {
   final bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
   if (sqrt(a * a + bb * bb) < 0.045) return Tint.graphite;
   final h = (atan2(bb, a) * 57.29577951308232 + 360) % 360;
-  Tint? best;
-  var bestD = double.infinity;
-  for (final t in Tint.values) {
-    if (t.hue case final hue?) {
-      final d = min((h - hue).abs(), 360 - (h - hue).abs());
-      if (d < bestD) (best, bestD) = (t, d);
-    }
-  }
-  return best!;
+  return h > 27.5 && h < 232.5 ? Tint.pine : Tint.iris;
 }
 
 double _cbrt(double x) {

@@ -1,0 +1,16 @@
+{
+  "rules": [
+    "barbell_from_45",
+    "unlogged_not_failed"
+  ],
+  "lines": {
+    "124": "{\"v\":2,\"seq\":124,\"ts\":\"2025-05-03T00:24:11Z\",\"type\":\"progression\",\"exercise\":\"deadlift\",\"tier\":\"t2\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x10\"}",
+    "125": "{\"v\":2,\"seq\":125,\"ts\":\"2025-05-03T00:24:11Z\",\"type\":\"progression\",\"exercise\":\"deadlift\",\"tier\":\"cycle\",\"kind\":\"initial\",\"to_weight\":45,\"to_stage\":\"3x12\",\"cycle_week\":1,\"cycle_base\":45}"
+  },
+  "dropped": [
+    139
+  ],
+  "steps": {
+    "10": 1
+  }
+}

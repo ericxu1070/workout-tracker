@@ -19,6 +19,7 @@ import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'account_tab.dart' show LatestPhoto, TileOutline, photoCount;
 import 'align.dart';
+import 'film.dart';
 import 'framing.dart';
 import 'landmarks.dart';
 import 'linked_shelf.dart';
@@ -599,7 +600,7 @@ final class PhotoAlbum with ChangeNotifier {
 /// each with its thumbnail, and open to their own photos. Edit also
 /// renames, reorders and deletes them. The photos show newest first, each
 /// opens full screen to swipe between or delete with undo; Compare sets
-/// two side by side, and Play timelapse shows them in order. Take photo
+/// two in one frame with a line to drag, and Play timelapse shows them in order. Take photo
 /// opens [lens] with the last photo of the same group, or the last
 /// ungrouped one, over it as a guide, or the system camera where there is
 /// no [lens]. With a [gallery], an empty album says how to show photos an
@@ -646,7 +647,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
   ({int? id, String name, List<Meal>? shots})? _naming;
   int? _viewing;
   Framing? _framing;
-  List<Meal>? _picked;
   List<Meal>? _selected;
   var _moving = false;
   var _comparing = false;
@@ -661,7 +661,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   /// The photos Photos was asked to delete, until it has.
   List<Meal>? _going;
 
-  /// What the open photo or timelapse opened with. It pages through these
+  /// What the open photo, Compare or timelapse opened with. It pages through these
   /// alone, so photos that arrive meanwhile never move it to another one.
   List<Meal>? _kept;
   Timer? _undoTimer;
@@ -691,11 +691,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
       _kept = _kept?.map(_now).toList();
       _going = _going?.map(_now).toList();
       _deleted = _deleted?.map(_now).toList();
-      _picked = _picked?.map(_now).toList();
       _selected = _selected?.map(_now).toList();
       _shots = _list();
       if (open != null) _show(open, next: _going?.contains(open) ?? false);
       if (_playing && _lapse.isEmpty) _leave();
+      if (_comparing && _lapse.length < 2) _leave();
     });
   }
 
@@ -720,6 +720,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   /// Closes the open photo or timelapse and takes in what arrived meanwhile.
   void _leave() {
     _viewing = null;
+    _comparing = false;
     _playing = false;
     _aligning = false;
     _kept = null;
@@ -756,7 +757,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
   void _openGroup(int? id) => setState(() {
     _group = id;
     _shots = _list();
-    _picked = null;
     _selected = null;
     _note = null;
   });
@@ -1003,18 +1003,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
     _shots = _list();
   });
 
-  void _pick(Meal shot) => setState(() {
-    final picked = _picked ?? [];
-    _picked = picked.contains(shot)
-        ? [
-            for (final s in picked)
-              if (s != shot) s,
-          ]
-        : picked.length < 2
-        ? [...picked, shot]
-        : [picked.last, shot];
-  });
-
   void _select(Meal shot) => setState(() {
     final selected = _selected ?? [];
     final left = [
@@ -1031,7 +1019,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
       _group != null ||
       _viewing != null ||
       _comparing ||
-      _picked != null ||
       _selected != null ||
       _shooting ||
       _playing;
@@ -1042,8 +1029,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   ];
 
   void _back() {
-    if (_picked == null &&
-        _selected == null &&
+    if (_selected == null &&
         !_shooting &&
         !_playing &&
         !_comparing &&
@@ -1064,16 +1050,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
       } else if (_playing) {
         _leave();
       } else if (_comparing) {
-        _comparing = false;
+        _leave();
       } else if (_viewing != null) {
         _leave();
         _note = null;
       } else if (_editing) {
         _editing = false;
-      } else if (_selected != null) {
-        _selected = null;
       } else {
-        _picked = null;
+        _selected = null;
       }
     });
   }
@@ -1116,8 +1100,16 @@ class _ProgressScreenState extends State<ProgressScreen> {
               Positioned.fill(child: _frame(context, _shots[v], f)),
           ],
           if (_comparing)
-            if (_picked case [final a, final b])
-              Positioned.fill(child: _compare(context, a, b, today)),
+            Positioned.fill(
+              child: CompareView(
+                key: ValueKey(_lapse.length),
+                album: _album,
+                shots: _lapse,
+                frames: filmFrames([for (final s in _lapse) s.at.date], today),
+                dateOf: (s) => Fmt.shortDate(s.at.date, today),
+                onBack: _back,
+              ),
+            ),
           if (_playing) ...[
             Positioned.fill(
               child: TimelapseView(
@@ -1337,9 +1329,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   Widget _grid(BuildContext context, Day today) {
     final p = RepsilonTheme.of(context);
-    final picked = _picked;
     final selected = _selected;
-    final busy = picked != null || selected != null;
+    final busy = selected != null;
     final name = _groupName;
     final top = name == null;
     final groups = _album.groups;
@@ -1369,31 +1360,21 @@ class _ProgressScreenState extends State<ProgressScreen> {
                       ),
                       PillButton('New group', () => _name(null, '', selected)),
                     ]
-                  : picked == null
-                  ? [
+                  : [
                       PillButton(
                         'Add photo',
                         () => setState(() => _adding = true),
                         primary: true,
                         glyph: Glyph.plus,
                       ),
-                      if (_shots.length >= 2)
+                      if (_lapse.length >= 2)
                         PillButton(
                           'Compare',
-                          () => setState(() => _picked = []),
+                          () => setState(() {
+                            _kept = [..._shots];
+                            _comparing = true;
+                          }),
                         ),
-                    ]
-                  : [
-                      PillButton(
-                        'Cancel',
-                        () => setState(() => _picked = null),
-                      ),
-                      PillButton(
-                        'Compare',
-                        () => setState(() => _comparing = true),
-                        primary: true,
-                        enabled: picked.length == 2,
-                      ),
                     ],
             ),
         ],
@@ -1427,10 +1408,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
               final l? when l.unasked =>
                 'New photos stay in this app, and deleting the app deletes '
                     'them.',
-              _? =>
-                'New photos stay in this app, and deleting the app deletes '
-                    'them. To keep them in the Photos app, allow all photos for '
-                    'Repsilon in Settings.',
+              _? => picker.allowInSettings,
               null =>
                 'Photos you take are in your gallery under '
                     '${widget.gallery?.body ?? bodyFolder} and back up with '
@@ -1497,15 +1475,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
               PillButton('Play timelapse', _play, glyph: Glyph.play),
               const SizedBox(height: Space.lg),
             ],
-            if (busy)
+            if (selected != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: Space.md),
-                child: Txt(switch ((picked?.length, selected?.length)) {
-                  (0, _) => 'Pick two photos to compare.',
-                  (1, _) => 'Pick one more.',
-                  (_?, _) => 'Ready to compare.',
-                  (_, final n) => '$n selected',
-                }, TextStyles.headline),
+                child: Txt('${selected.length} selected', TextStyles.headline),
               ),
             LayoutBuilder(
               builder: (context, c) {
@@ -1536,17 +1509,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
                           shot,
                           Fmt.shortDate(shot.at.date, today),
                           framing: _album.framing(shot.file),
-                          picked:
-                              picked?.contains(shot) ??
-                              selected?.contains(shot),
-                          onTap: () => picked != null
-                              ? _pick(shot)
-                              : selected != null
-                              ? _select(shot)
-                              : _view(shot),
-                          onLongPress: picked == null
-                              ? () => _select(shot)
-                              : null,
+                          picked: selected?.contains(shot),
+                          onTap: () =>
+                              selected != null ? _select(shot) : _view(shot),
+                          onLongPress: () => _select(shot),
                         ),
                       ),
                   ],
@@ -1702,63 +1668,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
       ),
     ),
   );
-
-  Widget _compare(BuildContext context, Meal a, Meal b, Day today) {
-    final p = RepsilonTheme.of(context);
-    final pair = a.at.isBefore(b.at) ? [a, b] : [b, a];
-    return ColoredBox(
-      color: p.bg,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          Space.lg,
-          MediaQuery.paddingOf(context).top,
-          Space.lg,
-          Space.lg + MediaQuery.paddingOf(context).bottom,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            NavRow(onBack: _back),
-            Txt('Compare', TextStyles.largeTitle),
-            const SizedBox(height: Space.lg),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: Space.sm,
-                children: [
-                  for (final shot in pair)
-                    Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, c) => Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: Space.sm,
-                          children: [
-                            MealPhoto(
-                              shot.file,
-                              shot.at,
-                              maxHeight: c.maxHeight * 0.75,
-                              radius: Radii.lg,
-                              label:
-                                  'Progress photo, '
-                                  '${Fmt.shortDate(shot.at.date, today)}',
-                            ),
-                            Txt(
-                              Fmt.shortDate(shot.at.date, today),
-                              TextStyles.headline,
-                              align: TextAlign.center,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _Tile extends StatelessWidget {
@@ -1775,7 +1684,7 @@ class _Tile extends StatelessWidget {
   final String date;
   final Framing framing;
 
-  /// Null outside Compare's picking and selection.
+  /// Null outside selection.
   final bool? picked;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
