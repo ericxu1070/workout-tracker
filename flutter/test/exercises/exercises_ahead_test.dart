@@ -130,6 +130,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 500));
         expect(Stills.drawn, before);
         leave([AppLifecycleState.inactive, AppLifecycleState.resumed]);
+        await tester.pump();
       });
       expect(drawn, 1);
       expect(at(old, _moves[5]).existsSync(), isTrue);
