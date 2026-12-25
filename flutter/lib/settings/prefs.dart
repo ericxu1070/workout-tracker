@@ -181,6 +181,10 @@ final class Prefs {
   bool get restAlerts => _get(_p, 'rest_alerts', true);
   set restAlerts(bool v) => _set(_p, 'rest_alerts', v);
 
+  /// Whether the open workout page keeps the screen on while no rest runs.
+  bool get keepScreenOn => _get(_p, 'keep_screen_on', true);
+  set keepScreenOn(bool v) => _set(_p, 'keep_screen_on', v);
+
   /// Whether the first rest already asked to allow notifications.
   bool get restAsked => _get(_p, 'rest_asked', false);
   set restAsked(bool v) => _set(_p, 'rest_asked', v);
