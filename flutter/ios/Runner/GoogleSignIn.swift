@@ -34,7 +34,7 @@ final class GoogleSignIn: NSObject, ASWebAuthenticationPresentationContextProvid
 
   private func request(_ clientId: String) async throws -> [String: String] {
     let suffix = ".apps.googleusercontent.com"
-    guard clientId.range(of: "^[0-9A-Za-z-]+\\.apps\\.googleusercontent\\.com$", options: .regularExpression) != nil
+    guard clientId.range(of: "^[0-9a-z-]+\\.apps\\.googleusercontent\\.com$", options: .regularExpression) != nil
     else { throw Failure(code: "failed", message: "Not an iOS client id") }
     let scheme = "com.googleusercontent.apps.\(clientId.dropLast(suffix.count))"
     let redirect = "\(scheme):/oauthredirect"
@@ -50,6 +50,9 @@ final class GoogleSignIn: NSObject, ASWebAuthenticationPresentationContextProvid
     ])
     let page = Self.google("https://accounts.google.com/o/oauth2/v2/auth", standIn: "auth")
     let answer = try await signInPage(URL(string: "\(page)?\(ask)")!, scheme: scheme)
+    guard answer.absoluteString.hasPrefix("\(redirect)?") else {
+      throw Failure(code: "failed", message: "The answer came to another address")
+    }
     let items = URLComponents(url: answer, resolvingAgainstBaseURL: false)?.queryItems ?? []
     func item(_ name: String) -> String? { items.first { $0.name == name }?.value }
     guard item("state") == state else { throw Failure(code: "failed", message: "The state does not match") }
