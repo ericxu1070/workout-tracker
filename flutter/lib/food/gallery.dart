@@ -47,7 +47,11 @@ GalleryItem _item(Object? raw) {
 enum GalleryAccess { full, partial, none }
 
 /// The builds whose photos live under [galleryRoot], the app in use.
-const releasePackages = {'dev.gzclp.tracker', 'dev.gzclp.tracker.flutter'};
+const releasePackages = {
+  'dev.gzclp.tracker',
+  'dev.gzclp.tracker.flutter',
+  'dev.gzclp.repsilon',
+};
 
 /// Where every other build keeps its photos, so a test build never lists,
 /// writes or moves the photos of the app in use.
@@ -72,11 +76,18 @@ final class Gallery {
   String get body => '$root/Body';
 
   /// The photos right in [folder], or with [deep] in the folders under it.
-  Future<List<GalleryItem>> list(String folder, {bool deep = false}) async => [
+  /// On iOS also the [known] ones, each in the folder last seen, while they
+  /// are in Photos but in none of its albums.
+  Future<List<GalleryItem>> list(
+    String folder, {
+    bool deep = false,
+    Map<String, String>? known,
+  }) async => [
     for (final raw
         in await channel.invokeListMethod<Object?>('galleryList', {
               'folder': folder,
               'deep': deep,
+              'known': ?known,
             }) ??
             const [])
       _item(raw),
@@ -97,6 +108,11 @@ final class Gallery {
       'takenMs': at.epochSecond * 1000,
     }),
   );
+
+  /// The file [uri]'s item names, made now from the photo in the Photos
+  /// library, downloaded when only iCloud has it; iOS only.
+  Future<File> fetch(String uri) async =>
+      File((await channel.invokeMethod<String>('galleryFetch', {'uri': uri}))!);
 
   /// [source] copied to [out], with [at] as its EXIF time when it is a JPEG
   /// with none, since MediaStore dates a photo only by its EXIF
@@ -153,9 +169,14 @@ final class Gallery {
   Future<GalleryAccess> access() async =>
       _access(await channel.invokeMethod<String>('galleryAccess'));
 
-  /// Asks Android for the photos from an earlier install.
-  Future<GalleryAccess> ask() async =>
-      _access(await channel.invokeMethod<String>('askGalleryAccess'));
+  /// Asks Android for the photos from an earlier install, or iOS for the
+  /// Photos library. iOS asks once; after that this opens the app's page in
+  /// Settings, unless [settings] is false.
+  Future<GalleryAccess> ask({bool settings = true}) async => _access(
+    await channel.invokeMethod<String>('askGalleryAccess', {
+      'settings': settings,
+    }),
+  );
 
   static GalleryAccess _access(String? s) =>
       GalleryAccess.values.asNameMap()[s] ?? GalleryAccess.none;
@@ -180,6 +201,9 @@ final class GalleryShelf implements PhotoShelf {
   List<Shelved> get items => [
     for (final i in _items) (file: File(i.path), folder: _folder(i.folder)),
   ];
+
+  @override
+  List<({String name, String folder})> get unseen => const [];
 
   String _folder(String folder) =>
       folder == root ? '' : folder.substring(root.length + 1);

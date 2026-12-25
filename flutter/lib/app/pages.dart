@@ -268,9 +268,10 @@ final class Pages {
           onPass: () =>
               kept.pass.passes.isEmpty ? editPass(context) : passes(context),
           photos: [
-            for (final m in kept.album.photos.meals())
+            for (final m in kept.album.shots)
               if (!kept.album.missing(m.file)) m,
           ],
+          hiddenPhotos: kept.album.hidden(),
           framing: kept.album.framing,
           onPhotos: () => progress(context),
         ),
@@ -643,7 +644,6 @@ final class Pages {
           lens: kit.lens,
           learn: kit.learn,
           forget: kit.forget,
-          onMeals: (meals) => model.meals = [for (final m in meals) m.at],
           scanNoticeSeen: prefs.scanNoticeSeen,
           onScanNoticeSeen: () =>
               model.changeSettings((p) => p.scanNoticeSeen = true),
