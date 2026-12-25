@@ -7,7 +7,13 @@ import 'harness.dart';
 
 void main() {
   /// Opens the sheet at [from]; what it answers lands in the list.
-  Future<List<LocalTime?>> ask(WidgetTester tester, LocalTime from) async {
+  Future<List<LocalTime?>> ask(
+    WidgetTester tester,
+    LocalTime from, {
+    bool to24 = false,
+  }) async {
+    tester.platformDispatcher.alwaysUse24HourFormatTestValue = to24;
+    addTearDown(tester.platformDispatcher.clearAlwaysUse24HourTestValue);
     tester.view
       ..devicePixelRatio = 2
       ..physicalSize = const Size(720, 1560);
@@ -50,6 +56,56 @@ void main() {
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(answers, [(hour: 0, minute: 0), (hour: 12, minute: 0)]);
+  });
+
+  testWidgets('on a 24-hour clock every hour answers itself', (tester) async {
+    final answers = await ask(tester, (hour: 0, minute: 7), to24: true);
+    expect(find.text('AM'), findsNothing);
+    for (var hour = 0; hour < 24; hour++) {
+      await type(tester, 'Hour', '$hour');
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      expect(find.text('00'), findsOneWidget);
+    }
+    expect(answers, [for (var h = 0; h < 24; h++) (hour: h, minute: 7)]);
+    await type(tester, 'Hour', '24');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(answers, hasLength(24));
+  });
+
+  testWidgets('Done while a number still glides answers what shows', (
+    tester,
+  ) async {
+    final answers = await ask(tester, (hour: 9, minute: 30));
+    await tester.fling(field('Minute'), const Offset(0, -60), 900);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('Done'));
+    await tester.pump();
+    final shown = [
+      for (var m = 31; m < 60; m++)
+        if (find.text('$m').evaluate().isNotEmpty) m,
+    ];
+    await tester.pumpAndSettle();
+    expect(answers.single!.hour, 9);
+    expect(answers.single!.minute, greaterThan(31));
+    expect(shown, contains(answers.single!.minute));
+  });
+
+  testWidgets('an emptied hour cannot be Done until it turns', (tester) async {
+    final answers = await ask(tester, (hour: 9, minute: 30));
+    await type(tester, 'Hour', '');
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(answers, isEmpty);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await turn(tester, 'Hour', -1);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(answers, [(hour: 11, minute: 30)]);
   });
 
   testWidgets('Cancel answers nothing, and a typed 13 cannot be Done', (
