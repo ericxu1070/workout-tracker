@@ -661,16 +661,24 @@ Future<File> firstAndLast(
   final rec = ui.PictureRecorder();
   final canvas = Canvas(rec)..drawPaint(Paint()..color = Shades.black);
   for (final (i, s) in pair.indexed) {
-    final codec = await ui.instantiateImageCodec(await s.file.readAsBytes());
+    final to = lineUp(album, pair, s.file);
+    final zoom = to == null ? 1.0 : Offset(to.a, to.b).distance;
+    final codec = await ui.instantiateImageCodecWithSize(
+      await ui.ImmutableBuffer.fromFilePath(s.file.path),
+      getTargetSize: (w, h) {
+        final drawn = cover(box, Size(w.toDouble(), h.toDouble())).width * zoom;
+        return ui.TargetImageSize(
+          width: math.min(w, math.max(1, drawn.ceil())),
+        );
+      },
+    );
     final image = (await codec.getNextFrame()).image;
     codec.dispose();
     canvas
       ..save()
       ..translate(i * box.width, 0)
       ..clipRect(Offset.zero & box);
-    if (lineUp(album, pair, s.file) case final to?) {
-      canvas.transform(alignMatrix(to, box.width).storage);
-    }
+    if (to != null) canvas.transform(alignMatrix(to, box.width).storage);
     paintImage(
       canvas: canvas,
       rect: Offset.zero & box,
@@ -679,8 +687,11 @@ Future<File> firstAndLast(
       filterQuality: FilterQuality.medium,
     );
     canvas.restore();
+    image.dispose();
   }
-  final image = await rec.endRecording().toImage(width * 2, box.height.round());
+  final picture = rec.endRecording();
+  final image = await picture.toImage(width * 2, box.height.round());
+  picture.dispose();
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   return File(
@@ -762,10 +773,15 @@ class ShareChoices extends StatelessWidget {
         ),
       ),
     ),
-    Shared.photo => Image.file(
-      shot.file,
-      fit: BoxFit.cover,
-      excludeFromSemantics: true,
+    Shared.photo => LayoutBuilder(
+      builder: (context, c) => Image(
+        image: TileImage(
+          shot.file,
+          c.biggest * MediaQuery.devicePixelRatioOf(context),
+        ),
+        fit: BoxFit.cover,
+        excludeFromSemantics: true,
+      ),
     ),
   };
 

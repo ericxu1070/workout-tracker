@@ -117,6 +117,7 @@ final class Channels {
           return result(FlutterMethodNotImplemented)
         }
         guard let top = Channels.top() else {
+          if let made { try? FileManager.default.removeItem(at: made) }
           return result(FlutterError(code: "no_window", message: nil, details: nil))
         }
         let sheet = UIActivityViewController(activityItems: [item], applicationActivities: nil)

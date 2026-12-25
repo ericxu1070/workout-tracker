@@ -18,16 +18,15 @@ object Share {
 
     private fun dir(context: Context) = File(context.cacheDir, "share")
 
-    /** Deletes copies older than a day, by when any app has read them. */
+    /** Deletes copies older than a day, by when they were made. */
     fun sweep(context: Context) {
-        dir(context).listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - KEEP_MS }?.forEach(File::delete)
+        dir(context).listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - KEEP_MS }?.forEach(File::deleteRecursively)
     }
 
     /** Sends a copy of [file] from the cache folder other apps may be let into, so none ever sees where the photos are. */
     fun intent(context: Context, file: File): Intent {
         sweep(context)
-        val dir = dir(context).apply { mkdirs() }
-        val copy = File(dir, file.name)
+        val copy = File(dir(context), "${System.currentTimeMillis()}/${file.name}").apply { parentFile!!.mkdirs() }
         file.inputStream().use { from -> copy.outputStream().use { from.copyTo(it) } }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.share", copy)
         val type = when (file.extension.lowercase()) {
