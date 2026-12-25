@@ -29,7 +29,9 @@
 		D7816505551A361780E6CC59 /* AppLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13E25A82E14EA9059C221AE /* AppLink.swift */; };
 		F4B0A10000000000000000B1 /* Channels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A1 /* Channels.swift */; };
 		F4B0A10000000000000000B2 /* Notices.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A2 /* Notices.swift */; };
+		F4B0A10000000000000010B2 /* PhotoLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000010A2 /* PhotoLibrary.swift */; };
 		F4B0A10000000000000000B3 /* Screen.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A3 /* Screen.swift */; };
+		F4B0A10000000000000000B9 /* GlassBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A9 /* GlassBar.swift */; };
 		F4B0A10000000000000000B4 /* BarcodeScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A4 /* BarcodeScanner.swift */; };
 		F4B0A10000000000000000B5 /* ShrinkPhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A5 /* ShrinkPhoto.swift */; };
 		F4B0A10000000000000000B6 /* Timelapse.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B0A10000000000000000A6 /* Timelapse.swift */; };
@@ -102,7 +104,9 @@
 		F45E5B35BDF8ED9F01BB703A /* LiveNotices.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiveNotices.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000000A1 /* Channels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Channels.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000000A2 /* Notices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notices.swift; sourceTree = "<group>"; };
+		F4B0A10000000000000010A2 /* PhotoLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibrary.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000000A3 /* Screen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen.swift; sourceTree = "<group>"; };
+		F4B0A10000000000000000A9 /* GlassBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassBar.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000000A4 /* BarcodeScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeScanner.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000000A5 /* ShrinkPhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShrinkPhoto.swift; sourceTree = "<group>"; };
 		F4B0A10000000000000000A6 /* Timelapse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Timelapse.swift; sourceTree = "<group>"; };
@@ -186,7 +190,9 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				F4B0A10000000000000000A2 /* Notices.swift */,
+				F4B0A10000000000000010A2 /* PhotoLibrary.swift */,
 				F4B0A10000000000000000A3 /* Screen.swift */,
+				F4B0A10000000000000000A9 /* GlassBar.swift */,
 				F4B0A10000000000000000A4 /* BarcodeScanner.swift */,
 				F4B0A10000000000000000A5 /* ShrinkPhoto.swift */,
 				F4B0A10000000000000000A6 /* Timelapse.swift */,
@@ -375,7 +381,9 @@
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				F4B0A10000000000000000B2 /* Notices.swift in Sources */,
+				F4B0A10000000000000010B2 /* PhotoLibrary.swift in Sources */,
 				F4B0A10000000000000000B3 /* Screen.swift in Sources */,
+				F4B0A10000000000000000B9 /* GlassBar.swift in Sources */,
 				F4B0A10000000000000000B4 /* BarcodeScanner.swift in Sources */,
 				F4B0A10000000000000000B5 /* ShrinkPhoto.swift in Sources */,
 				F4B0A10000000000000000B6 /* Timelapse.swift in Sources */,

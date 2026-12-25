@@ -40,18 +40,26 @@ enum Timelapse {
   }
 
   static func save(
-    photos: [URL], dates: [String], slotMs: Int, fade: Bool, aligns: [CGAffineTransform?]
+    photos: [URL], dates: [String], slotMs: Int, fade: Bool, aligns: [CGAffineTransform?], folder: String
   ) async throws -> String {
-    let access = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
-    guard access == .authorized || access == .limited else { throw PhotoError("Photos is not allowed", code: "not_allowed") }
+    if !PhotoLibrary.shared.allowed {
+      let access = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+      guard access == .authorized || access == .limited else {
+        throw PhotoError("Photos is not allowed", code: "not_allowed")
+      }
+    }
     let out = FileManager.default.temporaryDirectory
       .appendingPathComponent("timelapse-\(Int(Date().timeIntervalSince1970 * 1000)).mp4")
     defer { try? FileManager.default.removeItem(at: out) }
     try await encode(photos: photos, dates: dates, slotMs: slotMs, fade: fade, aligns: aligns, out: out)
     var id: String?
     try await PHPhotoLibrary.shared().performChanges {
-      id = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: out)?
-        .placeholderForCreatedAsset?.localIdentifier
+      guard
+        let video = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: out)?
+          .placeholderForCreatedAsset
+      else { return }
+      id = video.localIdentifier
+      PhotoLibrary.shared.shelve(video, folder)
     }
     guard let id else { throw PhotoError("Could not save to Photos") }
     return id

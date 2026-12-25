@@ -9,6 +9,8 @@ import '../log/standing.dart';
 import '../log/stats.dart';
 import '../log/time.dart';
 import '../log/builtins.dart';
+import '../log/events.dart';
+import '../workout/format.dart';
 
 /// A single logged: [lb] lifted once in the workout at [at].
 final class Single {
@@ -52,15 +54,19 @@ List<Single> testedMaxes(ExerciseLog log, List<Stamp> times) {
 }
 
 /// What a standing ranks: [lb], from the heaviest recent single when
-/// [tested], else the best estimated 1RM.
+/// tested, else the best estimated 1RM, which the set [from] gives.
 final class Rated {
-  const Rated(this.lb, this.tested);
+  const Rated(this.lb, {this.from});
 
   final int lb;
-  final bool tested;
+  final SetLogged? from;
 
-  /// "Tested 1RM 315 lb" or "Estimated 1RM 320 lb".
-  String get what => '${tested ? 'Tested' : 'Estimated'} 1RM $lb lb';
+  /// "Tested 1RM 315 lb" or "Estimated 1RM 271 lb from 240 lb × 4".
+  String get what => switch (from) {
+    null => 'Tested 1RM $lb lb',
+    final s =>
+      'Estimated 1RM $lb lb from ${loadTimes(s.weight, '${s.actualReps}')}',
+  };
 }
 
 /// The number [log]'s standing ranks, from its last [standingDays] days: the
@@ -81,12 +87,15 @@ Rated? rated(ExerciseLog log) {
     for (final x in done)
       if (x.testedSingle) x.weight,
   ]);
-  final estimate = most([
-    for (final x in done)
-      if (x.actualReps > 1) epleyInt(x.weight, x.actualReps),
-  ]);
-  if (single != null && single >= (estimate ?? 0)) return Rated(single, true);
-  return estimate == null ? null : Rated(estimate, false);
+  Rated? estimate;
+  for (final x in done) {
+    if (x.actualReps < 2) continue;
+    final e = epleyInt(x.weight, x.actualReps);
+    if (estimate == null || e > estimate.lb) estimate = Rated(e, from: x);
+  }
+  return single != null && single >= (estimate?.lb ?? 0)
+      ? Rated(single)
+      : estimate;
 }
 
 /// Each competition lift's [rated] number; a lift never logged is left out.
@@ -170,8 +179,9 @@ String normsSource() =>
     'Compared with the first raw, drug-tested meet of '
     '${thousands(Norms.lifters)} lifters, ${Norms.fromYear} to '
     '${Norms.toYear}, from OpenPowerlifting. Yours is your heaviest single '
-    'of the last $standingDays days, or your best estimated 1RM from more '
-    'reps if that is higher; theirs are single lifts judged in competition.';
+    'at RPE 10 or marked Max attempt in the last $standingDays days, or your '
+    'best estimated 1RM from more reps if that is higher; theirs are single '
+    'lifts judged in competition.';
 
 /// Every exercise [state] knows and has not logged, A to Z, less any merged
 /// into another.

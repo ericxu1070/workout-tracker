@@ -39,6 +39,7 @@ class AccountTab extends StatelessWidget {
     this.passes = const [],
     required this.onPass,
     this.photos = const [],
+    this.hiddenPhotos = 0,
     this.framing = wholeFraming,
     required this.onPhotos,
   });
@@ -64,6 +65,9 @@ class AccountTab extends StatelessWidget {
 
   /// The progress photos, oldest first, which [onPhotos] opens.
   final List<Meal> photos;
+
+  /// How many more progress photos need access to Photos to show.
+  final int hiddenPhotos;
 
   /// How each of [photos] sits in its tile.
   final Framing Function(File) framing;
@@ -94,6 +98,7 @@ class AccountTab extends StatelessWidget {
               AccountTiles(
                 passes: passes,
                 photos: photos,
+                hidden: hiddenPhotos,
                 framing: framing,
                 onPass: onPass,
                 onPhotos: onPhotos,
@@ -209,6 +214,21 @@ class _Link extends StatelessWidget {
   }
 }
 
+/// The count of [n] photos and of the [hidden] ones that need access to
+/// Photos, or null with neither.
+String? photoCount(int n, int hidden) {
+  final shown = switch (n) {
+    0 => null,
+    1 => '1 photo',
+    _ => '$n photos',
+  };
+  if (hidden == 0) return shown;
+  return [
+    ?shown,
+    '$hidden ${hidden == 1 ? 'needs' : 'need'} access',
+  ].join(', ');
+}
+
 /// The gym passes and the progress photos as two tiles: the first pass's
 /// barcode with the count when there are more, or a barcode's outline until
 /// there is one, and the newest photo with the count, or a camera's outline
@@ -219,6 +239,7 @@ class AccountTiles extends StatelessWidget {
     super.key,
     required this.passes,
     required this.photos,
+    this.hidden = 0,
     this.framing = wholeFraming,
     required this.onPass,
     required this.onPhotos,
@@ -226,6 +247,9 @@ class AccountTiles extends StatelessWidget {
 
   final List<GymPass> passes;
   final List<Meal> photos;
+
+  /// How many more photos need access to Photos to show.
+  final int hidden;
   final Framing Function(File) framing;
   final VoidCallback onPass;
   final VoidCallback onPhotos;
@@ -247,27 +271,27 @@ class AccountTiles extends StatelessWidget {
         [final p] => PassMark(p),
         [final p, ...] => Stack(
           fit: StackFit.expand,
-          children: [PassMark(p), _Count(passes.length)],
+          children: [PassMark(p), _Count('${passes.length}')],
         ),
       },
       onTap: onPass,
     ),
     VisualTile(
       label: 'Progress photos',
-      said: switch (photos.length) {
-        0 => 'Progress photos, none yet',
-        1 => 'Progress photos, 1 photo',
-        final n => 'Progress photos, $n photos',
-      },
+      said:
+          'Progress photos, '
+          '${photoCount(photos.length, hidden) ?? 'none yet'}',
       picture: switch (photos) {
         [..., final last] => LatestPhoto(
           last.file,
           photos.length,
           framing: framing(last.file),
+          needsAccess: hidden > 0,
         ),
         [] => TileOutline(
           (color) =>
               GlyphIcon(Glyph.camera, color: color, size: Sizes.tileGlyph),
+          needsAccess: hidden > 0,
         ),
       },
       onTap: onPhotos,
@@ -332,16 +356,28 @@ class _Modules extends CustomPainter {
 /// What a tile shows before there is anything of yours: an outline drawn
 /// in the accent, centered on the fill.
 class TileOutline extends StatelessWidget {
-  const TileOutline(this.outline, {super.key});
+  const TileOutline(this.outline, {super.key, this.needsAccess = false});
 
   final Widget Function(Color color) outline;
+
+  /// Whether what belongs here is there, but the app may not read it.
+  final bool needsAccess;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     return ColoredBox(
       color: p.fill,
-      child: Center(child: outline(p.accent)),
+      child: Center(
+        child: needsAccess
+            ? Txt(
+                'Needs access',
+                TextStyles.footnote,
+                color: p.fg2,
+                align: TextAlign.center,
+              )
+            : outline(p.accent),
+      ),
     );
   }
 }
@@ -349,10 +385,19 @@ class TileOutline extends StatelessWidget {
 /// A progress photo placed by its [framing], with [count] at its corner:
 /// the newest on Account, a group's thumbnail on its tile.
 class LatestPhoto extends StatelessWidget {
-  const LatestPhoto(this.file, this.count, {super.key, this.framing = whole});
+  const LatestPhoto(
+    this.file,
+    this.count, {
+    super.key,
+    this.framing = whole,
+    this.needsAccess = false,
+  });
 
   final File file;
   final int count;
+
+  /// Whether more photos are in the Photos app, which the app may not read.
+  final bool needsAccess;
   final Framing framing;
 
   @override
@@ -360,58 +405,39 @@ class LatestPhoto extends StatelessWidget {
     fit: StackFit.expand,
     children: [
       FramedPhoto(file, framing: framing),
-      PositionedDirectional(
-        end: Space.sm,
-        bottom: Space.sm,
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            color: withAlpha(Shades.black, 0.6),
-            shape: const StadiumBorder(),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Space.sm,
-              vertical: Space.xs / 2,
-            ),
-            child: Txt(
-              '$count',
-              TextStyles.tabularOf(
-                TextStyles.weighted(TextStyles.caption, 600),
-              ),
-              color: Shades.white,
-            ),
-          ),
-        ),
-      ),
+      _Count(needsAccess ? 'Needs access' : '$count'),
     ],
   );
 }
 
-/// [count] in a dark pill at the pass tile picture's bottom corner, as the
-/// photos tile shows its count.
+/// [text], a count or what it waits for, in a dark pill at a tile picture's
+/// bottom corner.
 class _Count extends StatelessWidget {
-  const _Count(this.count);
+  const _Count(this.text);
 
-  final int count;
+  final String text;
 
   @override
-  Widget build(BuildContext context) => PositionedDirectional(
-    end: Space.sm,
-    bottom: Space.sm,
-    child: DecoratedBox(
-      decoration: ShapeDecoration(
-        color: withAlpha(Shades.black, 0.6),
-        shape: const StadiumBorder(),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.sm,
-          vertical: Space.xs / 2,
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.bottomEnd,
+    child: Padding(
+      padding: const EdgeInsets.all(Space.sm),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: withAlpha(Shades.black, 0.6),
+          shape: const StadiumBorder(),
         ),
-        child: Txt(
-          '$count',
-          TextStyles.tabularOf(TextStyles.weighted(TextStyles.caption, 600)),
-          color: Shades.white,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.sm,
+            vertical: Space.xs / 2,
+          ),
+          child: Txt(
+            text,
+            TextStyles.tabularOf(TextStyles.weighted(TextStyles.caption, 600)),
+            color: Shades.white,
+            align: TextAlign.center,
+          ),
         ),
       ),
     ),
