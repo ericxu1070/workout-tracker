@@ -374,10 +374,7 @@ class _NameFieldState extends State<NameField> {
           constraints: const BoxConstraints(minHeight: Sizes.row),
           padding: const EdgeInsets.symmetric(horizontal: Space.lg),
           alignment: AlignmentDirectional.centerStart,
-          decoration: BoxDecoration(
-            color: p.fill,
-            borderRadius: BorderRadius.circular(Radii.md),
-          ),
+          foregroundDecoration: fieldEdge(p),
           child: Row(
             children: [
               Expanded(

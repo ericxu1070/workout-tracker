@@ -1,6 +1,6 @@
 part of '../components.dart';
 
-/// DESIGN rule 8: a filter chip is solid with a small radius, the accent when
+/// DESIGN rule 8: a filter chip is outlined, and solid in the text's color when
 /// [selected]; never a pill, never glass. A chip that opens a list ends in
 /// [glyph]. A label too wide for the row wraps to two lines.
 class FilterChip extends StatelessWidget {
@@ -20,23 +20,27 @@ class FilterChip extends StatelessWidget {
   /// The width a chip reading [text], with no glyph, takes, at the text
   /// size the reader chose.
   static double widthOf(BuildContext context, String text) => math.max(
-    textWidth(context, text, TextStyles.subhead) + 2 * Space.sm,
+    textWidth(context, text, TextStyles.subhead) + 2 * Space.md,
     Sizes.tapTarget,
   );
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final fg = selected ? p.onAccent : p.fg;
+    final fg = selected ? p.bg : p.fg;
     return Pressable(
       onTap: onTap,
-      fill: selected ? p.accent : p.fill,
+      fill: selected ? p.fg : Shades.clear,
+      border: selected ? null : p.edge,
+      borderWidth: Sizes.hairline,
       pressedFill: selected ? Shades.pressedTint : p.fillPressed,
       selected: selected,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.sm,
-          vertical: Sizes.chipPadding,
+        padding: EdgeInsetsDirectional.fromSTEB(
+          Space.md,
+          Sizes.chipPadding,
+          glyph == null ? Space.md : Space.sm,
+          Sizes.chipPadding,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -121,7 +125,7 @@ class Dropdown<T> extends StatefulWidget {
   final T selected;
   final ValueChanged<T> onPick;
 
-  /// The chip in the accent, for a choice away from the default.
+  /// The chip shown picked, for a choice away from the default.
   final bool active;
 
   @override
