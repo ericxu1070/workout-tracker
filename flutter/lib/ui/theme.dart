@@ -807,8 +807,9 @@ abstract final class Sizes {
   /// its key.
   static const helpsStroke = 1.5;
 
-  /// The least a frame of the photo strip narrows to, and the least height
-  /// the photo over it takes.
+  /// The camera button, the least a frame of the photo strip narrows to, and
+  /// the least height the photo over it takes.
+  static const shutter = 60.0;
   static const filmFrame = 26.0;
   static const filmPhoto = 200.0;
   static const keyDot = 10.0;
