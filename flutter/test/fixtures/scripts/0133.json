@@ -1,0 +1,15 @@
+{"seed":133,"steps":[
+{"at":"2024-08-11T01:31:35-11:00","cmd":"setup","args":{"fiveRm":{"bench":165,"ohp":355,"deadlift":475,"squat":2000000},"program":"gzclp"},"n":131},
+{"at":"2024-08-11T01:36:52-11:00","cmd":"quickLog","args":{"name":"Hip thrusts","sets":0,"reps":5,"weight":220,"right":1},"n":0},
+{"at":"2024-08-11T02:15:41-11:00","cmd":"estimate","args":{"ex":{"id":"lat_pulldown","name":"Lat pulldown","tier":"t3","sets":3,"reps":15,"amrap":true,"weight":null,"week":null,"swappedFrom":null,"wave":null}},"expect":null},
+{"at":"2024-08-11T02:15:41-11:00","cmd":"editWeight","args":{"ex":{"id":"lat_pulldown","name":"Lat pulldown","tier":"t3","sets":3,"reps":15,"amrap":true,"weight":null,"week":null,"swappedFrom":null,"wave":null},"weight":75},"n":1},
+{"at":"2024-08-11T06:49:37-11:00","cmd":"copySplit","args":{"from":"bro","name":"My gzclp"},"n":1},
+{"at":"2024-08-11T07:37:49-11:00","cmd":"dayList","args":{"program":"my_gzclp","day":"nope"},"expect":null},
+{"at":"2024-08-15T07:43:35-11:00","cmd":"start","args":{},"n":1},
+{"at":"2024-08-15T10:18:04-11:00","cmd":"swap","args":{"ex":{"id":"lat_pulldown","name":"Lat pulldown","tier":"t3","sets":3,"reps":15,"amrap":true,"weight":75,"week":null,"swappedFrom":null,"wave":null,"src":"session","i":2},"name":"Lat pulldown"},"n":0},
+{"at":"2024-08-15T10:18:23-11:00","cmd":"startCardio","args":{"name":"\u03a3\u039f\u03a6\u0399\u0391\u03a3","sets":3,"reps":10,"weight":20,"activity":{"id":"cricket","name":"Cricket"},"durationSec":1800,"ex":{"id":"bench","name":"Bench press","tier":"t2","sets":3,"reps":10,"amrap":false,"weight":105,"week":null,"swappedFrom":null,"wave":null,"src":"session","i":1},"setIndex":3},"n":0},
+{"at":"2024-08-15T10:18:23-11:00","cmd":"setWeight","args":{"ex":{"id":"squat","name":"Squat","tier":"t1","sets":5,"reps":3,"amrap":true,"weight":1700000,"week":null,"swappedFrom":null,"wave":null,"src":"session","i":0},"setIndex":1},"expect":1700000},
+{"at":"2024-08-15T10:18:23-11:00","cmd":"logSet","args":{"ex":{"id":"squat","name":"Squat","tier":"t1","sets":5,"reps":3,"amrap":true,"weight":1700000,"week":null,"swappedFrom":null,"wave":null,"src":"session","i":0},"setIndex":1,"reps":3,"weight":1700000,"rest":{"t1":180,"t2":120,"t3":60,"cycle":90,"custom":120}},"n":1},
+{"at":"2024-08-15T10:20:19-11:00","cmd":"editWeight","args":{"ex":{"id":"squat","name":"Squat","tier":"t1","sets":5,"reps":3,"amrap":true,"weight":1700000,"week":null,"swappedFrom":null,"wave":null,"src":"session","i":0},"weight":1699995},"n":1},
+{"at":"2024-08-15T10:20:47-11:00","cmd":"logSet","args":{"ex":{"id":"squat","name":"Squat","tier":"t1","sets":5,"reps":3,"amrap":true,"weight":1699995,"week":null,"swappedFrom":null,"wave":null,"src":"session","i":0},"setIndex":2,"reps":3,"weight":1699995,"rest":{"t1":180,"t2":120,"t3":60,"cycle":90,"custom":120},"rpe":11.0},"n":1}
+]}
