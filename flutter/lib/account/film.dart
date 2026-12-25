@@ -8,7 +8,6 @@ import '../food/food_log.dart';
 import '../log/time.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
-import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'align.dart';
 import 'framing.dart' show TileImage;
@@ -857,12 +856,18 @@ class ShareChoices extends StatelessWidget {
         ],
         if (note case final n?) Txt(n, TextStyles.footnote, color: p.red),
         if (onSave case final save? when kind == Shared.timelapse)
-          PillPair(
-            'Save video',
-            save,
-            busy ? 'Making video' : 'Send',
-            onSend,
-            enabled: !busy,
+          TwoUp(
+            fit: TwoUpFit.halvesOrStacked,
+            gap: Space.md,
+            children: [
+              PillButton('Save video', save, onSurface: true, enabled: !busy),
+              PillButton(
+                busy ? 'Making video' : 'Send',
+                onSend,
+                primary: true,
+                enabled: !busy,
+              ),
+            ],
           )
         else
           PillButton('Send', onSend, primary: true, enabled: !busy),

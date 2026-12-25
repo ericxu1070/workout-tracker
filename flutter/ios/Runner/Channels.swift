@@ -122,9 +122,15 @@ final class Channels {
         }
         let sheet = UIActivityViewController(activityItems: [item], applicationActivities: nil)
         if let made {
-          sheet.completionWithItemsHandler = { activity, done, _, _ in
-            // A dismissed extension calls this first with an activity, and the sheet stays up.
-            if activity == nil || done { try? FileManager.default.removeItem(at: made) }
+          sheet.completionWithItemsHandler = { [weak sheet] activity, done, _, _ in
+            if activity == nil || done {
+              try? FileManager.default.removeItem(at: made)
+              return
+            }
+            // A cancelled activity goes back to the sheet, which still needs the file, or as Print does closes it for good.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+              if sheet?.presentingViewController == nil { try? FileManager.default.removeItem(at: made) }
+            }
           }
         }
         if let popover = sheet.popoverPresentationController {
