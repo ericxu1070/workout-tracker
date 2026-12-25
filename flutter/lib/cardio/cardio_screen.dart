@@ -274,6 +274,7 @@ class _CardioScreenState extends State<CardioScreen> {
                 () => setState(() => _discard = null),
                 _confirmDiscard,
                 destructive: true,
+                afterCircle: true,
               ),
             ],
           ),
@@ -532,8 +533,14 @@ class _CardioRunScreenState extends State<CardioRunScreen> {
     return PageFrame(
       bottom: BottomBar(
         children: [
-          PillButton('Discard cardio', widget.onDiscard, danger: true),
-          PillButton('Stop cardio', widget.onStop, primary: true),
+          PillWithRound(
+            PillButton('Stop cardio', widget.onStop, primary: true),
+            glyph: Glyph.trash,
+            label: 'Discard cardio',
+            onTap: widget.onDiscard,
+            danger: true,
+            onSurface: false,
+          ),
         ],
       ),
       children: [
@@ -899,24 +906,18 @@ class CardioStopSheet extends StatelessWidget {
             writes: true,
           )
         else
-          TwoUp(
-            fit: TwoUpFit.halvesOrStacked,
-            gap: Space.md,
-            children: [
-              PillButton(
-                'Delete cardio',
-                onDelete,
-                onSurface: true,
-                danger: true,
-              ),
-              PillButton(
-                'Save cardio',
-                onSave,
-                primary: true,
-                enabled: ok,
-                writes: true,
-              ),
-            ],
+          PillWithRound(
+            PillButton(
+              'Save cardio',
+              onSave,
+              primary: true,
+              enabled: ok,
+              writes: true,
+            ),
+            glyph: Glyph.trash,
+            label: 'Delete cardio',
+            onTap: onDelete,
+            danger: true,
           ),
       ],
     );

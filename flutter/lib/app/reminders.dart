@@ -128,7 +128,8 @@ Map<HabitKind, List<DateTime>> reminderTimes(
           };
   }
 
-  ({int wakeSec, int hours}) pace(Day d) {
+  final paces = <Day, ({int wakeSec, int hours})>{};
+  ({int wakeSec, int hours}) pace(Day d) => paces[d] ??= () {
     final wake = habits.predictedWakeTime(d);
     return WaterLog.paceHours(
       state,
@@ -137,7 +138,11 @@ Map<HabitKind, List<DateTime>> reminderTimes(
       fromMin: prefs.waterFromMinutes,
       untilMin: prefs.waterUntilMinutes,
     );
-  }
+  }();
+
+  final goals = <Day, int>{};
+  int goalMl(Day d) =>
+      goals[d] ??= WaterLog.goalMl(state, d, prefs.waterGoalOverrideMl);
 
   Iterable<DateTime> waterChecks() sync* {
     for (var i = 0; i < reminderDays; i++) {
@@ -156,7 +161,7 @@ Map<HabitKind, List<DateTime>> reminderTimes(
       at,
       wakeSec: wakeSec,
       activeHours: hours,
-      goalMl: WaterLog.goalMl(state, at.date, prefs.waterGoalOverrideMl),
+      goalMl: goalMl(at.date),
     );
   }
 

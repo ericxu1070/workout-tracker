@@ -306,7 +306,7 @@ void main() {
     await tester.tap(find.byKey(ValueKey('weighIn/${newest.id}')));
     await tester.pumpAndSettle();
     expect(find.text('Edit weigh-in'), findsOneWidget);
-    await tester.tap(find.text('Delete weigh-in'));
+    await tester.tap(find.bySemanticsLabel('Delete weigh-in'));
     await tester.pumpAndSettle();
     expect(
       r.lines(),

@@ -208,11 +208,12 @@ class BesideOrUnder extends StatelessWidget {
 }
 
 /// How a [TwoUp] lays out its two children.
-enum TwoUpFit { besideOrUnder, halvesOrStacked }
+enum TwoUpFit { besideOrUnder, halvesOrStacked, mainAndRound }
 
 /// Two children side by side while they fit, else stacked: [TwoUpFit.besideOrUnder]
 /// for a label and its value, [TwoUpFit.halvesOrStacked] for two equal pills
-/// (the second, the primary, goes on top when stacked).
+/// (the second, the primary, goes on top when stacked),
+/// [TwoUpFit.mainAndRound] for a pill with a square as high as it at its end.
 class TwoUp extends MultiChildRenderObjectWidget {
   const TwoUp({
     super.key,
@@ -293,6 +294,23 @@ class _RenderTwoUp extends RenderBox
           Size(w, b.size.height + _gap + a.size.height),
         );
       }
+      return;
+    }
+    if (_fit == TwoUpFit.mainAndRound) {
+      var side = b.getMaxIntrinsicWidth(double.infinity);
+      // Twice: a wider square narrows the pill, which can wrap its label.
+      for (var i = 0; i < 2; i++) {
+        side = math.max(side, a.getMaxIntrinsicHeight(w - _gap - side));
+      }
+      a.layout(
+        BoxConstraints.tightFor(width: w - _gap - side)
+            .copyWith(minHeight: side),
+        parentUsesSize: true,
+      );
+      b.layout(BoxConstraints.tight(Size.square(side)), parentUsesSize: true);
+      _at(a, 0, 0);
+      _at(b, w - side, 0);
+      size = constraints.constrain(Size(w, a.size.height));
       return;
     }
     b.layout(BoxConstraints(maxWidth: w), parentUsesSize: true);

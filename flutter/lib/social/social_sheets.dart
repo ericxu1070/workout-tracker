@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../account/social.dart';
 import '../account/social_model.dart';
 import '../ui/components.dart';
+import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'social_screen.dart';
@@ -55,17 +56,21 @@ class _SocialSheetContentState extends State<SocialSheetContent> {
         const SheetTitle('Add a friend', body: sendConsent),
         CodeField(_typed, (v) => setState(() => _typed = v)),
         ?notice(),
-        PillPair(
-          'Cancel',
-          widget.onClose,
-          ui.busy == SocialBusy.sending
-              ? SocialBusy.sending.label
-              : 'Send request',
-          () => switch (friendCode(_typed)) {
-            final c? => widget.onSend(c),
-            null => null,
-          },
-          enabled: friendCode(_typed) != null && ui.busy == null,
+        PillWithRound(
+          PillButton(
+            ui.busy == SocialBusy.sending
+                ? SocialBusy.sending.label
+                : 'Send request',
+            () => switch (friendCode(_typed)) {
+              final c? => widget.onSend(c),
+              null => null,
+            },
+            primary: true,
+            enabled: friendCode(_typed) != null && ui.busy == null,
+          ),
+          glyph: Glyph.x,
+          label: 'Cancel',
+          onTap: widget.onClose,
         ),
       ],
       Rename() => [
@@ -79,15 +84,21 @@ class _SocialSheetContentState extends State<SocialSheetContent> {
           placeholder: 'Your name',
         ),
         ?notice(),
-        PillPair(
-          'Cancel',
-          widget.onClose,
-          ui.busy == SocialBusy.saving ? SocialBusy.saving.label : 'Save name',
-          () => switch (displayName(_typed)) {
-            final n? => widget.onRename(n),
-            null => null,
-          },
-          enabled: displayName(_typed) != null && ui.busy == null,
+        PillWithRound(
+          PillButton(
+            ui.busy == SocialBusy.saving
+                ? SocialBusy.saving.label
+                : 'Save name',
+            () => switch (displayName(_typed)) {
+              final n? => widget.onRename(n),
+              null => null,
+            },
+            primary: true,
+            enabled: displayName(_typed) != null && ui.busy == null,
+          ),
+          glyph: Glyph.x,
+          label: 'Cancel',
+          onTap: widget.onClose,
         ),
       ],
       AcceptRequest(:final person) => [

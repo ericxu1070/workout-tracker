@@ -2,7 +2,8 @@ part of '../components.dart';
 
 /// A 52 dp pill: [primary] on the accent, [destructive] on red, [danger] a
 /// red label on a neutral pill, otherwise the card's fill ([onSurface] for
-/// one on a sheet or card). Its label takes up to two lines.
+/// one on a sheet or card). Its label takes up to two lines. [PillButton.round]
+/// is a circle showing only its glyph, [text] its spoken label.
 class PillButton extends StatelessWidget {
   const PillButton(
     this.text,
@@ -15,8 +16,22 @@ class PillButton extends StatelessWidget {
     this.destructive = false,
     this.danger = false,
     this.writes = false,
-  });
+  }) : round = false;
 
+  const PillButton.round(
+    this.text,
+    this.onTap, {
+    super.key,
+    required Glyph this.glyph,
+    this.onSurface = false,
+    this.danger = false,
+  }) : round = true,
+       primary = false,
+       enabled = true,
+       destructive = false,
+       writes = false;
+
+  final bool round;
   final String text;
   final VoidCallback onTap;
   final bool primary;
@@ -48,36 +63,44 @@ class PillButton extends StatelessWidget {
         : p.fg;
     return Pressable(
       onTap: onTap,
-      shape: _stadium,
+      shape: round ? _circle : _stadium,
       fill: fill,
       pressedFill: primary || destructive ? Shades.pressedTint : p.fillPressed,
       enabled: enabled,
       writes: writes,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: Sizes.pill),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.xl),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (glyph case final g?) ...[
-                GlyphIcon(g, color: fg, size: Sizes.smallGlyph),
-                const SizedBox(width: Space.sm),
-              ],
-              Flexible(
-                child: Txt(
-                  text,
-                  TextStyles.headline,
-                  color: fg,
-                  maxLines: 2,
-                  align: TextAlign.center,
+      label: round ? text : null,
+      child: round
+          ? SizedBox.square(
+              dimension: Sizes.pill,
+              child: Center(
+                child: GlyphIcon(glyph!, color: fg, size: Sizes.buttonGlyph),
+              ),
+            )
+          : ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Sizes.pill),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Space.xl),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (glyph case final g?) ...[
+                      GlyphIcon(g, color: fg, size: Sizes.smallGlyph),
+                      const SizedBox(width: Space.sm),
+                    ],
+                    Flexible(
+                      child: Txt(
+                        text,
+                        TextStyles.headline,
+                        color: fg,
+                        maxLines: 2,
+                        align: TextAlign.center,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
+            ),
     );
   }
 }
