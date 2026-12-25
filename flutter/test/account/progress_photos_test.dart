@@ -872,13 +872,43 @@ void main() {
     await tester.tap(find.text('Take photo').last);
     await settle(tester);
     expect(find.bySemanticsLabel('Last progress photo'), findsNothing);
-    await tester.tap(find.text('Take photo'));
+    await tester.tap(find.bySemanticsLabel('Take photo').last);
     await settle(tester);
     expect(lens.shots, 1);
     expect(shelf.album.chosen(1)?.path, endsWith('/Biceps/$thumbnailName'));
     expect(shelf.files, hasLength(4));
     expect(shelf.album.photos.meals(), hasLength(3));
     expect(find.text('No Biceps photos yet'), findsOneWidget);
+  });
+
+  testWidgets('a camera that cannot start says so with no guide over it, and '
+      'Library beside the shutter still adds a photo', (tester) async {
+    await screen(tester);
+    final shelf = Shelf().seeded();
+    shelf.source.picks.add([shelf.picked()]);
+    await tester.pumpWidget(
+      host(
+        ProgressScreen(
+          album: shelf.album,
+          source: shelf.source,
+          now: () => now,
+          takenAt: (_) async => null,
+          onBack: () {},
+          lens: FakeLens(shelf)..fail = true,
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.text('Add photo'));
+    await settle(tester);
+    await tester.tap(find.text('Take photo'));
+    await settle(tester);
+    expect(find.textContaining('The camera could not start.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Last progress photo'), findsNothing);
+    await tester.tap(find.text('Library'));
+    await settle(tester);
+    expect(shelf.files, hasLength(4));
+    expect(find.textContaining('The camera could not start.'), findsNothing);
   });
 
   testWidgets('a photo taken in a group stays in it when Back leaves the '
