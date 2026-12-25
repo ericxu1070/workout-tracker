@@ -84,7 +84,7 @@ class _TimeSheetState extends State<_TimeSheet> {
                 ? const WheelRange(0, 23, start: 0, digits: 2)
                 : const WheelRange(1, 12, start: 12),
           ),
-          Txt(':', TextStyles.title3),
+          ExcludeSemantics(child: Txt(':', TextStyles.title3)),
           NumberField(
             _minute,
             (v) => setState(() => _minute = _digits(v)),
