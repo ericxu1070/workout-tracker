@@ -1411,10 +1411,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
               final l? when l.unasked =>
                 'New photos stay in this app, and deleting the app deletes '
                     'them.',
-              _? =>
-                'New photos stay in this app, and deleting the app deletes '
-                    'them. To keep them in the Photos app, allow all photos for '
-                    'Repsilon in Settings.',
+              _? => picker.allowInSettings,
               null =>
                 'Photos you take are in your gallery under '
                     '${widget.gallery?.body ?? bodyFolder} and back up with '

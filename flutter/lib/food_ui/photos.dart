@@ -142,6 +142,11 @@ Stamp? takenFrom(String? dateTime, String? offset, OffsetAt offsetAt) {
   return Stamp(Day(y, mo, d), h * 3600 + mi * 60 + s, seconds);
 }
 
+/// How to turn on access to Photos once iOS has asked and not been given it.
+const allowInSettings =
+    'New photos stay in this app, and deleting the app deletes them. To keep '
+    'them in the Photos app, allow all photos for Repsilon in Settings.';
+
 /// Why photos an earlier install saved do not show, and Allow access, which
 /// asks Android for them and then calls [onChanged]. Nothing shows
 /// while the app may read every photo. After a refusal it says what that

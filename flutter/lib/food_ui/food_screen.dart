@@ -392,6 +392,11 @@ class _FoodScreenState extends State<FoodScreen> {
     _ => false,
   };
 
+  bool get _refused => switch (widget.food.shelf) {
+    final PhotosShelf s => s.inPhotos == false && !s.unasked,
+    _ => false,
+  };
+
   int _hidden(Day day) => {
     if (widget.food.shelf case final PhotosShelf s)
       for (final h in s.hidden)
@@ -536,6 +541,11 @@ class _FoodScreenState extends State<FoodScreen> {
                 hidden: widget.food.shelf.unseen.length,
                 waiting: _waiting,
                 onChanged: widget.food.load,
+              ),
+              _? when _refused => Txt(
+                allowInSettings,
+                TextStyles.footnote,
+                color: RepsilonTheme.of(context).fg2,
               ),
               _ => null,
             },
