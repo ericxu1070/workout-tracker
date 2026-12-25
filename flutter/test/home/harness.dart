@@ -53,7 +53,7 @@ Widget home(
   OnQuickLog? onQuickLog,
   StretchCoach? coach,
 }) {
-  final p = palette ?? Palettes.of(true, Tint.blue);
+  final p = palette ?? Palettes.of(true, Tint.iris);
   void tap(String name) => taps.add(name);
   return WidgetsApp(
     color: p.accent,

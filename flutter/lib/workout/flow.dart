@@ -484,6 +484,9 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       ...set,
     ]);
     if (written.isEmpty || !mounted) return;
+    if (before.active?.at(ex, i) == null) {
+      _offerUndo('Logged ${ex.name} set $i', () => _unlog(ex, i));
+    }
     if (rest) _startRest(ex, i);
     if (unloggedSets(_after(before, set)) == 0) _cancelRest();
     final warm = rest && await _warmDue();
@@ -514,13 +517,18 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     ),
   );
 
+  /// Takes the set out of the log and stops its rest; whether it did.
+  Future<bool> _unlog(Exercise ex, int i) async {
+    final written = await _emit(Commands.clearSet(_state, ex, i));
+    if (written.isEmpty || !mounted) return false;
+    _cancelRestFor(ex, i);
+    return true;
+  }
+
   Future<void> _clear(Exercise ex, int i) async {
     final saved = _state.active?.at(ex, i);
     final top = _state.active?.clock == false;
-    final written = await _emit(Commands.clearSet(_state, ex, i));
-    if (written.isEmpty || !mounted) return;
-    _cancelRestFor(ex, i);
-    if (saved == null) return;
+    if (!await _unlog(ex, i) || saved == null) return;
     _offerUndo(
       top ? 'Cleared ${ex.name}' : 'Cleared ${ex.name} set $i',
       () => _emit(Commands.restoreSet(_state, saved.event), at: saved.ts),

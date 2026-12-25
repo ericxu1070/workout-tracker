@@ -18,20 +18,17 @@ enum Mode {
 }
 
 enum Tint {
-  // No hue: an old theme's accent (`nearestTint`) never becomes Iris.
-  iris('Iris', null),
-  graphite('Graphite', null),
-  blue('Blue', 260),
-  purple('Purple', 305),
-  pink('Pink', 355),
-  orange('Orange', 60),
-  green('Green', 155),
-  teal('Teal', 205);
+  iris('Iris'),
+  graphite('Graphite'),
+  pine('Pine');
 
-  const Tint(this.id, this.hue);
+  const Tint(this.id);
   final String id;
-  final double? hue;
 }
+
+/// Saved themes that are gone and became Pine; any other unknown one reads as
+/// the default.
+const _nowPine = {'Green', 'Teal', 'Orange'};
 
 typedef Theme = ({Mode mode, Tint tint});
 
@@ -145,7 +142,8 @@ final class Prefs {
     ),
     tint: Tint.values.firstWhere(
       (t) => t.id == _p['tint'],
-      orElse: () => defaultTheme.tint,
+      orElse: () =>
+          _nowPine.contains(_p['tint']) ? Tint.pine : defaultTheme.tint,
     ),
   );
   set theme(Theme v) {
