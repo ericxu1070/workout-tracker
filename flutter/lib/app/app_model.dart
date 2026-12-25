@@ -62,7 +62,7 @@ final class AppModel extends ChangeNotifier {
   final SyncFolder? _folder;
   final Mirror? _mirror;
   AppState _state;
-  List<Stamp> _meals;
+  List<Stamp>? _meals;
   final Prefs prefs;
   final Alarms alarms;
   final Stamp Function() clock;
@@ -83,10 +83,12 @@ final class AppModel extends ChangeNotifier {
 
   Stamp now() => clock();
 
-  /// The meal photos' times, which teach the meal reminder.
-  List<Stamp> get meals => _meals;
-  set meals(List<Stamp> v) {
+  /// The meal photos' times, which teach the meal reminder; null until the
+  /// photos are first read.
+  List<Stamp>? get meals => _meals;
+  set meals(List<Stamp>? v) {
     _meals = v;
+    if (v != null) prefs.lastMeals = v;
     notifyListeners();
     unawaited(_remind());
   }
@@ -334,7 +336,14 @@ final class AppModel extends ChangeNotifier {
   }
 
   Future<void> _remind() async {
-    final times = reminderTimes(_state, _meals, prefs, now(), offsetOf);
+    final times = reminderTimes(
+      _state,
+      _meals ?? const [],
+      prefs,
+      now(),
+      offsetOf,
+    );
+    if (_meals == null) times.remove(HabitKind.meal);
     for (final MapEntry(:key, :value) in times.entries) {
       await alarms.scheduleReminder(key, value);
     }

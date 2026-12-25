@@ -579,7 +579,7 @@ final class Pages {
   ({int wakeSec, int hours}) _pace(Day day) {
     final wake = rebuildHabits(
       model.state,
-      model.meals,
+      const [],
       model.offsetOf,
     ).predictedWakeTime(day);
     return WaterLog.paceHours(
@@ -666,7 +666,7 @@ final class Pages {
     now: model.now,
     apply: model.apply,
     pickTime: pickTime,
-    meals: model.meals,
+    meals: model.meals ?? const [],
     onOpen: (id) => session(context, id, pickTime),
     onExercise: (id) => lift(context, id),
   );

@@ -47,8 +47,8 @@ Future<Directory> filesDir() async {
 
 /// Opens the app as `AppModel.kt` does: the Kotlin app's settings carried
 /// over before anything reads them, then the log in [dir] loaded and
-/// folded, the reminders and the cardio notification set from it and from
-/// [food]'s meals, and the sync folder synced.
+/// folded, the reminders and the cardio notification set from it, and the
+/// sync folder synced. [food]'s meals are not known until [readMeals].
 Future<AppModel> startApp({
   required Stores stores,
   required Directory dir,
@@ -70,12 +70,21 @@ Future<AppModel> startApp({
     folder: folder,
     clock: clock,
     offsetOf: offsetOf,
-    meals: food?.times ?? const [],
+    meals: food == null ? const [] : null,
   );
   food?.addListener(() {
-    final times = food.times;
-    if (!listEquals(times, model.meals)) model.meals = times;
+    if (model.meals case final known?) {
+      final times = food.times;
+      if (!listEquals(times, known)) model.meals = times;
+    }
   });
   await model.open();
   return model;
+}
+
+/// Reads the list of meal photos and tells [model] the meals, those it
+/// already knew of when the list cannot be read.
+Future<void> readMeals(AppModel model, FoodLog food) async {
+  await food.load();
+  model.meals = food.times;
 }
