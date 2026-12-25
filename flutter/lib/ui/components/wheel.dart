@@ -248,9 +248,7 @@ class _Popout extends StatelessWidget {
               PhysicalShape(
                 clipper: ShapeBorderClipper(
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(
-                      Radii.md + (Radii.lg - Radii.md) * g,
-                    ),
+                    borderRadius: BorderRadius.circular(Radii.md),
                   ),
                 ),
                 clipBehavior: Clip.antiAlias,

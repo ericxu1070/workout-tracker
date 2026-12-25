@@ -729,16 +729,18 @@ abstract final class Space {
   static const x4 = 48.0;
 }
 
-/// The corner ladder, the Kotlin app's `Radius`: [xs] chart marks,
-/// [sm] area tags and small thumbnails, [md] controls, chips and figure
-/// wells, [lg] cards, grouped lists, tiles and photos, [xl] sheets and the
-/// celebration card.
+/// The corners: [md] for every control and [lg], the same, for every card,
+/// group and photo; [xl] a sheet's top and the celebration card, [sm] a small
+/// picture inside a card, [xs] chart marks. [control] is a button's shape.
 abstract final class Radii {
   static const xs = 3.0;
   static const sm = 6.0;
-  static const md = 10.0;
-  static const lg = 14.0;
+  static const md = 12.0;
+  static const lg = md;
   static const xl = 20.0;
+  static const control = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(md)),
+  );
 }
 
 /// Fixed sizes the shared controls are built to.
@@ -748,8 +750,12 @@ abstract final class Sizes {
   /// Android's least touch target, for controls a first run meets.
   static const touchTarget = 48.0;
   static const row = 52.0;
+
+  /// The three button heights: the main action, any other, and one in place,
+  /// which still takes a [tapTarget].
   static const pill = 52.0;
-  static const smallPill = 44.0;
+  static const plainPill = 44.0;
+  static const smallPill = 36.0;
   static const iconButton = 44.0;
   static const stepperButton = 64.0;
   static const trackButton = 64.0;

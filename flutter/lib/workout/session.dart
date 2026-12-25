@@ -365,7 +365,6 @@ class RpeToggle extends StatelessWidget {
     final label = shown ? 'Hide RPE' : 'Add RPE';
     return Pressable(
       onTap: onToggle,
-      shape: const StadiumBorder(),
       label: '$label for $name',
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),

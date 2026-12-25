@@ -315,7 +315,7 @@ class _SetBarState extends State<_SetBar> {
         : all.sublist(0, all.length - 1);
     final need = _sum(parts);
     final logWidth =
-        textWidth(context, 'Log', TextStyles.headline) + Space.xl * 2 + 1;
+        textWidth(context, 'Log', PillButton.mainStyle) + Space.xl * 2 + 1;
     final spare = width - need - logWidth - Space.md;
     final wide =
         short &&

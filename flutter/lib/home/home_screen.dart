@@ -256,10 +256,7 @@ class _Header extends StatelessWidget {
                 : '$count. Needs ${streak.today.missing.join(', ')}.',
             excludeSemantics: true,
             child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: p.fill,
-                shape: const StadiumBorder(),
-              ),
+              decoration: ShapeDecoration(color: p.fill, shape: Radii.control),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: Space.md,
