@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/log/commands.dart';
+import 'package:repsilon/workout/session.dart';
 
 import 'harness.dart';
 
@@ -79,6 +80,23 @@ void main() {
     await tapWrite(t, 'Log Squat set 2');
     await t.pumpAndSettle();
     expect(weight(t, 3), '190');
+    await close(t);
+  });
+
+  testWidgets('the offer moves no row', (t) async {
+    final h = squats([3]);
+    await open(t, h);
+    double top(int set) => t
+        .getTopLeft(
+          find.byWidgetPredicate((w) => w is SetRow && w.index == set).first,
+        )
+        .dy;
+    final before = [for (var i = 1; i <= 5; i++) top(i)];
+    final ex = h.state.sessionExercises().first;
+    h.write(Commands.logSet(h.state, ex, 2, 1, 190, h.clock, h.restTargets));
+    await t.pumpAndSettle();
+    expect(offer, findsOneWidget);
+    expect([for (var i = 1; i <= 5; i++) top(i)], before);
     await close(t);
   });
 }

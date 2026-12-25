@@ -210,6 +210,8 @@ class SessionScreen extends StatelessWidget {
     };
     final model = state.strengthModel();
     final r = rest;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final offer = up == null || keyboard > 0 ? null : lighter?.call(up.ex);
     final end = PillButton('End workout', onEnd);
     final page = WorkoutPage(
       overlay: undo,
@@ -218,12 +220,32 @@ class SessionScreen extends StatelessWidget {
           SwapFade(
             child: up == null
                 ? _EndInBar(end, key: const ValueKey('end'))
-                : _SetBar(
-                    sets: up.ex.scheme.sets,
-                    rest: r != null && r.remainingSec > 0 ? r : null,
-                    onSkipRest: onSkipRest,
-                    onWheelHint: onWheelHint,
-                    keyboard: MediaQuery.viewInsetsOf(context).bottom,
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SwapFade(
+                        child: offer == null
+                            ? const SizedBox(width: double.infinity)
+                            : Padding(
+                                key: const ValueKey('lighter'),
+                                padding: const EdgeInsets.only(
+                                  bottom: Space.md,
+                                ),
+                                child: Suggestion(
+                                  offer,
+                                  () => onLighter?.call(up.ex, offer),
+                                  text: 'Go lighter from here?',
+                                ),
+                              ),
+                      ),
+                      _SetBar(
+                        sets: up.ex.scheme.sets,
+                        rest: r != null && r.remainingSec > 0 ? r : null,
+                        onSkipRest: onSkipRest,
+                        onWheelHint: onWheelHint,
+                        keyboard: keyboard,
+                      ),
+                    ],
                   ),
           ),
         ],
@@ -266,8 +288,6 @@ class SessionScreen extends StatelessWidget {
                   formOnce: formOnce == ex.id && next?.tier == ex.tier,
                   onFormSeen: () => onFormSeen?.call(ex.id),
                   effort: efforts[(ex.id, ex.tier)],
-                  lighter: lighter?.call(ex),
-                  onLighter: onLighter,
                 ),
               ],
             ],
@@ -417,8 +437,6 @@ class ExerciseBlock extends StatefulWidget {
     this.formOnce = false,
     this.onFormSeen,
     this.effort,
-    this.lighter,
-    this.onLighter,
   });
 
   final AppState state;
@@ -445,8 +463,6 @@ class ExerciseBlock extends StatefulWidget {
   /// The set the effort check rated and the weight the sets after it start
   /// at, until another set is logged.
   final (int, int)? effort;
-  final int? lighter;
-  final void Function(Exercise, int)? onLighter;
 
   @override
   State<ExerciseBlock> createState() => _ExerciseBlockState();
@@ -790,18 +806,6 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
               ),
           ],
         ),
-        if (widget.lighter case final w?)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              top: Space.sm,
-              end: Space.sm,
-            ),
-            child: Suggestion(
-              w,
-              () => widget.onLighter?.call(ex, w),
-              text: 'Go lighter from here?',
-            ),
-          ),
       ],
     );
   }
