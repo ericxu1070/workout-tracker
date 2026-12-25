@@ -229,7 +229,7 @@ final class AppModel extends ChangeNotifier {
   /// with the catalog, the cardio notification and reminders set from it,
   /// and the sync folder synced.
   Future<void> open() async {
-    if (_store.bytes.isEmpty) prefs.startRemindersOff();
+    if (_store.isEmpty) prefs.startRemindersOff();
     await _dispatch(now(), Commands.merge);
     if (prefs.folderUri case final uri? when _folder != null) {
       folderName = await _folder.name(uri);

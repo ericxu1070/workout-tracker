@@ -16,7 +16,15 @@ final class Store {
   final _ended = <String>{};
   late AppState state;
 
-  List<int> get bytes => List.unmodifiable(_bytes);
+  /// How often [bytes] copied the log; counted only in debug builds.
+  static int copies = 0;
+
+  List<int> get bytes {
+    assert(++copies > 0);
+    return List.unmodifiable(_bytes);
+  }
+
+  bool get isEmpty => _bytes.isEmpty;
 
   List<Entry> dispatch(Stamp now, List<Event> Function(AppState) build) {
     final events = build(state);

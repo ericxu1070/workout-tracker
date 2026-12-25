@@ -188,6 +188,16 @@ void main() {
     expect(file.readAsBytesSync(), pure([(t0, started)]));
   });
 
+  test('opening asks whether the log is empty without copying it', () async {
+    await file.writeAsBytes(pure([(t0, started)]));
+    Store.copies = 0;
+    final model = await openModel(dir, clock);
+    await model.open();
+    await model.apply([weighIn(clock.now, 180)]);
+    expect(model.state.started, isTrue);
+    expect(Store.copies, 0);
+  });
+
   test('a Kotlin log reads as Kotlin folds it, and appends after it', () async {
     final golden = File('$fixtures/golden-log.jsonl').readAsBytesSync();
     await file.writeAsBytes(golden);
