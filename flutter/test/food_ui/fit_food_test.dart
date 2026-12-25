@@ -1,7 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/food/food_log.dart';
+import 'package:repsilon/food/gallery.dart';
 import 'package:repsilon/food/open_food_facts.dart';
+import 'package:repsilon/food/photos_shelf.dart';
 import 'package:repsilon/food/scanner.dart';
+import 'package:repsilon/food_ui/photos.dart';
 
+import '../photos/photos_shelf_test.dart' as photos;
 import '../stretch_ui/sweep.dart';
 import 'fixtures.dart';
 
@@ -9,6 +14,20 @@ void main() {
   testWidgets('the Food tab fits every width and text size', (tester) async {
     final kit = Kit().seeded();
     await sweep(tester, food(kit, Recorder(() => now, foodSeed)));
+  });
+
+  testWidgets('the Food tab after Photos is refused fits every width and text '
+      'size', (tester) async {
+    const gallery = Gallery(photos.channel);
+    final kit = Kit(
+      gallery: gallery,
+      shelf: (dir) {
+        photos.FakePhotos(dir).access = 'none';
+        return PhotosShelf(gallery, gallery.meals, DirShelf(dir));
+      },
+    );
+    await sweep(tester, food(kit, Recorder(() => now, waterSeed)));
+    expect(find.text(allowInSettings), findsOneWidget);
   });
 
   testWidgets('the Food tab keeps every word of its photo pills whole at '
