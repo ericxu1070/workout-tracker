@@ -154,8 +154,8 @@ enum Mode {
   final String label;
 }
 
-/// A theme's color: pages tinted toward [hue] (Oklch degrees), the accent
-/// drawn from it. Graphite has none.
+/// A theme's color: pages tinted toward [hue] (Oklch degrees), with its own
+/// accent. Graphite has neither: its palettes are fixed.
 enum Tint {
   iris(
     'Iris',
@@ -165,12 +165,13 @@ enum Tint {
     light: (0.5, 0.18, 290),
   ),
   graphite('Graphite', null),
-  blue('Blue', 260),
-  purple('Purple', 305),
-  pink('Pink', 355),
-  orange('Orange', 60),
-  green('Green', 155),
-  teal('Teal', 205);
+  pine(
+    'Pine',
+    70,
+    tone: 0.35,
+    dark: (0.8, 0.13, 175),
+    light: (0.48, 0.085, 180),
+  );
 
   const Tint(this.label, this.hue, {this.tone = 1, this.dark, this.light});
   final String label;
@@ -179,8 +180,7 @@ enum Tint {
   /// How much of the rule's chroma the pages and text keep.
   final double tone;
 
-  /// The accent's own Oklch lightness, chroma and hue in each mode, in place
-  /// of the rule's at [hue].
+  /// The accent's Oklch lightness, chroma and hue in each mode.
   final (double, double, double)? dark;
   final (double, double, double)? light;
 }
@@ -239,14 +239,12 @@ abstract final class Palettes {
     (0.275, 0.036),
     (0.9, 0.03),
     (0.76, 0.035),
-    (0.74, 0.15),
   ];
   static const _lightRule = [
     (0.955, 0.012),
     (0.995, 0.003),
     (0.24, 0.03),
     (0.47, 0.03),
-    (0.53, 0.16),
   ];
 
   static final Map<(bool, Tint), Palette> _made = {};
@@ -272,17 +270,16 @@ abstract final class Palettes {
     final base = dark ? _darkGraphite : _lightGraphite;
     final h = tint.hue;
     if (h == null) return base;
-    final [bg, elevated, fg, fg2, ruled] = [
+    final [bg, elevated, fg, fg2] = [
       for (final (l, c) in dark ? _darkRule : _lightRule)
         oklch(toFloat(l), toFloat(c * tint.tone), h),
     ];
-    final own = dark ? tint.dark : tint.light;
-    final accent = own == null ? ruled : oklch(own.$1, own.$2, own.$3);
+    final (al, ac0, ah) = (dark ? tint.dark : tint.light)!;
     final on = surfacesOf(bg, elevated, fg);
     const white = Color(0xFFFFFFFF);
     const black = Color(0xFF000000);
     final toward = dark ? white : black;
-    final ac = _readable(accent, on, toward);
+    final ac = _readable(oklch(al, ac0, ah), on, toward);
     final mode = dark ? 'Dark' : 'Light';
     return Palette._(
       '${mode.toLowerCase()}-${tint.label.toLowerCase()}',
@@ -559,9 +556,9 @@ const yearShadeCount = 5;
 /// (green) shades, the kinds' own day-mark hues and the activity green.
 const yearHues = (stretch: 350.0, cardio: 55.0, all: 150.0);
 
-/// The hues a year chart view takes instead when its own is within
-/// [yearHueGap] degrees of the accent's, first the one clear of every other.
-const spareHues = [255.0, 300.0, 200.0];
+/// The hue a year chart view takes instead when its own is within
+/// [yearHueGap] degrees of the accent's.
+const spareHue = 255.0;
 
 /// The fewest degrees between the hues of the year chart's deepest shades.
 const yearHueGap = 30.0;
@@ -580,24 +577,15 @@ double hueGap(double a, double b) {
 
 /// The year chart's shades over the [empty] cell: Workouts end on the
 /// [accent], the others on their [yearHues] at the accent's Oklch lightness
-/// and chroma, or on a [spareHues] one where theirs is near the accent's.
+/// and chroma, or on [spareHue] where theirs is near the accent's.
 /// Shade i of n is [empty] blended toward that end until its contrast with
 /// [empty] reaches the end's own contrast to the power i / n, so each shade
 /// is the same step deeper than the last on every scale.
 YearShades yearShades(Color empty, Color accent) {
   final [l, a, b] = _toOklab(accent);
   final c = math.sqrt(a * a + b * b);
-  final taken = [
-    hueOf(accent),
-    yearHues.stretch,
-    yearHues.cardio,
-    yearHues.all,
-  ];
-  double hue(double h) => hueGap(h, taken[0]) >= yearHueGap
-      ? h
-      : spareHues.firstWhere(
-          (s) => taken.every((t) => hueGap(s, t) >= yearHueGap),
-        );
+  final own = hueOf(accent);
+  double hue(double h) => hueGap(h, own) >= yearHueGap ? h : spareHue;
   List<Color> shades(Color deep) {
     final full = contrast(deep, empty);
     return [

@@ -1038,9 +1038,8 @@ class ReminderRows extends StatelessWidget {
   }
 }
 
-/// Light, Dark or System, and under it a swatch for each tint, the current
-/// one ringed. The swatches share one row, or two where one would give each
-/// less than a 48 dp touch target.
+/// Light, Dark or System, and under it a named swatch for each tint, the
+/// current one ringed.
 class ThemeControls extends StatelessWidget {
   const ThemeControls({super.key, required this.theme, required this.onTheme});
 
@@ -1071,42 +1070,26 @@ class ThemeControls extends StatelessWidget {
         const SizedBox(height: Space.md),
         Group(
           children: [
-            LayoutBuilder(
-              builder: (context, box) {
-                const tints = Tint.values;
-                final perRow = box.maxWidth / tints.length < 48
-                    ? (tints.length + 1) ~/ 2
-                    : tints.length;
-                return Column(
-                  children: [
-                    for (var at = 0; at < tints.length; at += perRow)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: Space.xs),
-                        child: Row(
-                          children: [
-                            for (var i = at; i < at + perRow; i++)
-                              Expanded(
-                                child: i < tints.length
-                                    ? _SwatchButton(
-                                        tints[i],
-                                        tints[i] == theme.tint,
-                                        Palettes.resolve(
-                                          Appearance(theme.mode, tints[i]),
-                                          systemDark: systemDark,
-                                        ),
-                                        ring: p.fg,
-                                        () => onTheme(
-                                          Appearance(theme.mode, tints[i]),
-                                        ),
-                                      )
-                                    : const SizedBox.shrink(),
-                              ),
-                          ],
+            Padding(
+              padding: const EdgeInsets.all(Space.xs),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final tint in Tint.values)
+                    Expanded(
+                      child: _SwatchButton(
+                        tint,
+                        tint == theme.tint,
+                        Palettes.resolve(
+                          Appearance(theme.mode, tint),
+                          systemDark: systemDark,
                         ),
+                        ring: p.fg,
+                        () => onTheme(Appearance(theme.mode, tint)),
                       ),
-                  ],
-                );
-              },
+                    ),
+                ],
+              ),
             ),
           ],
         ),
@@ -1135,44 +1118,61 @@ class _SwatchButton extends StatelessWidget {
     final swatch = swatchOf(tint, palette);
     return Pressable(
       onTap: onTap,
-      shape: const CircleBorder(),
-      label: tint.label,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(Radii.md)),
+      ),
       selected: on,
-      child: SizedBox(
-        height: 48,
-        child: Center(
-          child: Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: on
-                ? BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: ring, width: Sizes.focusRing),
-                  )
-                : null,
-            child: Container(
-              width: 26,
-              height: 26,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.xs,
+          vertical: Space.sm,
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
               alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: swatch.page,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: RepsilonTheme.of(context).separator,
-                  width: Sizes.hairline,
-                ),
-              ),
+              decoration: on
+                  ? BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: ring, width: Sizes.focusRing),
+                    )
+                  : null,
               child: Container(
-                width: 10,
-                height: 10,
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: swatch.dot,
+                  color: swatch.page,
                   shape: BoxShape.circle,
+                  border: Border.all(
+                    color: RepsilonTheme.of(context).separator,
+                    width: Sizes.hairline,
+                  ),
+                ),
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: swatch.dot,
+                    shape: BoxShape.circle,
+                  ),
                 ),
               ),
             ),
-          ),
+            const SizedBox(height: Space.xs),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Txt(
+                tint.label,
+                on
+                    ? TextStyles.weighted(TextStyles.footnote, 600)
+                    : TextStyles.footnote,
+                maxLines: 1,
+              ),
+            ),
+          ],
         ),
       ),
     );
