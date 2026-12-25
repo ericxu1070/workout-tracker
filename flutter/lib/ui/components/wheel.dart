@@ -43,7 +43,8 @@ class WheelRange {
 
 /// The numbers under a finger: [at] is where they stand, in stops, and moves
 /// with a drag, glides on after a fling and lands on a stop, which [onRest]
-/// gets. [onPass] gets each stop on the way. As a [hint] it turns by itself and lands where it began.
+/// gets. [onPass] gets each stop on the way. As a [hint] it turns by itself
+/// and lands where it began.
 class _Turn {
   _Turn(
     TickerProvider vsync, {
