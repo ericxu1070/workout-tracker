@@ -215,7 +215,10 @@ class _Popout extends StatelessWidget {
       math.max(mid.dx - width / 2, pad.left + Space.sm),
       math.max(mid.dy - tall, pad.top + Space.sm),
       math.min(mid.dx + width / 2, media.size.width - pad.right - Space.sm),
-      math.min(mid.dy + tall, media.size.height - pad.bottom - Space.sm),
+      math.min(
+        mid.dy + tall,
+        media.size.height - media.viewInsets.bottom - Space.sm,
+      ),
     ).expandToInclude(box);
     final card = Rect.lerp(box, open, g)!;
     final column = Rect.lerp(

@@ -213,7 +213,8 @@ class NumberFieldState extends State<NumberField>
   /// Opens the number pad on the field.
   void open() => _type();
 
-  bool get _turning => _turn != null && !_turn!.over;
+  /// Whether a number is under a finger or still gliding.
+  bool get turning => _turn != null && !_turn!.over;
 
   void _start({required bool hint}) {
     _drop();
@@ -249,8 +250,8 @@ class NumberFieldState extends State<NumberField>
 
   /// [by] takes the number, unless another finger is turning it.
   void _grab(GestureRecognizer by) {
-    if (_dragging && _turning) return;
-    if (!_turning) {
+    if (_dragging && turning) return;
+    if (!turning) {
       FocusManager.instance.primaryFocus?.unfocus();
       _known = true;
       _wasHinted();
@@ -263,27 +264,27 @@ class NumberFieldState extends State<NumberField>
   }
 
   void _drag(GestureRecognizer by, double dy) {
-    if (_by == by && _turning) _turn!.drag(dy);
+    if (_by == by && turning) _turn!.drag(dy);
   }
 
   void _let(GestureRecognizer by, double speed) {
     if (_by != by) return;
     _dragging = false;
     _by = null;
-    if (_turning) _turn!.drop(speed);
+    if (turning) _turn!.drop(speed);
   }
 
   /// A touch on numbers still gliding stops them, and is no tap that types.
   void _down(PointerDownEvent e) {
     _downAt = e.timeStamp;
     if (_turn case final t? when t.hint) t.rest();
-    _caught = _turning;
+    _caught = turning;
     if (_caught) _turn!.grab();
   }
 
   void _up(PointerEvent e) {
     _held = e.timeStamp - _downAt;
-    if (_caught && !_dragging && _turning) _turn!.drop(0);
+    if (_caught && !_dragging && turning) _turn!.drop(0);
   }
 
   void _tap() {
