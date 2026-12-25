@@ -926,14 +926,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   void _delete(List<Meal> shots) {
     _forget();
-    if (_album.library case final l?
-        when shots.every((s) => s.photos.every(l.holds))) {
-      setState(() {
-        _selected = null;
-        _going = shots;
-      });
-      return unawaited(_album.remove(shots).whenComplete(() => _going = null));
-    }
+    final asks = [
+      if (_album.library case final l?)
+        for (final s in shots)
+          if (s.photos.any(l.holds)) s,
+    ];
+    if (asks.isNotEmpty) return unawaited(_ask(asks, shots));
     _undoTimer = Timer(const Duration(seconds: 8), _forget);
     setState(() {
       _deleted = shots;
@@ -942,6 +940,24 @@ class _ProgressScreenState extends State<ProgressScreen> {
       _shots = _list();
       if (open != null) _show(open, next: true);
     });
+  }
+
+  /// Deletes [asks] once the user agrees to iOS's question, and only then the
+  /// rest of [shots], which Undo can bring back.
+  Future<void> _ask(List<Meal> asks, List<Meal> shots) async {
+    setState(() {
+      _selected = null;
+      _going = asks;
+    });
+    final gone = await _album.remove(asks);
+    _going = null;
+    final rest = [
+      for (final s in shots)
+        if (!asks.contains(s)) _now(s),
+    ];
+    if (!gone || rest.isEmpty) return;
+    if (mounted) return _delete(rest);
+    await _album.remove(rest);
   }
 
   void _undo() {
@@ -1328,6 +1344,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final top = name == null;
     final groups = _album.groups;
     final hidden = _album.hidden(_group);
+    final waiting =
+        top && !busy && !_editing && (_album.library?.waiting ?? false);
     return PageFrame(
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1406,6 +1424,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 'Photos you take are in the Photos app, in the Body albums of '
                     'its ${widget.gallery!.root.split('/').last} folder, and '
                     'back up with it. Photos you choose stay where they are.',
+              final l? when l.unasked =>
+                'New photos stay in this app, and deleting the app deletes '
+                    'them.',
               _? =>
                 'New photos stay in this app, and deleting the app deletes '
                     'them. To keep them in the Photos app, allow all photos for '
@@ -1421,6 +1442,16 @@ class _ProgressScreenState extends State<ProgressScreen> {
             color: p.fg2,
           ),
         ],
+        if (widget.gallery case final g? when waiting)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.xxl),
+            child: picker.GalleryAccessNote(
+              g,
+              hidden: hidden,
+              waiting: true,
+              onChanged: _album.load,
+            ),
+          ),
         if (_note case final n? when _viewing == null) ...[
           const SizedBox(height: Space.sm),
           Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),
@@ -1452,7 +1483,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
           if (_shots.isEmpty && hidden == 0 && (!top || groups.isEmpty))
             EmptyState('No ${name ?? 'progress'} photos yet'),
           if (widget.gallery case final g?
-              when hidden > 0 || top && _album.shots.isEmpty)
+              when !waiting && (hidden > 0 || top && _album.shots.isEmpty))
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Space.xxl),
               child: picker.GalleryAccessNote(

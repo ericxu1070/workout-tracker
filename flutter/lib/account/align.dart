@@ -172,6 +172,10 @@ class _AlignEditorState extends State<AlignEditor> {
   late Anchors _points = _start(0, startAnchors);
   Size? _size;
   var _moved = false;
+
+  /// What the page says until this photo has points.
+  var _unset = _notAligned;
+  static const _notAligned = 'Not aligned until you drag 1 and 2.';
   Fixed? _fixed;
   int? _placing;
   var _run = 0;
@@ -219,8 +223,9 @@ class _AlignEditorState extends State<AlignEditor> {
   /// run on these photos, one without points has only stand-ins until the
   /// user moves one; before that, leaving a photo that shows them confirms
   /// them.
-  bool get _set =>
-      _moved ||
+  bool get _set => _moved || _own;
+
+  bool get _own =>
       widget.album.anchors(_file) != null ||
       _size != null &&
           _fixed == null &&
@@ -235,6 +240,9 @@ class _AlignEditorState extends State<AlignEditor> {
     _at = i;
     _points = _start(i, _points);
     _moved = false;
+    _unset = _fixed == null || _changed.contains(_file.path)
+        ? _notAligned
+        : '${_fixed!.label} not found. $_notAligned';
   }
 
   /// Moves point [which] by [d] on the frame, never off it. A frame can
@@ -297,7 +305,7 @@ class _AlignEditorState extends State<AlignEditor> {
   String? get _status {
     final all = widget.shots.length;
     if (_placing case final n?) return 'Placing points, $n of $all';
-    if (!_set) return 'No points, set by hand';
+    if (!_set) return _size == null ? null : _unset;
     if (_fixed == null) return null;
     final set = widget.shots.where(
       (s) => s.file.path == _file.path || widget.album.anchors(s.file) != null,
@@ -313,6 +321,7 @@ class _AlignEditorState extends State<AlignEditor> {
     final ref = widget.album.reference(widget.shots);
     final last = _at == widget.shots.length - 1;
     final large = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final status = TextStyles.tabularOf(TextStyles.footnote);
     Widget photo(File f) => Image.file(
       f,
       fit: BoxFit.cover,
@@ -356,6 +365,7 @@ class _AlignEditorState extends State<AlignEditor> {
                         size,
                         which == 1 ? _points.$1 : _points.$2,
                         (d) => _move(which, box, size, d),
+                        placed: _set,
                       ),
                 ],
               );
@@ -403,10 +413,19 @@ class _AlignEditorState extends State<AlignEditor> {
                 if (_status case final s?)
                   Semantics(
                     liveRegion: _placing == null,
-                    child: Txt(
-                      s,
-                      TextStyles.tabularOf(TextStyles.footnote),
-                      color: p.fg2,
+                    child: Stack(
+                      children: [
+                        // Holds the photo still while a drag changes the text.
+                        if (_placing == null && _size != null && !_own)
+                          Visibility(
+                            visible: false,
+                            maintainSize: true,
+                            maintainAnimation: true,
+                            maintainState: true,
+                            child: Txt(_unset, status),
+                          ),
+                        Txt(s, status, color: p.fg2),
+                      ],
                     ),
                   ),
                 if (_fixed case final f? when _placing == null && _byHand > 0)
@@ -461,13 +480,23 @@ class _AlignEditorState extends State<AlignEditor> {
 /// Point [which] at [at] on a photo of [image]'s size filling [box]: a drag
 /// moves it, as do its screen-reader actions, never off the frame.
 class _Marker extends StatelessWidget {
-  const _Marker(this.which, this.box, this.image, this.at, this.onMove);
+  const _Marker(
+    this.which,
+    this.box,
+    this.image,
+    this.at,
+    this.onMove, {
+    required this.placed,
+  });
 
   final int which;
   final Size box;
   final Size image;
   final Offset at;
   final ValueChanged<Offset> onMove;
+
+  /// Whether the point is the photo's own; a stand-in shows faded.
+  final bool placed;
 
   Offset get _shown => onFrame(box, image, at);
 
@@ -503,21 +532,24 @@ class _Marker extends StatelessWidget {
         child: _Grip(
           onMove: onMove,
           child: Center(
-            child: Container(
-              width: dot,
-              height: dot,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: which == 1 ? p.accent : p.bg,
-                border: Border.all(color: p.accent, width: Sizes.focusRing),
-              ),
-              child: ExcludeSemantics(
-                child: Txt(
-                  '$which',
-                  TextStyles.footnote,
-                  color: which == 1 ? p.onAccent : p.accent,
-                  fixed: true,
+            child: Opacity(
+              opacity: placed ? 1 : 0.5,
+              child: Container(
+                width: dot,
+                height: dot,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: which == 1 ? p.accent : p.bg,
+                  border: Border.all(color: p.accent, width: Sizes.focusRing),
+                ),
+                child: ExcludeSemantics(
+                  child: Txt(
+                    '$which',
+                    TextStyles.footnote,
+                    color: which == 1 ? p.onAccent : p.accent,
+                    fixed: true,
+                  ),
                 ),
               ),
             ),

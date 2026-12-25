@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart' hide Tab, TabBar;
 
 import 'account/account_model.dart';
 import 'account/gym_pass.dart';
+import 'account/landmarks.dart';
 import 'account/linked_shelf.dart';
 import 'account/pose.dart';
 import 'account/progress_camera.dart';
@@ -175,7 +176,7 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
             })
           : null,
       lens: _phone ? PluginLens() : null,
-      findLandmarks: Platform.isAndroid ? findLandmarks : null,
+      findLandmarks: Platform.isIOS ? visionLandmarks : findLandmarks,
       brighten: brighten,
     );
 
