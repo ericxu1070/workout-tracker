@@ -637,12 +637,13 @@ void main() {
     await launch(tester, weighed());
     final g = await hold(tester);
     final m = motion(tester);
-    final food = bubbleRect(tester, 'Food').center;
+    final stretch = bubbleRect(tester, 'Stretch').center;
     final out =
-        (food - trackCenter(tester)) / (food - trackCenter(tester)).distance;
+        (stretch - trackCenter(tester)) /
+        (stretch - trackCenter(tester)).distance;
     const edge = Sizes.bubble / 2 + 16;
     Future<void> to(double d) async {
-      await g.moveTo(food + out * d);
+      await g.moveTo(stretch + out * d);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
     }
@@ -650,18 +651,18 @@ void main() {
     int ticks() => calls.where((c) => c == tickHaptic).length;
     await to(edge + 30);
     expect(ticks(), 0);
-    expect(scaleOf(tester, 'Food'), lessThan(1.3));
-    expect(m.pull(at('Food')).distance, greaterThan(1));
+    expect(scaleOf(tester, 'Stretch'), lessThan(1.3));
+    expect(m.pull(at('Stretch')).distance, greaterThan(1));
 
     await to(edge - 2);
     expect(ticks(), 1);
-    expect(scaleOf(tester, 'Food'), closeTo(1.45, 0.001));
-    expect(m.pull(at('Food')).distance, closeTo(0, 0.01));
-    final round = bubbleRect(tester, 'Food');
+    expect(scaleOf(tester, 'Stretch'), closeTo(1.45, 0.001));
+    expect(m.pull(at('Stretch')).distance, closeTo(0, 0.01));
+    final round = bubbleRect(tester, 'Stretch');
     expect(round.width, closeTo(round.height, 0.01));
     expect(round.width, closeTo(Sizes.bubble * 1.45, 0.01));
-    final finger = food + out * (edge - 2);
-    for (final l in labels.where((l) => l != 'Food')) {
+    final finger = stretch + out * (edge - 2);
+    for (final l in labels.where((l) => l != 'Stretch')) {
       expect(scaleOf(tester, l), 1, reason: l);
       final p = m.pull(at(l));
       final want = finger - bubbleRect(tester, l).center;
@@ -677,17 +678,17 @@ void main() {
     );
 
     await to(edge + 10);
-    expect(scaleOf(tester, 'Food'), closeTo(1.45, 0.001));
+    expect(scaleOf(tester, 'Stretch'), closeTo(1.45, 0.001));
     expect(ticks(), 1);
     await to(edge + 14);
-    expect(scaleOf(tester, 'Food'), lessThan(1.3));
+    expect(scaleOf(tester, 'Stretch'), lessThan(1.3));
     await to(edge + 4);
-    expect(scaleOf(tester, 'Food'), lessThan(1.3));
+    expect(scaleOf(tester, 'Stretch'), lessThan(1.3));
     expect(ticks(), 1);
     await g.up();
     await settle(tester);
     expect(trackScrim, findsNothing);
-    expect(find.byType(FoodScreen), findsNothing);
+    expect(find.byType(StretchScreen), findsNothing);
   });
 
   testWidgets('Track: Workout\'s three stay while the finger is on Workout, '

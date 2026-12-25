@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/food/food_log.dart';
 import 'package:repsilon/food/open_food_facts.dart';
 import 'package:repsilon/food/scanner.dart';
+import 'package:repsilon/food_ui/meal_sheet.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/water/water_screen.dart';
@@ -43,8 +44,10 @@ void main() {
       final log = await _open(tester, kit);
       await _tap(tester, 'Meal');
       expect(find.text('Your usual'), findsOneWidget);
-      expect(find.text('Chicken salad'), findsOneWidget);
-      expect(find.text('450–620 kcal'), findsOneWidget);
+      Finder onSheet(String s) =>
+          find.descendant(of: find.byType(MealSheet), matching: find.text(s));
+      expect(onSheet('Chicken salad'), findsOneWidget);
+      expect(onSheet('450–620 kcal'), findsOneWidget);
       expect(find.text('Salmon and rice'), findsNothing);
       final usualY = tester.getTopLeft(find.text('Your usual')).dy;
       final topY = tester.getTopLeft(find.text('Top estimates')).dy;
@@ -143,7 +146,7 @@ void main() {
       final log = await _open(tester, kit, hour: 10);
       expect(find.text('Your usual breakfast'), findsOneWidget);
       expect(find.text('Again'), findsOneWidget);
-      expect(find.bySemanticsLabel('Logged'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Logged\$')), findsOneWidget);
       await _tap(tester, 'Again');
       final e = log.state.foodEstimates[FoodLog.scanName(kit.clock)]!;
       expect((e.barcode, e.servings, e.kcalLow), (yogurt.barcode, 1.5, 225));

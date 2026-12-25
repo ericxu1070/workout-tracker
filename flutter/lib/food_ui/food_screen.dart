@@ -1080,25 +1080,28 @@ class _UsualRow extends StatelessWidget {
             label: 'Log ${est.label} again',
             writes: true,
           );
-    return GroupRow(
-      first: first,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Txt(est.label, TextStyles.body),
-              Txt(
-                kcalText(est.kcalLow, est.kcalHigh),
-                TextStyles.tabularOf(TextStyles.footnote),
-                color: p.fg2,
-              ),
-              if (stacked) ...[const SizedBox(height: Space.sm), mark],
-            ],
+    return Semantics(
+      container: true,
+      child: GroupRow(
+        first: first,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Txt(est.label, TextStyles.body),
+                Txt(
+                  kcalText(est.kcalLow, est.kcalHigh),
+                  TextStyles.tabularOf(TextStyles.footnote),
+                  color: p.fg2,
+                ),
+                if (stacked) ...[const SizedBox(height: Space.sm), mark],
+              ],
+            ),
           ),
-        ),
-        if (!stacked) mark,
-      ],
+          if (!stacked) mark,
+        ],
+      ),
     );
   }
 }
