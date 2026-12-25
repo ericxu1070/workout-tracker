@@ -34,6 +34,7 @@ android {
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
     }
     androidResources { noCompress += "tflite" }
+    testOptions { unitTests.isIncludeAndroidResources = true }
     val playtest = project.hasProperty("gzclpPlaytest")
     buildTypes.getByName("debug") {
         applicationIdSuffix = if (playtest) ".playtest" else ".debug"
@@ -63,4 +64,19 @@ dependencies {
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16.1")
+}
+
+val robolectricJars: Configuration by configurations.creating { isTransitive = false }
+dependencies { robolectricJars("org.robolectric:android-all-instrumented:15-robolectric-13954326-i7") }
+val syncRobolectricJars by tasks.registering(Sync::class) {
+    from(robolectricJars)
+    into(layout.buildDirectory.dir("robolectric-jars"))
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(syncRobolectricJars)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.path)
 }
