@@ -1194,42 +1194,33 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   }
 
   /// The set's weight, in its row or in the [bar].
-  Widget _weightField(
-    double width,
-    Color? fill, {
-    bool bar = false,
-    VoidCallback? onHint,
-  }) => NumberField(
-    key: (bar ? _barKeys : _rowKeys)[0],
-    _shown(0, bar, _w),
-    (v) {
-      _turn(() => _w = _digits(v, 4));
-      widget.onWeight?.call(int.tryParse(_w));
-    },
-    label: _label('weight', bar),
-    onHint: onHint,
-    onTurn: _pass(0, bar),
-    placeholder: widget.defaultWeight?.toString() ?? '',
-    width: width,
-    fill: fill,
-    onCommit: _commit,
-    enabled: !widget.kept,
-    live: _drags(bar),
-    wheel: WheelRange(
-      0,
-      maxLb,
-      step: widget.weightStep.gcd(5),
-      start: widget.defaultWeight,
-    ),
-  );
+  Widget _weightField(double width, {bool bar = false, VoidCallback? onHint}) =>
+      NumberField(
+        key: (bar ? _barKeys : _rowKeys)[0],
+        _shown(0, bar, _w),
+        (v) {
+          _turn(() => _w = _digits(v, 4));
+          widget.onWeight?.call(int.tryParse(_w));
+        },
+        label: _label('weight', bar),
+        onHint: onHint,
+        onTurn: _pass(0, bar),
+        placeholder: widget.defaultWeight?.toString() ?? '',
+        width: width,
+        faint: !bar && !widget.current,
+        onCommit: _commit,
+        enabled: !widget.kept,
+        live: _drags(bar),
+        wheel: WheelRange(
+          0,
+          maxLb,
+          step: widget.weightStep.gcd(5),
+          start: widget.defaultWeight,
+        ),
+      );
 
   /// The set's reps or seconds: all of them, or one side's.
-  Widget _repsField(
-    double width,
-    Color? fill, {
-    bool right = false,
-    bool bar = false,
-  }) {
+  Widget _repsField(double width, {bool right = false, bool bar = false}) {
     final w = widget;
     final side = !w.oneSided ? '' : (right ? 'right ' : 'left ');
     return NumberField(
@@ -1248,7 +1239,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
       placeholder: right && _r.isNotEmpty ? _r : _target,
       width: width,
       color: _short ? RepsilonTheme.of(context).red : null,
-      fill: fill,
+      faint: !bar && !widget.current,
       mark: !w.oneSided ? null : (right ? 'R' : 'L'),
       onCommit: _commit,
       enabled: !w.kept,
@@ -1261,27 +1252,26 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
     );
   }
 
-  Widget _rpeField(double width, Color? fill, {bool bar = false}) =>
-      NumberField(
-        key: (bar ? _barKeys : _rowKeys)[3],
-        _shown(3, bar, _e),
-        onTurn: _pass(3, bar),
-        (v) => _turn(() => _e = _rpeInput.hasMatch(v) ? v : _e),
-        label: _label('RPE', bar),
-        placeholder: '',
-        width: width,
-        decimal: true,
-        fill: fill,
-        onCommit: _commit,
-        enabled: !widget.kept,
-        live: _drags(bar),
-        wheel: WheelRange(
-          6,
-          10,
-          step: 0.5,
-          near: (widget.nearRpe ?? 8).clamp(6, 10),
-        ),
-      );
+  Widget _rpeField(double width, {bool bar = false}) => NumberField(
+    key: (bar ? _barKeys : _rowKeys)[3],
+    _shown(3, bar, _e),
+    onTurn: _pass(3, bar),
+    (v) => _turn(() => _e = _rpeInput.hasMatch(v) ? v : _e),
+    label: _label('RPE', bar),
+    placeholder: '',
+    width: width,
+    decimal: true,
+    faint: !bar && !widget.current,
+    onCommit: _commit,
+    enabled: !widget.kept,
+    live: _drags(bar),
+    wheel: WheelRange(
+      6,
+      10,
+      step: 0.5,
+      near: (widget.nearRpe ?? 8).clamp(6, 10),
+    ),
+  );
 
   /// Whether a drag on a number turns it at once: in any other row it scrolls
   /// the page, and turns the number only after a hold.
@@ -1330,8 +1320,8 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
       WidgetsBinding.instance.addPostFrameCallback((_) => _live?.changed());
     }
     Widget timer(bool right) => _timer(right, fill);
-    Widget rpeField(double width) => _rpeField(width, fill);
-    final rightField = _repsField(cols.reps, fill, right: true);
+    Widget rpeField(double width) => _rpeField(width);
+    final rightField = _repsField(cols.reps, right: true);
     Widget under(List<Widget> content) => Row(
       spacing: Space.md,
       children: [
@@ -1365,8 +1355,8 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                       ),
                     ),
                   ),
-                  _weightField(cols.weight, fill),
-                  _repsField(cols.reps, fill),
+                  _weightField(cols.weight),
+                  _repsField(cols.reps),
                   if (twoTimers && !w.timerTucked) timer(false),
                   if (w.oneSided && !w.rightTucked) rightField,
                   if (w.hold && !w.rightTucked) timer(twoTimers),

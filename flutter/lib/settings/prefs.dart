@@ -1,6 +1,8 @@
+import 'dart:math' as math;
 import 'dart:async';
 import 'dart:convert';
 
+import '../log/time.dart';
 import '../engine/plates.dart';
 import '../engine/program.dart';
 import '../log/predict.dart';
@@ -383,6 +385,17 @@ final class Prefs {
       _get<int?>(_p, 'meal_${group}_minutes', null);
   void setMealMinutes(String group, int? v) =>
       _set(_p, 'meal_${group}_minutes', v);
+
+  /// The newest meals as last read, only for the room Home keeps for them
+  /// while it opens.
+  List<Stamp> get lastMeals => [
+    for (final t in _get(_p, 'last_meals', '').split(' ')) ?Stamp.tryParse(t),
+  ];
+  set lastMeals(List<Stamp> v) => _set(
+    _p,
+    'last_meals',
+    [for (final t in v.skip(math.max(0, v.length - 100))) t.format()].join(' '),
+  );
 
   bool get waterReminder => _get(_p, 'water_reminder', false);
   set waterReminder(bool v) => _set(_p, 'water_reminder', v);

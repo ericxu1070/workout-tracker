@@ -186,7 +186,7 @@ class _Popout extends StatelessWidget {
     required this.boxed,
     required this.style,
     required this.colorOf,
-    required this.fill,
+    required this.edge,
     required this.mark,
     required this.dash,
     required this.width,
@@ -202,7 +202,7 @@ class _Popout extends StatelessWidget {
   final TextStyle boxed;
   final TextStyle style;
   final Color Function(int) colorOf;
-  final Color fill;
+  final BoxDecoration edge;
   final String? mark;
 
   /// Whether the box shows the dash for no number, or nothing.
@@ -230,6 +230,8 @@ class _Popout extends StatelessWidget {
     final media = MediaQuery.of(context);
     final pad = media.padding + media.viewInsets;
     final g = grown.value;
+    final shown = (g * 4).clamp(0.0, 1.0);
+    final solid = p.dark ? over(p.fillPressed, p.elevated) : p.elevated;
     final at = turn.at.value;
     final line = textHeight(context, '0', style);
     final pitch = math.max(line * 0.95, Sizes.wheelPitch);
@@ -266,16 +268,19 @@ class _Popout extends StatelessWidget {
                   ),
                 ),
                 clipBehavior: Clip.antiAlias,
-                elevation: Elevation.callout * g,
-                color: Color.lerp(
-                  fill,
-                  p.dark ? over(p.fillPressed, p.elevated) : p.elevated,
-                  (g * 4).clamp(0, 1),
-                )!,
+                // No shadow until the card is solid: it would show through.
+                elevation: Elevation.callout * math.max(0, (g - 0.25) / 0.75),
+                color: withAlpha(solid, solid.a * shown),
                 shadowColor: Shades.black,
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
+                    Positioned.fill(
+                      child: Opacity(
+                        opacity: 1 - shown,
+                        child: DecoratedBox(decoration: edge),
+                      ),
+                    ),
                     if (mark case final m?)
                       Positioned(
                         left: box.left - card.left + Space.md,

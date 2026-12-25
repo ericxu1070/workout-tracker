@@ -214,7 +214,8 @@ List<String> logLines(List<int> bytes) => [
     if (!isBlank(l)) l,
 ];
 
-List<String> kotlinLines(String text) => text.split(RegExp('\r\n|\n|\r'));
+List<String> kotlinLines(String text) =>
+    text.split(text.contains('\r') ? RegExp('\r\n|\n|\r') : '\n');
 
 String removePrefix(String s, String prefix) =>
     s.startsWith(prefix) ? s.substring(prefix.length) : s;

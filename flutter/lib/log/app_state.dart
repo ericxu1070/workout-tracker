@@ -652,7 +652,9 @@ final class AppState {
     return [for (final e in exercises(a.program, a.day)) performed(e)];
   }
 
-  AppState apply(Entry entry) {
+  AppState apply(Entry entry) => _apply(entry, null);
+
+  AppState _apply(Entry entry, Set<Object>? own) {
     final s = copyWith(lastSeq: lastSeq > entry.seq ? lastSeq : entry.seq);
     switch (entry.event) {
       case ProgramStart e:
@@ -792,10 +794,12 @@ final class AppState {
         final at = Stamp.tryParse(e.at);
         if (at == null) return s;
         return s.copyWith(
-          bodyWeights: {
-            ...bodyWeights,
-            e.entryId: BodyWeight(e.entryId, at, e.weight),
-          },
+          bodyWeights: _with(
+            own,
+            bodyWeights,
+            e.entryId,
+            BodyWeight(e.entryId, at, e.weight),
+          ),
         );
       case BodyWeightCleared e:
         return s.copyWith(bodyWeights: _without(bodyWeights, e.entryId));
@@ -806,7 +810,7 @@ final class AppState {
       case CardioLogged e:
         if (Stamp.tryParse(e.startedAt) == null) return s;
         return s.copyWith(
-          cardio: {...cardio, e.entryId: e.toCardio()},
+          cardio: _with(own, cardio, e.entryId, e.toCardio()),
           cardioActive: cardioActive?.id != e.entryId ? cardioActive : null,
         );
       case CardioCleared e:
@@ -887,20 +891,22 @@ final class AppState {
         final stage =
             '${sets.length}x${first.left ?? first.seconds ?? first.actualReps}';
         return s.copyWith(
-          oneOffs: {
-            ...oneOffs,
-            e.id: r.copyWith(
+          oneOffs: _with(
+            own,
+            oneOffs,
+            e.id,
+            r.copyWith(
               sets: [for (final x in sets) x.copyWith(stage: stage)],
               setTimes: [for (final _ in sets) r.startedAt],
             ),
-          },
+          ),
         );
       case OneOffCleared e:
         return s.copyWith(oneOffs: _without(oneOffs, e.id));
       case ExerciseMeta e:
         return s.copyWith(exerciseMeta: {...exerciseMeta, e.exercise: e});
       case StretchLogged e:
-        return s.copyWith(stretches: {...stretches, e.id: e});
+        return s.copyWith(stretches: _with(own, stretches, e.id, e));
       case StretchCleared e:
         return s.copyWith(stretches: _without(stretches, e.id));
       case StretchRoutineDefine e:
@@ -913,11 +919,11 @@ final class AppState {
           customStretches: _without(customStretches, e.routine),
         );
       case WaterLogged e:
-        return s.copyWith(water: {...water, e.id: e});
+        return s.copyWith(water: _with(own, water, e.id, e));
       case WaterCleared e:
         return s.copyWith(water: _without(water, e.id));
       case FoodEstimate e:
-        return s.copyWith(foodEstimates: {...foodEstimates, e.meal: e});
+        return s.copyWith(foodEstimates: _with(own, foodEstimates, e.meal, e));
       case ExerciseRemap e:
         return s.copyWith(remappedFrom: {...remappedFrom, e.from});
     }
@@ -999,15 +1005,29 @@ final class AppState {
     );
   }
 
+  /// How often an event copied a whole map; counted only in debug builds.
+  static int copies = 0;
+
   static AppState fold(Iterable<Entry> entries) {
     final all = entries.toList();
     final builtins = Builtins.of([
       for (final e in all)
         if (e.event case ExerciseDefine d) d.exercise,
     ]);
+    final own = Set<Object>.identity();
     return withoutDeleted(remapped(all, builtins))
-        .fold(AppState(builtins: builtins), (s, e) => s.apply(e));
+        .fold(AppState(builtins: builtins), (s, e) => s._apply(e, own));
   }
+}
+
+/// [m] with [v] at [key]: in place when [m] is one of [own], the maps this
+/// fold made and no state outside it holds, else a copy.
+Map<K, V> _with<K, V>(Set<Object>? own, Map<K, V> m, K key, V v) {
+  if (own != null && own.contains(m)) return m..[key] = v;
+  assert(++AppState.copies > 0);
+  final out = {...m, key: v};
+  own?.add(out);
+  return out;
 }
 
 Map<K, V> _without<K, V>(Map<K, V> m, K key) => {...m}..remove(key);

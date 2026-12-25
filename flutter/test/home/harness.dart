@@ -49,7 +49,8 @@ Widget home(
   double scale = 1,
   MuscleView view = MuscleView.sets,
   YearView year = YearView.lifting,
-  List<Stamp> meals = const [],
+  List<Stamp>? meals = const [],
+  List<Stamp>? lastMeals,
   OnQuickLog? onQuickLog,
   StretchCoach? coach,
 }) {
@@ -84,6 +85,7 @@ Widget home(
                     muscleView: view,
                     yearView: year,
                     meals: meals,
+                    lastMeals: lastMeals,
                     onStart: (_) => tap('Start'),
                     onWeighIn: () => tap('Weigh-in'),
                     onWater: () => tap('Water'),

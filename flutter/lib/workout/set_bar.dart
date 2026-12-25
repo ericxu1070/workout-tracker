@@ -210,25 +210,21 @@ class _SetBarState extends State<_SetBar> {
         head: 'lb',
         timer: false,
         min: min((row._weight() ?? 0) > 999 ? '0000' : '000', 'lb'),
-        build: (width) => row._weightField(
-          width,
-          null,
-          bar: true,
-          onHint: widget.onWheelHint,
-        ),
+        build: (width) =>
+            row._weightField(width, bar: true, onHint: widget.onWheelHint),
       ),
       (
         head: w.hold ? 'Sec' : 'Reps',
         timer: false,
         min: reps,
-        build: (width) => row._repsField(width, null, bar: true),
+        build: (width) => row._repsField(width, bar: true),
       ),
       if (w.oneSided)
         (
           head: w.hold ? 'Sec' : 'Reps',
           timer: false,
           min: reps,
-          build: (width) => row._repsField(width, null, right: true, bar: true),
+          build: (width) => row._repsField(width, right: true, bar: true),
         ),
       if (w.hold)
         (
@@ -245,7 +241,7 @@ class _SetBarState extends State<_SetBar> {
           head: 'RPE',
           timer: false,
           min: min('9.5', 'RPE'),
-          build: (width) => row._rpeField(width, null, bar: true),
+          build: (width) => row._rpeField(width, bar: true),
         ),
     ];
   }

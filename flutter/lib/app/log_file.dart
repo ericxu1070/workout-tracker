@@ -65,7 +65,7 @@ final class LogFile {
       await _write(file, FileMode.append, (f) => f.truncate(whole));
     }
     final store = Store(bytes);
-    if (whole > 0 && store.bytes.isEmpty) {
+    if (whole > 0 && store.isEmpty) {
       await file.rename('${file.path}.old');
     }
     return store;

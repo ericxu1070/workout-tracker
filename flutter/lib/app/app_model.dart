@@ -62,7 +62,7 @@ final class AppModel extends ChangeNotifier {
   final SyncFolder? _folder;
   final Mirror? _mirror;
   AppState _state;
-  List<Stamp> _meals;
+  List<Stamp>? _meals;
   final Prefs prefs;
   final Alarms alarms;
   final Stamp Function() clock;
@@ -83,10 +83,17 @@ final class AppModel extends ChangeNotifier {
 
   Stamp now() => clock();
 
-  /// The meal photos' times, which teach the meal reminder.
-  List<Stamp> get meals => _meals;
-  set meals(List<Stamp> v) {
+  /// The first listing of the photos, while it runs. A page that shows or
+  /// changes photos opens after it: from half a list, groups with photos look
+  /// empty and are dropped.
+  Future<void>? photosRead;
+
+  /// The meal photos' times, which teach the meal reminder; null until the
+  /// photos are first read.
+  List<Stamp>? get meals => _meals;
+  set meals(List<Stamp>? v) {
     _meals = v;
+    if (v != null) prefs.lastMeals = v;
     notifyListeners();
     unawaited(_remind());
   }
@@ -229,7 +236,7 @@ final class AppModel extends ChangeNotifier {
   /// with the catalog, the cardio notification and reminders set from it,
   /// and the sync folder synced.
   Future<void> open() async {
-    if (_store.bytes.isEmpty) prefs.startRemindersOff();
+    if (_store.isEmpty) prefs.startRemindersOff();
     await _dispatch(now(), Commands.merge);
     if (prefs.folderUri case final uri? when _folder != null) {
       folderName = await _folder.name(uri);
@@ -334,7 +341,14 @@ final class AppModel extends ChangeNotifier {
   }
 
   Future<void> _remind() async {
-    final times = reminderTimes(_state, _meals, prefs, now(), offsetOf);
+    final times = reminderTimes(
+      _state,
+      _meals ?? const [],
+      prefs,
+      now(),
+      offsetOf,
+    );
+    if (_meals == null && prefs.mealReminder) times.remove(HabitKind.meal);
     for (final MapEntry(:key, :value) in times.entries) {
       await alarms.scheduleReminder(key, value);
     }

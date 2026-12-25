@@ -141,17 +141,27 @@ Future<PrefStore> openFile(String name) async {
   );
 }
 
-Future<Stores> openStores() async {
-  final account = defaultTargetPlatform == TargetPlatform.iOS
+/// Every store, and what [beside] reads, side by side. On iPhone they all
+/// start only once the Keychain has answered: before the first unlock after a
+/// restart nothing can be read, and an empty read would look like a new app.
+Future<(Stores, T)> openStores<T>(Future<T> Function() beside) async {
+  final keychain = defaultTargetPlatform == TargetPlatform.iOS
       ? await KeychainStore.open(() => openFile(accountFile))
-      : await openFile(accountFile);
-  final cache = await SharedPreferencesWithCache.create(
-    cacheOptions: const SharedPreferencesWithCacheOptions(),
-  );
+      : null;
+  final (account, cache, read) = await (
+    keychain == null ? openFile(accountFile) : Future.value(keychain),
+    SharedPreferencesWithCache.create(
+      cacheOptions: const SharedPreferencesWithCacheOptions(),
+    ),
+    beside(),
+  ).wait;
   return (
-    gzclp: SharedPrefsStore(cache, 'settings.'),
-    account: account,
-    celebrations: SharedPrefsStore(cache, 'party.'),
-    carryover: SharedPrefsStore(cache, 'carryover.'),
+    (
+      gzclp: SharedPrefsStore(cache, 'settings.'),
+      account: account,
+      celebrations: SharedPrefsStore(cache, 'party.'),
+      carryover: SharedPrefsStore(cache, 'carryover.'),
+    ),
+    read,
   );
 }

@@ -77,6 +77,16 @@ double textWidth(BuildContext context, String text, TextStyle style) =>
       maxLines: 1,
     )..layout()).width;
 
+/// The outline of a box that holds a value: [Palette.edge], or a hairline
+/// where [faint]. Drawn over the box, so it takes no room from the value.
+BoxDecoration fieldEdge(Palette p, {bool faint = false}) => BoxDecoration(
+  border: Border.all(
+    color: faint ? p.separator : p.edge,
+    width: Sizes.hairline,
+  ),
+  borderRadius: BorderRadius.circular(Radii.md),
+);
+
 /// The room a [NumberField]'s L or R mark takes before its number.
 double markWidth(BuildContext context) =>
     textWidth(context, 'R', TextStyles.footnote) + Space.xs;
@@ -88,9 +98,10 @@ String? _fieldTooltip(String value, String label) =>
     ? label
     : null;
 
-/// A number in a filled field, right-aligned, [width] wide or as wide as its
-/// text needs; [mark] (L or R) sits at its start. Losing focus calls
-/// [onCommit], and so does leaving the app, which may end it. On iOS, whose
+/// A number in an outlined field, right-aligned, [width] wide or as wide as its
+/// text needs, the outline [faint] on a set that is not the current one;
+/// [mark] (L or R) sits at its start. Losing focus calls [onCommit], and so
+/// does leaving the app, which may end it. On iOS, whose
 /// number pad has no Done key, a tap outside lets go of the field.
 ///
 /// With a [wheel] a drag up or down turns the number, and the box grows into
@@ -110,7 +121,7 @@ class NumberField extends StatefulWidget {
     this.placeholder = '0',
     this.width = 88,
     this.color,
-    this.fill,
+    this.faint = false,
     this.mark,
     this.onCommit,
     this.decimal = false,
@@ -128,7 +139,7 @@ class NumberField extends StatefulWidget {
   final String placeholder;
   final double width;
   final Color? color;
-  final Color? fill;
+  final bool faint;
   final String? mark;
   final VoidCallback? onCommit;
   final bool decimal;
@@ -472,16 +483,12 @@ class NumberFieldState extends State<NumberField>
       width: width,
       constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
       padding: const EdgeInsets.symmetric(horizontal: Space.md),
-      decoration: BoxDecoration(
-        color: widget.fill ?? p.fill,
-        borderRadius: BorderRadius.circular(Radii.md),
-      ),
       foregroundDecoration: _ring
           ? BoxDecoration(
               border: Border.all(color: p.accent, width: Sizes.focusRing),
               borderRadius: BorderRadius.circular(Radii.md),
             )
-          : null,
+          : fieldEdge(p, faint: widget.faint),
       child: child,
     );
   }
@@ -580,9 +587,9 @@ class NumberFieldState extends State<NumberField>
           colorOf: (i) => _suggesting || turn.stops[i] == null
               ? p.fg3
               : widget.color ?? p.fg,
+          edge: fieldEdge(p, faint: widget.faint),
           boxed: _style,
           style: style,
-          fill: widget.fill ?? p.fill,
           mark: widget.mark,
           dash: _rest == '–',
           width: math.max(Sizes.touchTarget * 2, widest + Space.xxl * 2),
@@ -701,10 +708,7 @@ class NumberFieldState extends State<NumberField>
               width: width,
               constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
               padding: const EdgeInsets.symmetric(horizontal: Space.md),
-              decoration: BoxDecoration(
-                color: widget.fill ?? p.fill,
-                borderRadius: BorderRadius.circular(Radii.md),
-              ),
+              foregroundDecoration: fieldEdge(p, faint: widget.faint),
               child: Stack(
                 alignment: AlignmentDirectional.centerEnd,
                 children: [
@@ -766,7 +770,7 @@ class NumberFieldState extends State<NumberField>
   }
 }
 
-/// A filled 44 dp search field with a magnifier, and a clear button while
+/// An outlined 44 dp search field with a magnifier, and a clear button while
 /// it holds text. A tap anywhere outside it lets go of the keyboard, so a
 /// page opened from it, or a sheet, does not bring the keyboard back.
 class SearchField extends StatefulWidget {
@@ -809,10 +813,7 @@ class _SearchFieldState extends State<SearchField> {
       child: Container(
         constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
         padding: const EdgeInsetsDirectional.only(start: Space.md),
-        decoration: BoxDecoration(
-          color: p.fill,
-          borderRadius: BorderRadius.circular(Radii.md),
-        ),
+        foregroundDecoration: fieldEdge(p),
         child: Row(
           children: [
             GlyphIcon(Glyph.search, color: p.fg2, size: Sizes.smallGlyph),

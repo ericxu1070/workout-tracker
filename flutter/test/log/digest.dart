@@ -38,6 +38,15 @@ String digest(List<String> lines, Day today) {
   }
 }
 
+/// [digest]'s part for [state] alone, or `threw` where it cannot be printed.
+String stateDigest(AppState state, Day today) {
+  try {
+    return (_Printer()..state(state, today)).text;
+  } on Object {
+    return 'threw';
+  }
+}
+
 String num(double? d) {
   if (d == null) return 'null';
   if (d.isNaN) return 'NaN';
