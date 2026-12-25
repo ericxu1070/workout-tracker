@@ -160,11 +160,7 @@ class _TopSetsScreenState extends State<TopSetsScreen> {
               onClear: widget.onClear,
             ),
             const SizedBox(height: Space.x3),
-            PillButton(
-              'Add exercise',
-              () => setState(() => _adding = true),
-              glyph: Glyph.plus,
-            ),
+            PillButton('Add exercise', () => setState(() => _adding = true)),
           ],
         ),
         Sheet(
@@ -459,7 +455,6 @@ class _TopSetsSheetState extends State<TopSetsSheet> {
         PillButton(
           'Add exercise',
           () => setState(() => _adding = true),
-          glyph: Glyph.plus,
           onSurface: true,
         ),
         const SizedBox(height: Space.lg),
@@ -620,7 +615,6 @@ class _TopRowState extends State<TopRow> {
     final short = logged != null && logged.short;
     final hit = logged != null && !short;
     final name = '${ex.name} top set';
-    final fill = StepPill.fillOf(context, current);
     final nameStyle = TextStyles.subhead.copyWith(
       fontWeight: TextStyles.headline.fontWeight,
     );
@@ -706,9 +700,14 @@ class _TopRowState extends State<TopRow> {
                         ? p.accent
                         : short
                         ? withAlpha(p.red, 0.18)
-                        : fill,
+                        : Shades.clear,
                     pressedFill: hit ? Shades.pressedTint : p.fillPressed,
-                    border: current ? p.accent : null,
+                    border: current
+                        ? p.accent
+                        : hit || short
+                        ? null
+                        : p.edge,
+                    borderWidth: current ? Sizes.focusRing : Sizes.hairline,
                     label: logged != null ? 'Clear $name' : 'Log $name',
                     scale: Motion.smallPressScale,
                     child: SizedBox.square(

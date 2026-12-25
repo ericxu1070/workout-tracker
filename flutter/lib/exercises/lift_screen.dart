@@ -229,7 +229,6 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
                       () => setState(() => _adding = true),
                       'Quick log',
                       () => _quickLog(false),
-                      glyph: Glyph.plus,
                       enabled: state.started,
                       onSurface: false,
                       gap: Space.sm,
@@ -871,7 +870,7 @@ class _LoggedState extends State<_Logged> {
       ),
       if (!isBodyweight) ...[
         const SizedBox(height: Space.lg),
-        PillButton('Record a max', widget.onRecordMax, glyph: Glyph.plus),
+        PillButton('Record a max', widget.onRecordMax),
       ],
     ];
   }
