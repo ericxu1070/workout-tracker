@@ -18,9 +18,10 @@ Future<Recorder> _open(
   List<Event>? seed,
   int cupMl = 250,
   bool cupUsual = false,
+  int hour = 15,
 }) async {
   surface(tester, 360, 1600);
-  kit.clock = at(today, 15, 7);
+  kit.clock = at(today, hour, 7);
   final r = Recorder(() => kit.clock, seed ?? usualSeed);
   await tester.pumpWidget(app(food(kit, r, cupMl: cupMl, cupUsual: cupUsual)));
   await tester.pumpAndSettle();
@@ -97,6 +98,59 @@ void main() {
       await _tap(tester, 'Meal');
       expect(find.text('Your usual'), findsNothing);
       expect(find.text('Top estimates'), findsOneWidget);
+    });
+  });
+
+  group('Again', () {
+    testWidgets('the usual lunch logs once at one tap, with no photo, under '
+        'Lunch, and Undo takes it back', (tester) async {
+      final kit = Kit();
+      final log = await _open(tester, kit);
+      expect(find.text('Your usual lunch'), findsOneWidget);
+      expect(find.text('Oatmeal'), findsNothing);
+      await _tap(tester, 'Again');
+      expect(find.text('Again'), findsNothing);
+      expect(find.text('Lunch · 450–620 kcal'), findsOneWidget);
+      expect(
+        log.lines(),
+        asLines([
+          FoodEstimate(
+            meal: FoodLog.scanName(kit.clock),
+            label: 'Chicken salad',
+            kcalLow: 450,
+            kcalHigh: 620,
+            confirmed: true,
+          ),
+        ], kit.clock),
+      );
+      await _tap(tester, 'Undo');
+      expect(find.text('Again'), findsOneWidget);
+      expect(find.text('Lunch · 450–620 kcal'), findsNothing);
+      await _tap(tester, 'Again');
+      final names = [
+        for (final e in log.state.foodEstimates.values)
+          if (e.confirmed && e.label == 'Chicken salad') e.meal,
+      ];
+      expect(names, hasLength(13));
+      expect(names.last, FoodLog.scanName(kit.clock.plusSeconds(1)));
+    });
+
+    testWidgets('a usual scan keeps its barcode and servings under Packaged '
+        'food; one already eaten shows a check; past days offer none', (
+      tester,
+    ) async {
+      final kit = Kit();
+      final log = await _open(tester, kit, hour: 10);
+      expect(find.text('Your usual breakfast'), findsOneWidget);
+      expect(find.text('Again'), findsOneWidget);
+      expect(find.bySemanticsLabel('Logged'), findsOneWidget);
+      await _tap(tester, 'Again');
+      final e = log.state.foodEstimates[FoodLog.scanName(kit.clock)]!;
+      expect((e.barcode, e.servings, e.kcalLow), (yogurt.barcode, 1.5, 225));
+      expect(find.text('Again'), findsNothing);
+      await tester.tap(find.bySemanticsLabel('Day before'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your usual breakfast'), findsNothing);
     });
   });
 

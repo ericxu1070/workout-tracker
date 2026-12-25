@@ -11,6 +11,7 @@ import 'package:repsilon/exercises/weigh_in.dart';
 import 'package:repsilon/food_ui/food_screen.dart';
 import 'package:repsilon/home/home_screen.dart';
 import 'package:repsilon/log/commands.dart';
+import 'package:repsilon/log/water.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/stretch_ui/stretch_screen.dart';
 import 'package:repsilon/ui/components.dart';
@@ -782,8 +783,8 @@ void main() {
       await g.moveTo(Offset.lerp(const Offset(60, 160), food, k / 12)!);
       await tester.pump(const Duration(milliseconds: 16));
     }
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(scaleOf(tester, 'Food'), closeTo(1.45, 0.001));
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(scaleOf(tester, 'Food'), closeTo(1.45, 0.01));
     await g.up();
     await settle(tester);
     expect(find.byType(FoodScreen), findsOneWidget);
@@ -904,6 +905,62 @@ void main() {
     await g.moveTo(const Offset(180, 100));
     await g.up();
     await settle(tester);
+  });
+
+  for (final held in [true, false]) {
+    testWidgets('Track: a finger resting on Food, '
+        '${held ? 'held from the +' : 'pressed after a tap'}, logs one usual '
+        'cup, closes the menu and offers Undo; lifting then opens nothing', (
+      tester,
+    ) async {
+      final rig = weighed();
+      await launch(tester, rig);
+      final calls = platformCalls(tester);
+      TestGesture g;
+      if (held) {
+        g = await hold(tester);
+        await g.moveTo(bubbleRect(tester, 'Food').center);
+      } else {
+        await tapTrack(tester);
+        await settle(tester);
+        g = await tester.startGesture(bubbleRect(tester, 'Food').center);
+      }
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 480));
+      expect(rig.model.state.water, isEmpty);
+      await tester.pump(const Duration(milliseconds: 40));
+      await tester.pump(const Duration(seconds: 2));
+      expect(rig.model.state.water.values.single.ml, WaterLog.defaultCupMl);
+      expect(haptics(calls).last, releaseHaptic);
+      expect(trackScrim, findsNothing);
+      await g.moveBy(const Offset(0, -60));
+      await g.up();
+      await settle(tester);
+      expect(rig.model.state.water, hasLength(1));
+      expect(nav(tester).canPop(), isFalse);
+      expect(find.text('Logged 250 ml'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(rig.model.state.water, isEmpty);
+    });
+  }
+
+  testWidgets('Track: a screen reader logs the usual cup from Food by name', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final rig = weighed();
+    await launch(tester, rig);
+    await tapTrack(tester);
+    await settle(tester);
+    tester.semantics.customAction(
+      find.semantics.byLabel('Food').last,
+      const CustomSemanticsAction(label: 'Log your usual cup of water'),
+    );
+    await settle(tester);
+    expect(rig.model.state.water, hasLength(1));
+    expect(trackScrim, findsNothing);
+    semantics.dispose();
   });
 
   testWidgets('Track: a finger lifted on Quick log opens Quick log over the '
