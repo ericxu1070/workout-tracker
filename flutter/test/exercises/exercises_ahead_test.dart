@@ -41,8 +41,12 @@ void _forget() {
   }
 }
 
-/// Starts the app's work ahead, and returns how many figures it drew.
-Future<int> _start(WidgetTester tester) async {
+/// Starts the app's work ahead, does [meanwhile], and returns how many
+/// figures it drew.
+Future<int> _start(
+  WidgetTester tester, [
+  Future<void> Function()? meanwhile,
+]) async {
   await tester.pumpWidget(const SizedBox());
   _forget();
   final before = Stills.drawn;
@@ -61,6 +65,7 @@ Future<int> _start(WidgetTester tester) async {
       ),
     ),
   );
+  await meanwhile?.call();
   await ExercisesAhead.ready;
   return Stills.drawn - before;
 }
@@ -119,12 +124,14 @@ void main() {
       at(old, _moves[5]).deleteSync();
       void leave(List<AppLifecycleState> states) =>
           states.forEach(tester.binding.handleAppLifecycleStateChanged);
-      leave([AppLifecycleState.inactive, AppLifecycleState.hidden]);
-      final away = _start(tester);
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-      expect(at(old, _moves[5]).existsSync(), isFalse);
-      leave([AppLifecycleState.inactive, AppLifecycleState.resumed]);
-      expect(await away, 1);
+      final drawn = await _start(tester, () async {
+        leave([AppLifecycleState.inactive, AppLifecycleState.hidden]);
+        final before = Stills.drawn;
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        expect(Stills.drawn, before);
+        leave([AppLifecycleState.inactive, AppLifecycleState.resumed]);
+      });
+      expect(drawn, 1);
       expect(at(old, _moves[5]).existsSync(), isTrue);
 
       final next = saved('2');
