@@ -85,9 +85,9 @@ final class Palette {
   Color get fillPressed => withAlpha(fg, 0.14);
 
   /// The outline of a field or a chip: the faintest [fg] that reads at 3:1 on
-  /// every surface, the current set's row among them.
+  /// every surface, the current set's row on a page or a sheet among them.
   late final Color edge = () {
-    final under = [...surfaces, over(stepPill, bg)];
+    final under = [...surfaces, over(stepPill, bg), over(stepPill, elevated)];
     return withAlpha(
       fg,
       least(
