@@ -80,4 +80,30 @@ void main() {
     expect(h.batches.last, want);
     await close(tester);
   });
+
+  testWidgets('swap.filter: the muscles are one row that scrolls sideways to '
+      'its last chip, at 320 dp and twice the text too', (tester) async {
+    for (final (width, scale) in [(360.0, 1.0), (320.0, 2.0)]) {
+      final h = gzclp();
+      h.seed(Commands.start(h.state, h.clock));
+      await open(tester, h, width: width, scale: scale);
+      await tapText(tester, 'Swap');
+      final chips = find.byType(FilterChip);
+      final tops = {
+        for (final e in chips.evaluate())
+          tester.getCenter(find.byWidget(e.widget)).dy,
+      };
+      expect(chips, findsAtLeast(3));
+      expect(tops, hasLength(1), reason: '$width dp, ${scale}x');
+      final all = find.text('Show all exercises');
+      await tester.ensureVisible(all);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(all).right, lessThanOrEqualTo(width));
+      expect(
+        tester.getCenter(all).dy,
+        closeTo(tester.getCenter(chips.first).dy, 1),
+      );
+      await close(tester);
+    }
+  });
 }

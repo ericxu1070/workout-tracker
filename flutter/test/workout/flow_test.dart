@@ -162,7 +162,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('a set not logged is a ring, a logged one is filled', (
+  testWidgets('a set not logged is a ring, a logged one has none', (
     tester,
   ) async {
     final h = gzclp();
@@ -183,7 +183,7 @@ void main() {
     );
     await logSets(tester, h, named(h, 'Squat'), to: 1);
     final done = check('Clear Squat set 1');
-    expect((done.fill, done.border), (p.accent, null));
+    expect((done.fill, done.border), (Shades.clear, null));
     await close(tester);
   });
 

@@ -32,7 +32,7 @@ class StepPillHostState extends State<StepPillHost>
     (_) => AnimationController.unbounded(vsync: this),
   );
   late final _shown = AnimationController.unbounded(vsync: this);
-  Object? _owner;
+  _StepPillState? _owner;
   Rect? _target;
   bool _animate = true;
 
@@ -49,7 +49,7 @@ class StepPillHostState extends State<StepPillHost>
 
   double get shown => _shown.value;
 
-  void _report(Object owner, Rect? r) {
+  void _report(_StepPillState owner, Rect? r) {
     if (!mounted) return;
     if (r == null) {
       if (_owner != owner) return;
@@ -110,7 +110,17 @@ class StepPillHostState extends State<StepPillHost>
         RepsilonTheme.of(context).stepPill,
         widget.bleed,
       ),
-      child: _Scope(this, child: widget.child),
+      child: NotificationListener<SizeChangedLayoutNotification>(
+        onNotification: (_) {
+          if (_owner case final row?) {
+            WidgetsBinding.instance.addPostFrameCallback(row._measure);
+          }
+          return true;
+        },
+        child: SizeChangedLayoutNotifier(
+          child: _Scope(this, child: widget.child),
+        ),
+      ),
     );
   }
 }
