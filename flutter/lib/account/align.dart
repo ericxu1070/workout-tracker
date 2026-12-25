@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 import '../food/food_log.dart';
 import '../ui/components.dart';
 import '../ui/theme.dart';
+import 'landmarks.dart';
 import 'progress_camera.dart' show progressAspect;
 import 'progress_photos.dart' show PhotoAlbum;
 
@@ -68,6 +71,25 @@ Offset onPhoto(Size box, Size image, Offset at) {
   return Offset((at.dx - r.left) / r.width, (at.dy - r.top) / r.height);
 }
 
+final _frame = (Offset.zero & alignFrame).inflate(1e-6);
+
+/// Whether the point [p] of a photo of [image]'s size shows in the
+/// [alignFrame], not in what it crops off.
+bool inFrame(Size image, Offset p) =>
+    _frame.contains(onFrame(alignFrame, image, p));
+
+/// [p], or when a photo of [image]'s size has it cropped off, the nearest
+/// point that shows.
+Offset intoFrame(Size image, Offset p) {
+  if (inFrame(image, p)) return p;
+  final at = onFrame(alignFrame, image, p);
+  return onPhoto(
+    alignFrame,
+    image,
+    Offset(at.dx.clamp(0, alignFrame.width), at.dy.clamp(0, alignFrame.height)),
+  );
+}
+
 /// How a photo of [image]'s size with [points] moves in the [alignFrame]
 /// so they land where the reference's [ref] show; null when its points all
 /// but meet.
@@ -119,7 +141,10 @@ const startAnchors = (Offset(0.5, 0.35), Offset(0.5, 0.65));
 /// Steps through [shots], oldest first, for the user to set two points on
 /// each, with the reference photo as a ghost over it: Next and Back keep
 /// the points, Skip leaves the photo unaligned, Done keeps them and closes,
-/// and "Align to this photo" makes the photo the reference.
+/// and "Align to this photo" makes the photo the reference. With [find],
+/// Keep fixed places both points on every photo it is sure of, all but
+/// those the user set, which Replace takes too, and leaves the rest
+/// unaligned until the user moves a point.
 class AlignEditor extends StatefulWidget {
   const AlignEditor({
     super.key,
@@ -127,6 +152,7 @@ class AlignEditor extends StatefulWidget {
     required this.shots,
     required this.dateOf,
     required this.onClose,
+    this.find,
   });
 
   final PhotoAlbum album;
@@ -135,6 +161,7 @@ class AlignEditor extends StatefulWidget {
   final List<Meal> shots;
   final String Function(Meal shot) dateOf;
   final VoidCallback onClose;
+  final FindLandmarks? find;
 
   @override
   State<AlignEditor> createState() => _AlignEditorState();
@@ -144,6 +171,11 @@ class _AlignEditorState extends State<AlignEditor> {
   var _at = 0;
   late Anchors _points = _start(0, startAnchors);
   Size? _size;
+  var _moved = false;
+  Fixed? _fixed;
+  int? _placing;
+  var _run = 0;
+  final _changed = <String>{};
 
   File get _file => widget.shots[_at].file;
 
@@ -158,26 +190,120 @@ class _AlignEditorState extends State<AlignEditor> {
 
   void _read() {
     final file = _file;
-    _size = knownSize(file);
+    _sized(knownSize(file));
     if (_size != null) return;
     photoSize(file).then((s) {
-      if (mounted && file.path == _file.path) setState(() => _size = s);
+      if (mounted && file.path == _file.path) setState(() => _sized(s));
     }, onError: (_) {});
   }
 
+  void _sized(Size? s) {
+    _size = s;
+    if (s == null) return;
+    _points = (intoFrame(s, _points.$1), intoFrame(s, _points.$2));
+  }
+
   void _go(int to, {bool keep = true}) {
-    widget.album.anchor(_file, keep ? _points : null);
+    if (!keep) {
+      _changed.add(_file.path);
+      widget.album.anchor(_file, null);
+    } else {
+      _keep();
+    }
     if (to >= widget.shots.length) return widget.onClose();
+    setState(() => _show(to));
+    _read();
+  }
+
+  /// Whether the points showing are this photo's own. Once Keep fixed has
+  /// run on these photos, one without points has only stand-ins until the
+  /// user moves one; before that, leaving a photo that shows them confirms
+  /// them.
+  bool get _set =>
+      _moved ||
+      widget.album.anchors(_file) != null ||
+      _size != null &&
+          _fixed == null &&
+          !widget.shots.any((s) => widget.album.passed(s.file));
+
+  void _keep() {
+    if (!_moved && widget.album.anchors(_file) != null) return;
+    if (_set) widget.album.anchor(_file, _points);
+  }
+
+  void _show(int i) {
+    _at = i;
+    _points = _start(i, _points);
+    _moved = false;
+  }
+
+  /// Moves point [which] by [d] on the frame, never off it. A frame can
+  /// bring several moves, so each starts from where the last one ended.
+  void _move(int which, Size box, Size image, Offset d) => setState(() {
+    final from = which == 1 ? _points.$1 : _points.$2;
+    final at = onFrame(box, image, from) + d;
+    final to = onPhoto(
+      box,
+      image,
+      Offset(at.dx.clamp(0, box.width), at.dy.clamp(0, box.height)),
+    );
+    _points = which == 1 ? (to, _points.$2) : (_points.$1, to);
+    _moved = true;
+    _changed.add(_file.path);
+  });
+
+  int get _byHand =>
+      widget.shots.where((s) => widget.album.setByHand(s.file)).length;
+
+  FutureOr<Size?> _sizeOf(File photo) =>
+      knownSize(photo) ??
+      photoSize(photo).then<Size?>((s) => s, onError: (_) => null);
+
+  /// Places [fixed]'s points on every photo, then shows the first one left
+  /// without any, or stays put when the user changed a photo meanwhile,
+  /// which keeps that change. A later pick, or leaving, drops one still
+  /// running.
+  Future<void> _place(Fixed fixed, {bool replaceHand = false}) async {
+    final run = ++_run;
+    _changed.clear();
     setState(() {
-      _at = to;
-      _points = _start(to, _points);
+      _fixed = fixed;
+      _placing = 0;
+    });
+    final found = <File, Anchors?>{};
+    for (final (i, shot) in widget.shots.indexed) {
+      final marks = await widget.find!(shot.file, face: fixed == Fixed.face);
+      final points = anchorsFor(fixed, marks);
+      final size = points == null ? null : await _sizeOf(shot.file);
+      if (!mounted || run != _run) return;
+      found[shot.file] =
+          size != null && inFrame(size, points!.$1) && inFrame(size, points.$2)
+          ? points
+          : null;
+      setState(() => _placing = i + 1);
+    }
+    if (_moved) _keep();
+    widget.album.anchorAll(found, replaceHand: replaceHand, changed: _changed);
+    final left = widget.shots.indexWhere(
+      (s) => widget.album.anchors(s.file) == null,
+    );
+    setState(() {
+      _placing = null;
+      _show(left < 0 || _changed.isNotEmpty ? _at : left);
     });
     _read();
   }
 
-  void _move(int which, Offset to) => setState(
-    () => _points = which == 1 ? (to, _points.$2) : (_points.$1, to),
-  );
+  String? get _status {
+    final all = widget.shots.length;
+    if (_placing case final n?) return 'Placing points, $n of $all';
+    if (!_set) return 'No points, set by hand';
+    if (_fixed == null) return null;
+    final set = widget.shots.where(
+      (s) => s.file.path == _file.path || widget.album.anchors(s.file) != null,
+    );
+    return 'Points on ${set.length} of $all';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -186,11 +312,125 @@ class _AlignEditorState extends State<AlignEditor> {
     final shot = widget.shots[_at];
     final ref = widget.album.reference(widget.shots);
     final last = _at == widget.shots.length - 1;
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
     Widget photo(File f) => Image.file(
       f,
       fit: BoxFit.cover,
       gaplessPlayback: true,
       excludeFromSemantics: true,
+    );
+    final image = Padding(
+      padding: const EdgeInsets.all(Space.lg),
+      child: Center(
+        child: AspectRatio(
+          aspectRatio: progressAspect,
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final box = c.biggest;
+              final size = _size;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: Semantics(
+                      label: 'Progress photo, ${widget.dateOf(shot)}',
+                      image: true,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(Radii.lg),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            photo(shot.file),
+                            if (ref != null && ref.path != shot.file.path)
+                              Opacity(opacity: 0.5, child: photo(ref)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (size != null)
+                    for (final which in [1, 2])
+                      _Marker(
+                        which,
+                        box,
+                        size,
+                        which == 1 ? _points.$1 : _points.$2,
+                        (d) => _move(which, box, size, d),
+                      ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    final page = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+          child: NavRow(onBack: widget.onClose),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+          child: FitTxt('Align', TextStyles.largeTitle),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Space.lg, Space.xs, Space.lg, 0),
+          child: Txt(
+            '${widget.dateOf(shot)}, ${_at + 1} of ${widget.shots.length}'
+            '${ref?.path == shot.file.path ? ', the reference' : ''}',
+            TextStyles.tabularOf(TextStyles.footnote),
+            color: p.fg2,
+          ),
+        ),
+        if (widget.find != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.lg, Space.sm, Space.lg, 0),
+            child: Wrap(
+              spacing: Space.md,
+              runSpacing: Space.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Dropdown<Fixed?>(
+                  label: 'Keep fixed',
+                  text: _fixed?.label ?? 'Keep fixed',
+                  options: [for (final f in Fixed.values) (f, f.label)],
+                  selected: _fixed,
+                  onPick: (f) => _place(f!),
+                  active: _fixed != null,
+                ),
+                if (_status case final s?)
+                  Semantics(
+                    liveRegion: _placing == null,
+                    child: Txt(
+                      s,
+                      TextStyles.tabularOf(TextStyles.footnote),
+                      color: p.fg2,
+                    ),
+                  ),
+                if (_fixed case final f? when _placing == null && _byHand > 0)
+                  SmallPill(
+                    'Replace $_byHand set by hand',
+                    () => _place(f, replaceHand: true),
+                  ),
+              ],
+            ),
+          ),
+        large ? image : Expanded(child: image),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+          child: PillButton(
+            'Align to this photo',
+            () => setState(() {
+              _keep();
+              _moved = false;
+              widget.album.makeReference(widget.shots, shot.file);
+            }),
+            enabled: _set && ref?.path != shot.file.path,
+          ),
+        ),
+      ],
     );
     return ColoredBox(
       color: p.bg,
@@ -199,90 +439,7 @@ class _AlignEditorState extends State<AlignEditor> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.lg),
-              child: NavRow(onBack: widget.onClose),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.lg),
-              child: FitTxt('Align', TextStyles.largeTitle),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.lg,
-                Space.xs,
-                Space.lg,
-                0,
-              ),
-              child: Txt(
-                '${widget.dateOf(shot)}, ${_at + 1} of ${widget.shots.length}'
-                '${ref?.path == shot.file.path ? ', the reference' : ''}',
-                TextStyles.tabularOf(TextStyles.footnote),
-                color: p.fg2,
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(Space.lg),
-                child: Center(
-                  child: AspectRatio(
-                    aspectRatio: progressAspect,
-                    child: LayoutBuilder(
-                      builder: (context, c) {
-                        final box = c.biggest;
-                        final size = _size;
-                        return Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Positioned.fill(
-                              child: Semantics(
-                                label: 'Progress photo, ${widget.dateOf(shot)}',
-                                image: true,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(Radii.lg),
-                                  child: Stack(
-                                    fit: StackFit.expand,
-                                    children: [
-                                      photo(shot.file),
-                                      if (ref != null &&
-                                          ref.path != shot.file.path)
-                                        Opacity(
-                                          opacity: 0.5,
-                                          child: photo(ref),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (size != null)
-                              for (final which in [1, 2])
-                                _Marker(
-                                  which,
-                                  box,
-                                  size,
-                                  which == 1 ? _points.$1 : _points.$2,
-                                  (to) => _move(which, to),
-                                ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.lg),
-              child: PillButton(
-                'Align to this photo',
-                () => setState(() {
-                  widget.album.anchor(shot.file, _points);
-                  widget.album.makeReference(widget.shots, shot.file);
-                }),
-                enabled: ref?.path != shot.file.path,
-              ),
-            ),
+            Expanded(child: large ? SingleChildScrollView(child: page) : page),
             BottomBar(
               children: [
                 PillButton('Back', () => _go(_at - 1), enabled: _at > 0),
@@ -314,17 +471,6 @@ class _Marker extends StatelessWidget {
 
   Offset get _shown => onFrame(box, image, at);
 
-  void _by(Offset d) {
-    final to = _shown + d;
-    onMove(
-      onPhoto(
-        box,
-        image,
-        Offset(to.dx.clamp(0, box.width), to.dy.clamp(0, box.height)),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
@@ -343,20 +489,19 @@ class _Marker extends StatelessWidget {
         customSemanticsActions: {
           if (shown.dy > 0)
             CustomSemanticsAction(label: 'Move Point $which up'): () =>
-                _by(Offset(0, -step)),
+                onMove(Offset(0, -step)),
           if (shown.dy < box.height)
             CustomSemanticsAction(label: 'Move Point $which down'): () =>
-                _by(Offset(0, step)),
+                onMove(Offset(0, step)),
           if (shown.dx > 0)
             CustomSemanticsAction(label: 'Move Point $which left'): () =>
-                _by(Offset(-step, 0)),
+                onMove(Offset(-step, 0)),
           if (shown.dx < box.width)
             CustomSemanticsAction(label: 'Move Point $which right'): () =>
-                _by(Offset(step, 0)),
+                onMove(Offset(step, 0)),
         },
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onPanUpdate: (d) => _by(d.delta),
+        child: _Grip(
+          onMove: onMove,
           child: Center(
             child: Container(
               width: dot,
@@ -381,4 +526,54 @@ class _Marker extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Follows a finger ahead of the page's own scroll, once it has moved far
+/// enough not to be a touch.
+class _Grip extends StatefulWidget {
+  const _Grip({required this.onMove, required this.child});
+
+  final ValueChanged<Offset> onMove;
+  final Widget child;
+
+  @override
+  State<_Grip> createState() => _GripState();
+}
+
+class _GripState extends State<_Grip> {
+  var _from = Offset.zero;
+  var _dragging = false;
+
+  void _moved(PointerMoveEvent e) {
+    if (_dragging) return widget.onMove(e.localDelta);
+    final slop = computeHitSlop(
+      e.kind,
+      MediaQuery.maybeGestureSettingsOf(context),
+    );
+    final moved = e.position - _from;
+    if (moved.distance <= slop) return;
+    _dragging = true;
+    widget.onMove(moved);
+  }
+
+  @override
+  Widget build(BuildContext context) => RawGestureDetector(
+    behavior: HitTestBehavior.opaque,
+    gestures: {
+      EagerGestureRecognizer:
+          GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
+            EagerGestureRecognizer.new,
+            (_) {},
+          ),
+    },
+    child: Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (e) {
+        _from = e.position;
+        _dragging = false;
+      },
+      onPointerMove: _moved,
+      child: widget.child,
+    ),
+  );
 }

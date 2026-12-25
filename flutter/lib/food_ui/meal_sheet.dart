@@ -857,13 +857,9 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
                 GroupRow(
                   first: suggestions.isEmpty,
                   onTap: () {
-                    final first = suggestions.firstOrNull;
-                    final kcal = widget.startKcal ?? first?.kcalRange;
-                    _edit(
-                      first?.label ?? '',
-                      kcal?.low ?? 500,
-                      kcal?.high ?? 700,
-                    );
+                    final kcal =
+                        widget.startKcal ?? suggestions.firstOrNull?.kcalRange;
+                    _edit('', kcal?.low ?? 500, kcal?.high ?? 700);
                   },
                   children: [
                     Expanded(

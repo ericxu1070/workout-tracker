@@ -831,6 +831,10 @@ class _LoggedState extends State<_Logged> {
         : delta < 0
         ? 'down ${-delta} lb since $since'
         : 'same as $since';
+    final from = switch (log.recentBestSet()) {
+      null => null,
+      final s => 'from ${loadTimes(s.lb, s.text)}',
+    };
     final tested = testedMax(log);
     final maxes = testedMaxes(log, [for (final b in bests) b.at]);
     return [
@@ -844,7 +848,8 @@ class _LoggedState extends State<_Logged> {
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Txt(
-                'estimated 1RM${change == null ? '' : ', $change'}',
+                ['estimated 1RM', ?from].join(' ') +
+                    (change == null ? '' : ', $change'),
                 TextStyles.subhead,
                 color: p.fg2,
               ),
@@ -855,7 +860,13 @@ class _LoggedState extends State<_Logged> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: _MaxStat(lb(last.e1rm), 'Estimated 1RM', change)),
+            Expanded(
+              child: _MaxStat(
+                lb(last.e1rm),
+                'Estimated 1RM',
+                [?from, ?change].join(', '),
+              ),
+            ),
             Expanded(
               child: _MaxStat(
                 lb(tested.lb),

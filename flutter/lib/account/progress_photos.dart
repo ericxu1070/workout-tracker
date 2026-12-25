@@ -19,6 +19,7 @@ import '../ui/theme.dart';
 import 'account_tab.dart' show LatestPhoto, TileOutline;
 import 'align.dart';
 import 'framing.dart';
+import 'landmarks.dart';
 import 'linked_shelf.dart';
 import 'progress_camera.dart';
 import 'timelapse.dart';
@@ -113,8 +114,16 @@ final class PhotoAlbum with ChangeNotifier {
         for (final r in json['references'] as List<Object?>? ?? [])
           r! as String,
       ]);
+      _found.addAll([
+        for (final f in json['found'] as List<Object?>? ?? []) f! as String,
+      ]);
+      _passed.addAll([
+        for (final f in json['passed'] as List<Object?>? ?? []) f! as String,
+      ]);
     } on Object {
       _anchors.clear();
+      _found.clear();
+      _passed.clear();
       _references.clear();
     }
   }
@@ -128,6 +137,8 @@ final class PhotoAlbum with ChangeNotifier {
   final _frames = <String, Framing>{};
   final _anchors = <String, Anchors>{};
   final _references = <String>{};
+  final _found = <String>{};
+  final _passed = <String>{};
   var _version = version;
   var _renaming = false;
 
@@ -183,12 +194,18 @@ final class PhotoAlbum with ChangeNotifier {
           if (f is File) _name(f),
     };
     int count() =>
-        _frames.length + _of.length + _anchors.length + _references.length;
+        _frames.length +
+        _of.length +
+        _anchors.length +
+        _references.length +
+        _passed.length;
     final before = count();
     _frames.removeWhere((k, _) => !keep.contains(k));
     _of.removeWhere((k, _) => !keep.contains(k));
     _anchors.removeWhere((k, _) => !keep.contains(k));
     _references.removeWhere((k) => !keep.contains(k));
+    _found.removeWhere((k) => !keep.contains(k));
+    _passed.removeWhere((k) => !keep.contains(k));
     if (count() != before) _save();
   }
 
@@ -246,15 +263,62 @@ final class PhotoAlbum with ChangeNotifier {
   /// when it shows as it is.
   Anchors? anchors(File photo) => _anchors[_name(photo)];
 
-  /// Keeps [to] as [photo]'s points, or with null leaves it unaligned; the
-  /// photo itself stays as it is.
+  /// Whether the user set [photo]'s points.
+  bool setByHand(File photo) =>
+      _anchors.containsKey(_name(photo)) && !_found.contains(_name(photo));
+
+  /// Whether [anchorAll] has looked for [photo]'s points, found or not.
+  bool passed(File photo) => _passed.contains(_name(photo));
+
+  /// Keeps [to] as [photo]'s points, set by hand unless they are the ones it
+  /// has, or with null leaves it unaligned; the photo itself stays as it is.
   void anchor(File photo, Anchors? to) {
+    if (to != null && to == anchors(photo)) return;
+    _found.remove(_name(photo));
     if (to == null) {
       _anchors.remove(_name(photo));
     } else {
       _anchors[_name(photo)] = to;
     }
     _save();
+  }
+
+  /// Keeps the points found on each photo of [found], and leaves one with
+  /// none unaligned. A photo set by hand keeps its points unless
+  /// [replaceHand] and some were found; one the user set or skipped, in
+  /// [changed] by path, stays as it is. The rest of these photos' groups lose
+  /// points found earlier, so all found in a group are of the same parts.
+  void anchorAll(
+    Map<File, Anchors?> found, {
+    bool replaceHand = false,
+    Set<String> changed = const {},
+  }) {
+    for (final MapEntry(key: photo, value: to) in found.entries) {
+      _passed.add(_name(photo));
+      if (changed.contains(photo.path) && !_found.contains(_name(photo))) {
+        continue;
+      }
+      if (setByHand(photo) && (!replaceHand || to == null)) continue;
+      if (to == null) {
+        _anchors.remove(_name(photo));
+        _found.remove(_name(photo));
+      } else {
+        _anchors[_name(photo)] = to;
+        _found.add(_name(photo));
+      }
+    }
+    final looked = {for (final f in found.keys) _name(f)};
+    for (final g in [null, for (final g in _groups) g.id]) {
+      final names = {for (final s in of(g)) _name(s.file)};
+      if (names.any(looked.contains)) {
+        names.difference(looked).forEach(_dropFound);
+      }
+    }
+    _save();
+  }
+
+  void _dropFound(String name) {
+    if (_found.remove(name)) _anchors.remove(name);
   }
 
   /// The photo of [shots] the others align to: the one made the reference
@@ -396,9 +460,11 @@ final class PhotoAlbum with ChangeNotifier {
     _save();
   }
 
-  /// Moves [shots] into [group], or with null out of every group.
+  /// Moves [shots] into [group], or with null out of every group; one new to
+  /// it loses points found, not set by hand, on the photos it was with.
   Future<bool> moveTo(List<Meal> shots, int? group) async {
     final to = _folder(group);
+    final before = {for (final s in of(group)) _name(s.file)};
     final moving = [
       for (final s in shots)
         if (_folderOf(s) != to) s,
@@ -409,7 +475,9 @@ final class PhotoAlbum with ChangeNotifier {
         if (_key(s.folder) == _key(to)) _name(s.file),
     };
     for (final f in [for (final s in shots) ...s.photos]) {
-      if (there.contains(_name(f))) _of.remove(_name(f));
+      if (!there.contains(_name(f))) continue;
+      _of.remove(_name(f));
+      if (!before.contains(_name(f))) _dropFound(_name(f));
     }
     _save();
     return moved;
@@ -438,6 +506,8 @@ final class PhotoAlbum with ChangeNotifier {
       _of.remove(_name(f));
       _anchors.remove(_name(f));
       _references.remove(_name(f));
+      _found.remove(_name(f));
+      _passed.remove(_name(f));
     }
     _save();
   }
@@ -468,6 +538,8 @@ final class PhotoAlbum with ChangeNotifier {
               key: [a.dx, a.dy, b.dx, b.dy],
           },
           'references': [..._references],
+          'found': [..._found],
+          'passed': [..._passed],
         }),
         flush: true,
       );
@@ -496,6 +568,7 @@ class ProgressScreen extends StatefulWidget {
     this.gallery,
     this.saveVideo,
     this.lens,
+    this.findLandmarks,
     this.takenAt = picker.takenAt,
   });
 
@@ -508,6 +581,9 @@ class ProgressScreen extends StatefulWidget {
   /// Null where the phone has no gallery to save to.
   final Future<void> Function(TimelapseVideo video)? saveVideo;
   final Lens? lens;
+
+  /// Null where the phone cannot place the timelapse's points itself.
+  final FindLandmarks? findLandmarks;
   final Future<Stamp?> Function(File photo) takenAt;
 
   @override
@@ -926,6 +1002,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   shots: _lapse,
                   dateOf: (s) => Fmt.shortDate(s.at.date, today),
                   onClose: _back,
+                  find: widget.findLandmarks,
                 ),
               ),
           ],
