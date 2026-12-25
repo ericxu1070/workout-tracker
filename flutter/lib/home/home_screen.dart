@@ -48,6 +48,7 @@ class HomeScreen extends StatelessWidget {
     required this.onExercise,
     required this.coach,
     this.meals = const [],
+    List<Stamp>? lastMeals,
     this.muscleView = MuscleView.sets,
     this.yearView = YearView.lifting,
     this.onYearView,
@@ -55,7 +56,7 @@ class HomeScreen extends StatelessWidget {
     this.setup,
     this.firstMonth,
     this.onUpcoming,
-  });
+  }) : lastMeals = lastMeals ?? meals ?? const [];
 
   final AppState state;
   final Stamp now;
@@ -74,7 +75,11 @@ class HomeScreen extends StatelessWidget {
   final OnQuickLog onQuickLog;
   final ValueChanged<String> onExercise;
   final StretchCoach Function() coach;
-  final List<Stamp> meals;
+
+  /// The meal photos' times; while they are null the streak and the meal
+  /// count show nothing, and keep the room [lastMeals] would take.
+  final List<Stamp>? meals;
+  final List<Stamp> lastMeals;
   final MuscleView muscleView;
   final YearView yearView;
   final ValueChanged<YearView>? onYearView;
@@ -109,7 +114,12 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Header(today, streak(state, meals, today), onSettings),
+              _Header(
+                today,
+                streak(state, meals ?? lastMeals, today),
+                onSettings,
+                known: meals != null,
+              ),
               const SizedBox(height: Space.xxl),
               _TodayCard(state, today, onStart),
               if (onUpcoming case final open? when state.started) ...[
@@ -159,11 +169,12 @@ class HomeScreen extends StatelessWidget {
               _Tracking(
                 state,
                 today,
-                meals,
+                meals ?? lastMeals,
                 waterGoalMl,
                 onWeighIn,
                 onWater,
                 onMeals,
+                known: meals != null,
               ),
               const SizedBox(height: Space.xxl),
               _Activity(
@@ -212,11 +223,17 @@ class _Card extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header(this.today, this.streak, this.onSettings);
+  const _Header(
+    this.today,
+    this.streak,
+    this.onSettings, {
+    required this.known,
+  });
 
   final Day today;
   final Streak streak;
   final VoidCallback onSettings;
+  final bool known;
 
   @override
   Widget build(BuildContext context) {
@@ -250,35 +267,41 @@ class _Header extends StatelessWidget {
               TextStyles.largeTitle,
             ),
           ),
-          trail: Semantics(
-            label: streak.today.done
-                ? '$count. Today counts.'
-                : '$count. Needs ${streak.today.missing.join(', ')}.',
-            excludeSemantics: true,
-            child: DecoratedBox(
-              decoration: ShapeDecoration(color: p.fill, shape: Radii.control),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.md,
-                  vertical: Space.xs,
+          trail: _Known(
+            known,
+            Semantics(
+              label: streak.today.done
+                  ? '$count. Today counts.'
+                  : '$count. Needs ${streak.today.missing.join(', ')}.',
+              excludeSemantics: true,
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: p.fill,
+                  shape: Radii.control,
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: Space.xs,
-                  children: [
-                    GlyphIcon(
-                      Glyph.flame,
-                      color: alive ? p.accent : p.fg3,
-                      size: Sizes.smallGlyph,
-                    ),
-                    Flexible(
-                      child: Txt(
-                        count,
-                        TextStyles.weighted(TextStyles.footnote, 600),
-                        color: alive ? p.fg : p.fg2,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Space.md,
+                    vertical: Space.xs,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: Space.xs,
+                    children: [
+                      GlyphIcon(
+                        Glyph.flame,
+                        color: alive ? p.accent : p.fg3,
+                        size: Sizes.smallGlyph,
                       ),
-                    ),
-                  ],
+                      Flexible(
+                        child: Txt(
+                          count,
+                          TextStyles.weighted(TextStyles.footnote, 600),
+                          color: alive ? p.fg : p.fg2,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -545,6 +568,23 @@ class _Numbers extends StatelessWidget {
   }
 }
 
+/// [child], or only the room it takes while it is not [known].
+class _Known extends StatelessWidget {
+  const _Known(this.known, this.child);
+
+  final bool known;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Visibility(
+    visible: known,
+    maintainState: true,
+    maintainAnimation: true,
+    maintainSize: true,
+    child: child,
+  );
+}
+
 class _Tracking extends StatelessWidget {
   const _Tracking(
     this.state,
@@ -553,12 +593,14 @@ class _Tracking extends StatelessWidget {
     this.waterGoalMl,
     this.onWeighIn,
     this.onWater,
-    this.onMeals,
-  );
+    this.onMeals, {
+    required this.known,
+  });
 
   final AppState state;
   final Day today;
   final List<Stamp> meals;
+  final bool known;
   final int waterGoalMl;
   final VoidCallback onWeighIn;
   final VoidCallback onWater;
@@ -598,6 +640,7 @@ class _Tracking extends StatelessWidget {
           'Meals',
           eaten == 0 ? 'No meals yet' : plural(eaten, 'meal'),
           onMeals,
+          known: known,
         ),
       ],
     );
@@ -605,13 +648,21 @@ class _Tracking extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.first, this.glyph, this.label, this.value, this.onTap);
+  const _Row(
+    this.first,
+    this.glyph,
+    this.label,
+    this.value,
+    this.onTap, {
+    this.known = true,
+  });
 
   final bool first;
   final Glyph glyph;
   final String label;
   final String value;
   final VoidCallback onTap;
+  final bool known;
 
   @override
   Widget build(BuildContext context) {
@@ -627,10 +678,9 @@ class _Row extends StatelessWidget {
               padding: const EdgeInsetsDirectional.only(end: Space.md),
               child: Txt(label, TextStyles.body),
             ),
-            trail: Txt(
-              value,
-              TextStyles.tabularOf(TextStyles.body),
-              color: p.fg2,
+            trail: _Known(
+              known,
+              Txt(value, TextStyles.tabularOf(TextStyles.body), color: p.fg2),
             ),
           ),
         ),
