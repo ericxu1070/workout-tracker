@@ -280,9 +280,9 @@ void main() {
     await pumpHome(tester, written);
     await tapLabel(tester, 'Log Crunch');
     await tester.pumpAndSettle();
-    await tester.tap(pill('Log 3 × 15'));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(pill('Log 3 × 15'), warnIfMissed: false);
+    final log = tester.getCenter(pill('Log 3 × 15'));
+    await tester.tapAt(log);
+    await tester.tapAt(log);
     await tester.pumpAndSettle();
     expect(written, hasLength(1));
     await openTimer(tester, sidePlank);
@@ -294,9 +294,9 @@ void main() {
     await run(tester, 5000);
     await tester.tap(find.text('Next side'));
     await run(tester, 3000 + 5000);
-    await tester.tap(find.text('Stop'));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.text('Stop'), warnIfMissed: false);
+    final stop = tester.getCenter(find.text('Stop'));
+    await tester.tapAt(stop);
+    await tester.tapAt(stop);
     await tester.pumpAndSettle();
     expect(written, hasLength(2));
     expect(

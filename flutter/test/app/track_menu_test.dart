@@ -81,9 +81,8 @@ Future<void> liftOn(WidgetTester tester, String label) async {
 
 /// Saves each starting weight the program workout asks for, as its sheet
 /// offers.
-/// Whether [label]'s caption breaks its lines only at spaces.
-bool wrapsAtWords(WidgetTester tester, String label) {
-  final p = tester.renderObject<RenderParagraph>(captionText(label));
+/// Whether [label]'s caption [p] breaks its lines only at spaces.
+bool wrapsAtWords(RenderParagraph p, String label) {
   final lines = p.getBoxesForSelection(
     TextSelection(baseOffset: 0, extentOffset: label.length),
   );
@@ -108,15 +107,43 @@ double gap(Rect a, Rect b) => math.max(
 /// Every bubble and caption shown sits on screen, under the status bar,
 /// clear of the tab bar, at least 4 dp from every other one, and each
 /// caption wraps only between words.
-void expectClear(WidgetTester tester, List<String> shown, String at) {
+void expectClear(
+  WidgetTester tester,
+  List<String> shown,
+  String at, [
+  Map<String, Element>? found,
+]) {
   final size = tester.view.physicalSize / tester.view.devicePixelRatio;
   final top = tester.view.padding.top / tester.view.devicePixelRatio;
   final screen = Rect.fromLTRB(0, top, size.width, size.height);
-  final bar = tester.getRect(find.byType(TabBar));
+  // A finder walks the whole app, so a sweep passes [found] to find each once.
+  final cache = found ?? {};
+  RenderBox box(String key, Finder Function() finder) {
+    var e = cache[key];
+    if (e == null || !e.mounted) e = cache[key] = tester.element(finder());
+    return e.renderObject! as RenderBox;
+  }
+
+  Rect rect(RenderBox b) => Rect.fromPoints(
+    b.localToGlobal(Offset.zero),
+    b.localToGlobal(b.size.bottomRight(Offset.zero)),
+  );
+  final bar = rect(box('bar', () => find.byType(TabBar)));
+  RenderBox caption(String l) => box('$l caption', () => captionText(l));
   final shapes = [
     for (final l in shown) ...[
-      (l, bubbleRect(tester, l)),
-      ('$l caption', tester.getRect(captionText(l))),
+      (
+        l,
+        rect(
+          box(
+            l,
+            () => find
+                .ancestor(of: bubbleOf(l), matching: find.byType(PhysicalShape))
+                .first,
+          ),
+        ),
+      ),
+      ('$l caption', rect(caption(l))),
     ],
   ];
   for (final (i, (name, r)) in shapes.indexed) {
@@ -136,7 +163,11 @@ void expectClear(WidgetTester tester, List<String> shown, String at) {
     }
   }
   for (final l in shown) {
-    expect(wrapsAtWords(tester, l), isTrue, reason: '$l at $at');
+    expect(
+      wrapsAtWords(caption(l) as RenderParagraph, l),
+      isTrue,
+      reason: '$l at $at',
+    );
   }
 }
 
@@ -168,6 +199,12 @@ RenderBox circleOf(WidgetTester tester, String label) =>
           .first,
     );
 
+/// The unit vectors a degree apart over half a turn.
+final _angles = [
+  for (var k = 0; k < 180; k++)
+    (math.cos(k * math.pi / 180), math.sin(k * math.pi / 180)),
+];
+
 /// [box] as [drawn] reads it.
 Drawn drawnBox(RenderBox box) {
   final m = box.getTransformTo(null);
@@ -181,14 +218,17 @@ Drawn drawnBox(RenderBox box) {
         line.getTangentForOffset(line.length * k / 144)!.position,
       ),
   ];
-  double width(double a) {
-    final along = [
-      for (final p in points) p.dx * math.cos(a) + p.dy * math.sin(a),
-    ];
-    return along.reduce(math.max) - along.reduce(math.min);
+  double width((double, double) a) {
+    var low = double.infinity, high = double.negativeInfinity;
+    for (final p in points) {
+      final along = p.dx * a.$1 + p.dy * a.$2;
+      if (along < low) low = along;
+      if (along > high) high = along;
+    }
+    return high - low;
   }
 
-  final widths = [for (var k = 0; k < 180; k++) width(k * math.pi / 180)];
+  final widths = [for (final a in _angles) width(a)];
   return (
     m: m,
     path: path,
@@ -1368,6 +1408,7 @@ void main() {
     await tapTrack(tester);
     await settle(tester);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final found = <String, Element>{};
     for (final bloomed in [false, true]) {
       if (bloomed) {
         await tester.tap(bubbleOf('Workout'));
@@ -1382,10 +1423,12 @@ void main() {
               ..padding = FakeViewPadding(top: 24 * dpr)
               ..physicalSize = Size(w * dpr, 800 * dpr);
             await tester.pump();
-            expectClear(tester, [
-              ...labels,
-              if (bloomed) ...subs,
-            ], '$w dp, ${text}x, ${dpr}x${bloomed ? ', bloomed' : ''}');
+            expectClear(
+              tester,
+              [...labels, if (bloomed) ...subs],
+              '$w dp, ${text}x, ${dpr}x${bloomed ? ', bloomed' : ''}',
+              found,
+            );
           }
         }
       }
