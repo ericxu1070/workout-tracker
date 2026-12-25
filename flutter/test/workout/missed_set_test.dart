@@ -84,19 +84,23 @@ void main() {
   });
 
   testWidgets('the offer moves no row', (t) async {
-    final h = squats([3]);
-    await open(t, h);
-    double top(int set) => t
-        .getTopLeft(
-          find.byWidgetPredicate((w) => w is SetRow && w.index == set).first,
-        )
-        .dy;
-    final before = [for (var i = 1; i <= 5; i++) top(i)];
-    final ex = h.state.sessionExercises().first;
-    h.write(Commands.logSet(h.state, ex, 2, 1, 190, h.clock, h.restTargets));
-    await t.pumpAndSettle();
-    expect(offer, findsOneWidget);
-    expect([for (var i = 1; i <= 5; i++) top(i)], before);
-    await close(t);
+    Future<List<double>> tops(int reps) async {
+      final h = squats([3]);
+      await open(t, h);
+      final ex = h.state.sessionExercises().first;
+      h.write(
+        Commands.logSet(h.state, ex, 2, reps, 190, h.clock, h.restTargets),
+      );
+      await t.pumpAndSettle();
+      expect(offer, reps < 3 ? findsOneWidget : findsNothing);
+      final rows = [
+        for (final e in find.byType(SetRow).evaluate())
+          t.getTopLeft(find.byWidget(e.widget)).dy,
+      ];
+      await close(t);
+      return rows;
+    }
+
+    expect(await tops(1), await tops(3));
   });
 }

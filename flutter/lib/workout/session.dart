@@ -222,12 +222,14 @@ class SessionScreen extends StatelessWidget {
                 ? _EndInBar(end, key: const ValueKey('end'))
                 : Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       SwapFade(
                         child: offer == null
                             ? const SizedBox(width: double.infinity)
-                            : Padding(
+                            : Container(
                                 key: const ValueKey('lighter'),
+                                width: double.infinity,
                                 padding: const EdgeInsets.only(
                                   bottom: Space.md,
                                 ),
