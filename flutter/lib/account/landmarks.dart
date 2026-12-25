@@ -1,7 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 import 'align.dart' show Anchors;
 
@@ -38,7 +37,7 @@ enum Fixed {
 }
 
 /// Below this a landmark is a guess, and the photo is left to the user.
-const sureEnough = 0.8;
+const sureEnough = 0.4;
 
 /// Points closer than this turn a slip of the detector into a wild scale, as
 /// the eyes do from the side.
@@ -61,28 +60,4 @@ Anchors? anchorsFor(Fixed fixed, Map<String, Landmark> found) {
   if (first == null || second == null) return null;
   if ((first - second).distance < farEnough) return null;
   return (first, second);
-}
-
-const landmarksChannel = MethodChannel('dev.gzclp.tracker/landmarks');
-
-/// [FindLandmarks] by the phone's own detector (`Landmarks.kt`); a photo it
-/// cannot read shows no one.
-Future<Map<String, Landmark>> findLandmarks(
-  File photo, {
-  required bool face,
-}) async {
-  try {
-    final found = await landmarksChannel.invokeMapMethod<String, Object?>(
-      'find',
-      {'path': photo.path, 'face': face},
-    );
-    return {
-      for (final MapEntry(:key, :value) in (found ?? const {}).entries)
-        if (value case [final double x, final double y, final double sure])
-          key: (Offset(x, y), sure),
-    };
-  } on PlatformException catch (e) {
-    debugPrint('Landmarks not read: ${e.code} ${e.message}');
-    return const {};
-  }
 }

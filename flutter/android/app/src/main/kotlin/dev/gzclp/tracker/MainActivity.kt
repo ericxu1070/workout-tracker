@@ -54,8 +54,6 @@ class MainActivity : FlutterActivity() {
         MethodChannel(messenger, Links.CHANNEL).setMethodCallHandler { call, result -> Links.handle(this, call, result) }
         MethodChannel(messenger, PassWidgets.CHANNEL).setMethodCallHandler { call, result -> PassWidgets.handle(applicationContext, call, result) }
         MethodChannel(messenger, Screen.CHANNEL).setMethodCallHandler { call, result -> Screen.handle(window, call, result) }
-        MethodChannel(messenger, Landmarks.CHANNEL, StandardMethodCodec.INSTANCE, messenger.makeBackgroundTaskQueue())
-            .setMethodCallHandler { call, result -> Landmarks.handle(applicationContext, call, result) }
         MethodChannel(messenger, Files.CHANNEL, StandardMethodCodec.INSTANCE, messenger.makeBackgroundTaskQueue()).setMethodCallHandler { call, result ->
             when (call.method) {
                 "pickFolder" -> runOnUiThread { pickFolder(result) }
