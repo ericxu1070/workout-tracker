@@ -361,7 +361,7 @@ class _FoodScreenState extends State<FoodScreen> {
     if (undo.isNotEmpty) widget.apply(undo);
     widget.forget?.call(names);
     for (final f in photos) {
-      FileImage(f).evict();
+      SmallPhoto.evictAll(f);
     }
   }
 

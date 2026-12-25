@@ -92,7 +92,7 @@ class _FoodCameraState extends State<FoodCamera> {
   }
 
   void _remove(int i) {
-    FileImage(_shots[i].file).evict();
+    SmallPhoto.evictAll(_shots[i].file);
     _drop([_shots[i]]);
     setState(() => _shots.removeAt(i));
   }
