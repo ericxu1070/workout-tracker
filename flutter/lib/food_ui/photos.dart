@@ -151,6 +151,7 @@ class GalleryAccessNote extends StatefulWidget {
     this.gallery, {
     super.key,
     this.hidden = 0,
+    this.waiting = false,
     required this.onChanged,
   });
 
@@ -158,6 +159,9 @@ class GalleryAccessNote extends StatefulWidget {
 
   /// How many of the app's photos are in the gallery and cannot show.
   final int hidden;
+
+  /// Whether photos in the app move to Photos once iOS is asked.
+  final bool waiting;
   final VoidCallback onChanged;
 
   @override
@@ -189,17 +193,26 @@ class _GalleryAccessNoteState extends State<GalleryAccessNote> {
       _refused = a == GalleryAccess.none;
       _access = a;
     });
-    if (a != GalleryAccess.none) widget.onChanged();
+    widget.onChanged();
   }
 
   @override
   Widget build(BuildContext context) => switch (_access) {
     null || GalleryAccess.full => const SizedBox.shrink(),
-    GalleryAccess.none when widget.hidden > 0 => EmptyState(
+    GalleryAccess.none ||
+    GalleryAccess.unasked when widget.hidden > 0 => EmptyState(
       'Your photos are still in Photos',
       body:
           'Repsilon can no longer read them. They show again when you allow '
           'all photos. Until then, new photos stay in the app.',
+      action: PillButton('Allow access', _ask),
+    ),
+    GalleryAccess.unasked when widget.waiting => EmptyState(
+      'Move your photos to Photos',
+      body:
+          'Your photos are only in this app. Allow all photos, and Repsilon '
+          'moves them to the Photos app, where they stay if you delete '
+          'Repsilon.',
       action: PillButton('Allow access', _ask),
     ),
     GalleryAccess.none when _refused => EmptyState(
@@ -209,7 +222,7 @@ class _GalleryAccessNoteState extends State<GalleryAccessNote> {
           'see the rest, allow Photos for Repsilon in '
           '${Platform.isIOS ? 'Settings' : 'Android Settings'}.',
     ),
-    GalleryAccess.none => EmptyState(
+    GalleryAccess.none || GalleryAccess.unasked => EmptyState(
       'Photos from before?',
       body:
           'Photos an earlier install of Repsilon saved show once you allow '
