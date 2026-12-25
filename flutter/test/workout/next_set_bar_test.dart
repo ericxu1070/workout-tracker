@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,7 +7,9 @@ import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/stats.dart';
 import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/format.dart';
+import 'package:repsilon/workout/session.dart';
 
 import 'harness.dart';
 
@@ -55,6 +59,23 @@ Future<void> raise(WidgetTester t, String what) async {
   await t.pump(const Duration(milliseconds: 50));
 }
 
+/// Everything on the page with a place of its own, but the wheel.
+Map<String, Rect> places(WidgetTester t) => {
+  for (final (i, e)
+      in find
+          .byWidgetPredicate(
+            (w) =>
+                w is NumberField ||
+                w is PillButton ||
+                w is PlateLine ||
+                w is SetRow ||
+                w is BottomBar,
+          )
+          .evaluate()
+          .indexed)
+    '$i ${e.widget.runtimeType}': t.getRect(find.byWidget(e.widget)),
+};
+
 void main() {
   testWidgets('the bar logs the numbers it shows, and Undo brings them back', (
     t,
@@ -83,16 +104,31 @@ void main() {
     await close(t);
   });
 
-  testWidgets('two sets logged within 8 seconds, Log clear of Undo', (t) async {
+  testWidgets('two sets logged within 8 seconds, neither covered by Undo', (
+    t,
+  ) async {
     for (final height in [600.0, 800.0]) {
       final (h, ex) = await start(t, height: height);
       await tapLog(t);
       await answerEffort(t);
+      final check = find.bySemanticsLabel('Log ${ex.name} set 2');
+      await t.ensureVisible(check);
+      await t.pump();
       await tapLog(t);
       expect(h.state.active!.at(ex, 2), isNotNull, reason: 'bar, $height');
       final undo = find.byType(UndoBar);
       expect(t.getSize(undo).height, greaterThan(40));
       expect(t.getRect(undo).overlaps(t.getRect(log)), isFalse);
+      final third = find.bySemanticsLabel('Log ${ex.name} set 3');
+      expect(
+        t.getRect(undo).overlaps(t.getRect(third)),
+        isFalse,
+        reason: 'check under Undo, $height',
+      );
+      await guard(t);
+      await t.tap(third);
+      await settle(t);
+      expect(h.state.active!.at(ex, 3), isNotNull, reason: 'row, $height');
       await close(t);
     }
   });
@@ -139,6 +175,68 @@ void main() {
     await close(t);
   });
 
+  testWidgets('the row shows each number turned in the bar, nothing moves, '
+      'and it lands once', (t) async {
+    final (h, ex) = await start(t);
+    final label = '${ex.name} set 1 weight';
+    final still = places(t);
+    final g = await t.startGesture(t.getCenter(inBar('weight')));
+    final seen = <String>{};
+    for (var i = 0; i < 16; i++) {
+      await g.moveBy(const Offset(0, -10));
+      await t.pump(const Duration(milliseconds: 30));
+      seen.add(shown(t, label));
+      expect(shown(t, 'Next, $label'), '', reason: 'not fed back');
+      expect(places(t), still);
+    }
+    expect(seen.length, greaterThan(4));
+    expect(page(t).pixels, 0);
+    await t.pump(const Duration(milliseconds: 300));
+    await g.up();
+    await settle(t);
+    final landed = shown(t, label);
+    expect(landed, seen.last);
+    expect(shown(t, 'Next, $label'), landed);
+    expect(h.state.active!.sets, isEmpty);
+    await tapLog(t);
+    expect(h.state.active!.at(ex, 1)!.event.weight, int.parse(landed));
+    await close(t);
+  });
+
+  testWidgets('with the row out of view, the number shows by the lift, clear '
+      'of its wheel', (t) async {
+    for (final what in ['weight', 'reps', 'RPE']) {
+      await start(t);
+      page(t).jumpTo(page(t).maxScrollExtent);
+      await t.pump();
+      final still = places(t);
+      final by = find.descendant(
+        of: bottom,
+        matching: find.textContaining(
+          RegExp(r'^(\d+ (lb|reps)|RPE \d.*)$'),
+          findRichText: true,
+        ),
+      );
+      expect(by, findsNothing);
+      final g = await t.startGesture(t.getCenter(inBar(what)));
+      for (var i = 0; i < 16; i++) {
+        await g.moveBy(const Offset(0, -5));
+        await t.pump(const Duration(milliseconds: 30));
+        expect(places(t), still);
+      }
+      final wheel = find.descendant(
+        of: find.byWidgetPredicate((w) => '${w.runtimeType}' == '_Popout'),
+        matching: find.byType(PhysicalShape),
+      );
+      expect(by, findsOneWidget, reason: what);
+      expect(t.getRect(by).overlaps(t.getRect(wheel)), isFalse, reason: what);
+      await g.up();
+      await settle(t);
+      expect(by, findsNothing);
+      await close(t);
+    }
+  });
+
   testWidgets('a finger that slides sideways keeps turning and never logs', (
     t,
   ) async {
@@ -152,21 +250,69 @@ void main() {
         await g.moveBy(const Offset(0, -10));
         await t.pump(const Duration(milliseconds: 30));
       }
+      final before = shown(t, label);
       await g.moveTo(to);
       await t.pump(const Duration(milliseconds: 30));
       for (var i = 0; i < 6; i++) {
         await g.moveBy(const Offset(0, -10));
         await t.pump(const Duration(milliseconds: 30));
       }
-      expect(shown(t, label), '', reason: 'not landed yet');
+      expect(shown(t, label), isNot(before));
       await g.moveTo(to);
       await t.pump(const Duration(milliseconds: 300));
       await g.up();
       await settle(t);
-      expect(shown(t, label), isNotEmpty);
       expect(h.state.active!.sets, isEmpty);
       await close(t);
     }
+  });
+
+  for (final still in [false, true]) {
+    testWidgets('the page moves only to a next set out of view, '
+        'animations off: $still', (t) async {
+      t.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(disableAnimations: still);
+      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final (h, _) = await start(t);
+      final sets = h.state.sessionExercises().fold(
+        0,
+        (n, ex) => n + ex.scheme.sets,
+      );
+      var moves = 0;
+      for (var i = 1; i < sets; i++) {
+        final from = page(t).pixels;
+        await tapLog(t);
+        await answerEffort(t);
+        await settle(t);
+        final next = t.getRect(
+          find.byWidgetPredicate((w) => w is SetRow && w.current),
+        );
+        expect(next.top, greaterThanOrEqualTo(Sizes.tapTarget));
+        final undo = t.getRect(find.byType(UndoBar));
+        expect(
+          next.bottom,
+          lessThanOrEqualTo(math.min(undo.top, t.getRect(bottom).top) + 0.5),
+        );
+        if (page(t).pixels != from) moves++;
+      }
+      expect(moves, inExclusiveRange(0, sets - 1));
+      await close(t);
+    });
+  }
+
+  testWidgets('a finger down holds the page until it lifts', (t) async {
+    final (h, ex) = await start(t, height: 600);
+    final g = await t.startGesture(const Offset(195, 20));
+    for (var i = 1; i <= 3; i++) {
+      h.seed(Commands.logSet(h.state, ex, i, 3, 190, h.clock, h.restTargets));
+    }
+    await open(t, h, width: 390, height: 600);
+    await settle(t);
+    expect(page(t).pixels, 0);
+    await g.up();
+    await settle(t);
+    expect(page(t).pixels, greaterThan(0));
+    await close(t);
   });
 
   Future<(Host, Exercise, int)> startLogged(WidgetTester t, int left) async {
