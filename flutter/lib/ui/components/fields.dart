@@ -215,7 +215,7 @@ class NumberFieldState extends State<NumberField>
 
   String _textOf(double? v) => switch (v) {
     null => '',
-    final v when v % 1 == 0 => '${v.toInt()}',
+    final v when v % 1 == 0 => '${v.toInt()}'.padLeft(widget.wheel.digits, '0'),
     final v => '$v',
   };
 
