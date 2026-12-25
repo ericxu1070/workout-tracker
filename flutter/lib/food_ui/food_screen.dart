@@ -357,7 +357,7 @@ class _FoodScreenState extends State<FoodScreen> {
     if (est.confirmed) widget.learn?.call(photo, est);
   }
 
-  void _forget(List<File> photos) {
+  void _forget(FoodScreen widget, List<File> photos) {
     final names = [for (final f in photos) photoName(f)];
     final undo = [
       for (final n in names)
@@ -375,16 +375,16 @@ class _FoodScreenState extends State<FoodScreen> {
     if (!identical(_sheet, s)) return;
     setState(() => _sheet = null);
     final meal = _fresh(s.meal);
-    _forget(meal.photos);
-    await widget.food.delete(meal);
+    final page = widget;
+    if (await page.food.delete(meal)) _forget(page, meal.photos);
     if (mounted) _refresh(_error);
   }
 
   Future<void> _removePhoto(_MealOpen s, File photo) async {
     if (!identical(_sheet, s)) return;
     _open(_MealOpen(s.meal, s.today));
-    _forget([photo]);
-    await widget.food.removePhoto(s.meal, photo);
+    final page = widget;
+    if (await page.food.removePhoto(s.meal, photo)) _forget(page, [photo]);
     if (mounted) _refresh(_error);
   }
 

@@ -590,7 +590,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
     final s = _planner.slotOf(day, ex);
     final w = s.wave!;
     final hold = _state.builtins.hold(ex);
-    final unit = hold ? 's' : 'reps';
+    String count(int n) => hold ? '$n s' : plural(n, 'rep');
     final plan = s.plan;
     final lb = switch (plan) {
       WeightPlan(:final lb) || RepsPlan(:final lb) => lb,
@@ -648,7 +648,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
                 stepper(
                   'Week ${k + 1}',
                   r,
-                  '$r $unit',
+                  count(r),
                   Wave.repsMin,
                   Wave.repsMax,
                   (s, v) => Slot(
@@ -664,7 +664,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
               stepper(
                 hold ? 'Seconds' : 'Reps',
                 w.reps.first,
-                '${w.reps.first} $unit',
+                count(w.reps.first),
                 Wave.repsMin,
                 Wave.repsMax,
                 (s, v) => Slot(
@@ -688,7 +688,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
             children: [
               StepRow(
                 'Up to',
-                '$top $unit',
+                count(top),
                 first: true,
                 valueWidth: 96,
                 less: 'Fewer at the top',
@@ -824,6 +824,7 @@ class _Meter extends StatelessWidget {
           ),
           child: FractionallySizedBox(
             widthFactor: (at + 1) / of,
+            heightFactor: 1,
             child: DecoratedBox(
               decoration: ShapeDecoration(
                 color: p.accent,

@@ -64,7 +64,7 @@ Future<void> main() async {
   final android = Platform.isAndroid;
   final stores = await openStores();
   final dir = await filesDir();
-  final package = android
+  final package = _phone
       ? await filesChannel.invokeMethod<String>('packageName')
       : null;
   final gallery = android
@@ -83,7 +83,7 @@ Future<void> main() async {
   final pass = PassStore(await openFile(passFile));
   final kept = deviceAccountKit(dir, pass, gallery);
   await Future.wait([foods.food.load(), kept.album.photos.load()]);
-  if (android) {
+  if (_phone) {
     void widgets() => unawaited(showPassesOnWidgets(pass.passes));
     pass.addListener(widgets);
     widgets();
@@ -96,6 +96,7 @@ Future<void> main() async {
     food: foods.food,
   );
   ExercisesAhead.on = true;
+  Onboarding.playData = playDataAllowed(package);
   runApp(
     Repsilon(
       model: model,
@@ -103,7 +104,7 @@ Future<void> main() async {
       celebrations: Celebrations(CelebrationPrefs(stores.celebrations)),
       foods: foods,
       kept: kept,
-      loadPlayData: playDataAllowed(package)
+      loadPlayData: Onboarding.playData
           ? () => loadPlayData(
               model,
               meals: foods.food,
@@ -636,7 +637,7 @@ class _RepsilonState extends State<Repsilon>
     if (at == null) return null;
     return FirstMonthCard(
       at,
-      perWeek: model.state.program.workoutsAWeek,
+      perWeek: model.state.workoutsAWeek,
       onClose: () => model.changeSettings((p) => p.firstMonth = null),
     );
   }

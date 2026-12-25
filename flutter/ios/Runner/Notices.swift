@@ -5,12 +5,10 @@ import UserNotifications
 final class Notices: NSObject, UNUserNotificationCenterDelegate {
   static let shared = Notices()
   static let rest = "rest"
-  static let budget = 12
-  static let oldBudget = 15
+  static let budgets = ["WEIGH_IN": 7, "MEAL": 21, "STRETCH": 7, "WATER": 20, "WORKOUT": 7]
   static let waterGapMin = 90
   static let logWeight = "dev.gzclp.tracker.LOG_WEIGHT"
   static let openWorkout = "dev.gzclp.tracker.OPEN_WORKOUT"
-  static let kinds = ["WEIGH_IN", "MEAL", "STRETCH", "WATER", "WORKOUT"]
 
   var channel: FlutterMethodChannel?
   private var action: String?
@@ -27,7 +25,7 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
   }
 
   static func slots(_ kind: String) -> [String] {
-    (0..<oldBudget).map { "\(kind)-\($0)" }
+    (0..<21).map { "\(kind)-\($0)" }
   }
 
   static func components(_ time: String) -> DateComponents? {
@@ -62,6 +60,7 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
   static func reminderRequests(kind: String, times: [String]) -> [UNNotificationRequest] {
     var requests: [UNNotificationRequest] = []
     var last: DateComponents?
+    let budget = budgets[kind] ?? 0
     for time in times where requests.count < budget {
       guard let at = components(time), let words = text(kind: kind, hour: at.hour ?? 0) else {
         continue
@@ -93,11 +92,15 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
         return result(Notices.bad(call))
       }
       center.add(
-        Notices.restRequest(end: Date(timeIntervalSince1970: end.doubleValue / 1000), label: label),
+        Notices.restRequest(end: Notices.date(end), label: label),
         withCompletionHandler: nil)
+      if #available(iOS 16.1, *) {
+        LiveNotices.shared.startRest(end: Notices.date(end), label: label)
+      }
       result(nil)
     case "cancelRest":
       let label = args["label"] as? String
+      if #available(iOS 16.1, *) { LiveNotices.shared.cancelRest(label: label) }
       center.getPendingNotificationRequests { requests in
         let armed = requests.first(where: { $0.identifier == Notices.rest })?.content.userInfo["label"] as? String
         if label == nil || armed == label {
@@ -107,7 +110,7 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
         result(nil)
       }
     case "scheduleReminder":
-      guard let kind = args["kind"] as? String, Notices.kinds.contains(kind),
+      guard let kind = args["kind"] as? String, Notices.budgets[kind] != nil,
         let times = args["times"] as? [String]
       else { return result(Notices.bad(call)) }
       center.removePendingNotificationRequests(withIdentifiers: Notices.slots(kind))
@@ -124,8 +127,19 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
         center.removePendingNotificationRequests(withIdentifiers: [Notices.rest])
         center.removeDeliveredNotifications(withIdentifiers: [Notices.rest])
       }
+      if #available(iOS 16.1, *) {
+        LiveNotices.shared.syncWorkout(
+          title: args["title"] as? String, start: (args["start"] as? NSNumber).map(Notices.date),
+          next: args["next"] as? String)
+      }
       result(nil)
-    case "syncCardio", "syncQuickLog":
+    case "syncCardio":
+      if #available(iOS 16.1, *) {
+        LiveNotices.shared.syncCardio(
+          name: args["name"] as? String, start: (args["start"] as? NSNumber).map(Notices.date))
+      }
+      result(nil)
+    case "syncQuickLog":
       result(nil)
     case "notificationsAllowed":
       center.getNotificationSettings { settings in
@@ -150,6 +164,18 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  static func date(_ millis: NSNumber) -> Date {
+    Date(timeIntervalSince1970: millis.doubleValue / 1000)
+  }
+
+  func open(_ links: Set<UIOpenURLContext>) {
+    guard let name = links.lazy.compactMap({ AppLink.action($0.url) }).first else { return }
+    let parts = name.split(separator: ":", maxSplits: 1).map(String.init)
+    if parts.count == 2 { UserDefaults.standard.set(parts[1], forKey: "repsilon_pass.last") }
+    action = "dev.gzclp.tracker.\(parts[0])"
+    channel?.invokeMethod("action", arguments: nil)
   }
 
   static func allowed(_ status: UNAuthorizationStatus) -> Bool {

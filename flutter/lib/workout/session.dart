@@ -177,7 +177,7 @@ class SessionScreen extends StatelessWidget {
 
   /// The effort check's weight for the sets after the set it rated, by
   /// exercise and tier: that set's index and the weight.
-  final Map<(String, Tier), (int, int)> efforts;
+  final Efforts efforts;
 
   @override
   Widget build(BuildContext context) {
@@ -439,7 +439,7 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
   double? _dayBodyWeight;
   List<SetLogged> _held = const [];
   final _typed = <int, int>{};
-  (AppState, int?, Map<int, Guess>)? _guesses;
+  (AppState, int?, (int, int)?, Map<int, Guess>)? _guesses;
 
   /// Set [i]'s gray weight and reps: [predictSet], which for an exercise
   /// with no weight falls back to the nearest weight typed above it, else
@@ -447,12 +447,13 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
   Guess _guess(int i) {
     final state = widget.state;
     final start = widget.start;
-    if (_guesses case (final s, final w, _)
-        when !identical(s, state) || w != start) {
+    final effort = widget.effort;
+    if (_guesses case (final s, final w, final e, _)
+        when !identical(s, state) || w != start || e != effort) {
       _guesses = null;
     }
-    final cache = (_guesses ??= (state, start, {})).$3;
-    final guess = cache[i] ??= predictSet(
+    final cache = (_guesses ??= (state, start, effort, {})).$4;
+    return cache[i] ??= predictSet(
       state,
       widget.ex,
       i,
@@ -462,16 +463,8 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
         }
         return start;
       }(),
+      efforts: {(widget.ex.id, widget.ex.tier): ?effort},
     );
-    if (widget.effort case (final rated, final w)) {
-      final a = widget.state.active;
-      for (var j = i - 1; j >= 1; j--) {
-        if (a?.at(widget.ex, j) == null) continue;
-        if (j == rated) return (weight: w, reps: guess.reps);
-        break;
-      }
-    }
-    return guess;
   }
 
   void _bests(AppState state, String ex, bool hold) {
@@ -528,30 +521,44 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
                 child: SmallPill('Swap', () => widget.onSwap(ex)),
               ),
               if (ex.swappedFrom != null && ex.weight != null)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: Space.lg),
-                  child: Txt(lb(ex.weight!), weightText, color: p.fg2),
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: Space.lg),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Txt(
+                        targetText(ex.weight!),
+                        weightText,
+                        color: p.fg2,
+                      ),
+                    ),
+                  ),
                 )
               else
-                Pressable(
-                  onTap: () => widget.onEditWeight(ex),
-                  label: 'Change ${ex.name} weight',
-                  child: SizedBox(
-                    height: Sizes.tapTarget,
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: Space.lg,
-                      ),
-                      child: Center(
-                        widthFactor: 1,
-                        child: ExcludeSemantics(
-                          child: Txt(
-                            switch (ex.weight ?? widget.start) {
-                              final w? => lb(w),
-                              null => 'Set weight',
-                            },
-                            weightText,
-                            color: p.accent,
+                Flexible(
+                  child: Pressable(
+                    onTap: () => widget.onEditWeight(ex),
+                    label: 'Change ${ex.name} weight',
+                    child: SizedBox(
+                      height: Sizes.tapTarget,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: Space.lg,
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          child: ExcludeSemantics(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Txt(
+                                switch (ex.weight ?? widget.start) {
+                                  final w? => targetText(w),
+                                  null => 'Set weight',
+                                },
+                                weightText,
+                                color: p.accent,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -1201,11 +1208,15 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                 children: [
                   SizedBox(
                     width: cols.set,
-                    child: Txt(
-                      w.amrap ? '${w.index}+' : '${w.index}',
-                      TextStyles.tabularOf(TextStyles.headline),
-                      color: w.current ? p.fg : p.fg2,
-                      maxLines: 1,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Txt(
+                        w.amrap ? '${w.index}+' : '${w.index}',
+                        TextStyles.tabularOf(TextStyles.headline),
+                        color: w.current ? p.fg : p.fg2,
+                        maxLines: 1,
+                      ),
                     ),
                   ),
                   NumberField(

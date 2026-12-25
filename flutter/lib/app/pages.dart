@@ -187,7 +187,7 @@ final class Pages {
   /// Settings' Account row and page, as `ui/Account.kt` fills them.
   AccountSlot _slot(AccountModel a) => (
     value: () => switch (a.ui) {
-      AccountUi(signedIn: false) => 'Signed out',
+      AccountUi(signedIn: false) => null,
       AccountUi(backup: BackupState.expired) => 'Sign in again',
       AccountUi(backup: BackupState(problem: true)) => 'Check backup',
       final ui => ui.email ?? ui.name ?? '',
@@ -545,6 +545,8 @@ final class Pages {
       alarms: model.alarms,
       pickTime: (at) => pickTime(context, at),
       goalMin: model.prefs.cardioGoalMin,
+      lifting: model.state.active != null,
+      onLifting: () => workout(context),
       stopping: stopping,
       onBack: () => Navigator.of(context).maybePop(),
     ),
@@ -816,10 +818,6 @@ final class Pages {
         coach: coach,
         now: model.now,
         onBack: () => Navigator.of(context).pop(),
-        onFinish: (logged) {
-          model.apply([logged]);
-          Navigator.of(context).pop();
-        },
         onLeave: (logged) => model.apply([logged]),
       ),
     );

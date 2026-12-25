@@ -24,7 +24,7 @@ typedef Push = Future<void> Function(
 /// [problem], and the Account page's rows, which open their sheets through
 /// [ShowSheet].
 typedef AccountSlot = ({
-  String Function() value,
+  String? Function() value,
   bool Function() problem,
   List<Widget> Function(BuildContext context, ShowSheet show) rows,
 });

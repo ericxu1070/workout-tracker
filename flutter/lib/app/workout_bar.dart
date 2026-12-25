@@ -30,11 +30,12 @@ typedef WorkoutBarText = ({
 /// Set [setIndex] of [ex] at [weight], else its own, as the bar gives it:
 /// "225 lb × 3+", "8 reps" with no weight, "30 s" for a [hold].
 String setDetail(Exercise ex, int setIndex, {required bool hold, int? weight}) {
-  final plus = ex.scheme.amrap && setIndex == ex.scheme.sets ? '+' : '';
-  final count = '${ex.scheme.reps}$plus';
+  final reps = ex.scheme.reps;
+  final plus = ex.scheme.amrap && setIndex == ex.scheme.sets;
+  final count = '$reps${plus ? '+' : ''}';
   return switch (weight ?? ex.weight) {
     _ when hold => '$count s',
-    null || 0 => '$count reps',
+    null || 0 => plus ? '$count reps' : plural(reps, 'rep'),
     final w => '${lb(w)} × $count',
   };
 }
@@ -72,7 +73,12 @@ WorkoutBarText? workoutBarText(AppState state, Prefs prefs, Stamp now) {
             next.ex,
             next.key.setIndex,
             hold: state.builtins.hold(next.ex.id),
-            weight: predictWeight(state, next.ex, next.key.setIndex),
+            weight: predictWeight(
+              state,
+              next.ex,
+              next.key.setIndex,
+              efforts: prefs.efforts(a.id),
+            ),
           ),
     next: next?.ex.name ?? a.day.title,
     elapsed: Fmt.minutes(Stamp.secondsBetween(a.startedAt, now)),

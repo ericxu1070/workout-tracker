@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_android/shared_preferences_android.dart';
 
@@ -97,7 +98,8 @@ const accountFile = 'repsilon_account';
 /// home-screen widget can read it.
 const passFile = 'repsilon_pass';
 
-/// The Android SharedPreferences file [name], as a store of its own.
+/// The Android SharedPreferences file [name], as a store of its own. iOS has
+/// no such files, only one UserDefaults, so there it is the prefix [name].
 Future<PrefStore> openFile(String name) async => SharedPrefsStore(
   await SharedPreferencesWithCache.create(
     sharedPreferencesOptions: SharedPreferencesAsyncAndroidOptions(
@@ -108,7 +110,7 @@ Future<PrefStore> openFile(String name) async => SharedPrefsStore(
     ),
     cacheOptions: const SharedPreferencesWithCacheOptions(),
   ),
-  '',
+  defaultTargetPlatform == TargetPlatform.android ? '' : '$name.',
 );
 
 Future<Stores> openStores() async {

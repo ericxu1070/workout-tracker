@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../engine/plates.dart';
 import '../engine/programs.dart';
+import '../home/week_numbers.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/rhythm.dart';
@@ -62,7 +63,8 @@ class UsualDays extends StatelessWidget {
 }
 
 /// The way into [UpcomingScreen] under the day's exercises: the workout
-/// after the one shown, and its likely day.
+/// after the one shown, which is the next one once today's is done, and its
+/// likely day.
 class UpcomingRow extends StatelessWidget {
   const UpcomingRow({
     super.key,
@@ -78,8 +80,11 @@ class UpcomingRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final then = Commands.upcoming(state, 2).last.$1.title;
-    final when = likelyDays(state, today, 2).last;
+    final shown = state.active == null && state.workoutsOn(today).isNotEmpty
+        ? 0
+        : 1;
+    final then = Commands.upcoming(state, shown + 1).last.$1.title;
+    final when = likelyDays(state, today, shown + 1).last;
     return Group(
       children: [
         GroupRow(
@@ -161,26 +166,34 @@ class UpcomingScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Txt(ex.name, TextStyles.body, maxLines: 1),
-                            ),
-                            const SizedBox(width: Space.sm),
-                            Txt(ex.scheme.display, body, color: p.fg2),
-                            const SizedBox(width: Space.md),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(minWidth: 64),
-                              child: Txt(
-                                ex.weight == null
-                                    ? 'No weight yet'
-                                    : lb(ex.weight!),
-                                body,
-                                color: ex.weight == null ? p.fg2 : p.fg,
-                                align: TextAlign.end,
+                        BesideOrUnder(
+                          lead: Txt(ex.name, TextStyles.body),
+                          trail: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const SizedBox(width: Space.sm),
+                              Txt(ex.scheme.display, body, color: p.fg2),
+                              const SizedBox(width: Space.md),
+                              Flexible(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 64,
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: AlignmentDirectional.centerEnd,
+                                    child: Txt(
+                                      ex.weight == null
+                                          ? 'No weight yet'
+                                          : targetText(ex.weight!),
+                                      body,
+                                      color: ex.weight == null ? p.fg2 : p.fg,
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                         if (state.strengthSuggestion(ex, model) case final w?
                             when state.shouldSuggest(ex, w))
@@ -212,7 +225,7 @@ class UpcomingScreen extends StatelessWidget {
                             [
                               list.first.name,
                               if (plates.prescribe(list.first).weight
-                                  case final w?)
+                                  case final w? when w > 0)
                                 lb(w),
                             ].join(' '),
                             TextStyles.tabularOf(TextStyles.footnote),

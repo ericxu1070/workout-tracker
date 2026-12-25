@@ -215,8 +215,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   bool _starting = false;
   bool _left = false;
   final _startWeights = <(String, String, Tier), int>{};
-  final _rated = <(String, String)>{};
-  final _efforts = <(String, String, Tier), (int, int)>{};
+  final _rated = <(String, String), int>{};
 
   AppState get _state => widget.state;
   Prefs get _prefs => widget.prefs;
@@ -312,12 +311,26 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
 
   void _rate(_Effort s, Effort effort) {
     if (_state.active case final a?) {
-      _efforts[(a.id, s.ex.id, s.ex.tier)] = (
-        s.setIndex,
-        effortWeight(_state, s.ex, s.weight, effort, _prefs.plates),
-      );
+      _prefs.setEfforts(a.id, {
+        ..._prefs.efforts(a.id),
+        (s.ex.id, s.ex.tier): (
+          s.setIndex,
+          effortWeight(_state, s.ex, s.weight, effort, _prefs.plates),
+        ),
+      });
+      _syncNotice();
     }
     _afterEffort(s);
+  }
+
+  /// Drops the answer given for set [i] of [ex] when it was for another
+  /// weight than [w].
+  void _forgetEffort(AppState before, Exercise ex, int i, int w) {
+    final a = before.active!;
+    final answers = _prefs.efforts(a.id);
+    if (answers[(ex.id, ex.tier)]?.$1 != i) return;
+    if ((a.at(ex, i)?.event.weight ?? _rated[(a.id, ex.id)]) == w) return;
+    _prefs.setEfforts(a.id, {...answers}..remove((ex.id, ex.tier)));
   }
 
   void _afterEffort(_Effort s) => s.warm ? _open(const _Warm()) : _close();
@@ -334,14 +347,13 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     _prefs.restAsked = true;
     _close();
     if (!await widget.alarms.requestNotifications() || !mounted) return;
-    unawaited(
-      widget.alarms.syncWorkout(
-        _state.active,
-        noticeNext(_state, _prefs, _now),
-      ),
-    );
+    _syncNotice();
     _armRest();
   }
+
+  void _syncNotice() => unawaited(
+    widget.alarms.syncWorkout(_state.active, noticeNext(_state, _prefs, _now)),
+  );
 
   void _dismiss() => switch (_sheet) {
     final _Effort e => _afterEffort(e),
@@ -438,6 +450,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       customRest: _rests.custom,
       maxAttempt: maxAttempt,
     );
+    if (set.isNotEmpty) _forgetEffort(before, ex, i, w);
     final written = await _emit([
       if (set.isNotEmpty && w != ex.weight && neverLogged(before, ex.id))
         ...Commands.editWeight(before, ex, w),
@@ -445,10 +458,14 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     ]);
     if (written.isEmpty || !mounted) return;
     if (rest) _startRest(ex, i);
+    if (unloggedSets(_after(before, set)) == 0) _cancelRest();
     final warm = rest && await _warmDue();
     if (!mounted) return;
     final id = before.active?.id;
-    if (id != null && asksEffort(before, ex) && _rated.add((id, ex.id))) {
+    if (id != null &&
+        asksEffort(before, ex) &&
+        !_rated.containsKey((id, ex.id))) {
+      _rated[(id, ex.id)] = w;
       _open(_Effort(ex, i, w, warm));
     } else if (warm) {
       _open(const _Warm());
@@ -694,10 +711,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       onEnd: _end,
       onUseSuggestion: (ex, w) => _emit(Commands.editWeight(_state, ex, w)),
       startWeights: _swapWeights,
-      efforts: {
-        for (final MapEntry(key: (id, ex, tier), :value) in _efforts.entries)
-          if (id == s.active?.id) (ex, tier): value,
-      },
+      efforts: _prefs.efforts(a.id),
       onBack: widget.onBack,
       formSeen: _prefs.level == 'noob' ? _prefs.formSeen : null,
       onFormSeen: (id) => _prefs.formSeen = {..._prefs.formSeen, id},
