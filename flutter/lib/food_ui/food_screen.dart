@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 
 import '../account/progress_camera.dart' show Lens;
@@ -10,6 +9,7 @@ import '../account/progress_camera.dart' show Lens;
 import '../ui/pick_time.dart';
 import '../food/food_log.dart';
 import '../food/gallery.dart';
+import '../food/photos_shelf.dart';
 import '../food/open_food_facts.dart';
 import '../food/scanner.dart';
 import '../food/usual.dart';
@@ -105,7 +105,6 @@ class FoodScreen extends StatefulWidget {
     this.lens,
     this.learn,
     this.forget,
-    this.onMeals,
     this.photoTime = takenAt,
     this.scan = Scanner.scan,
     this.scanNoticeSeen = false,
@@ -144,8 +143,6 @@ class FoodScreen extends StatefulWidget {
   /// Drops deleted photos from the food memory.
   final void Function(List<String> photos)? forget;
 
-  /// The meals after a save or a delete, for the meal reminder.
-  final ValueChanged<List<Meal>>? onMeals;
   final Future<Stamp?> Function(File photo) photoTime;
   final Future<ScanResult> Function() scan;
   final bool scanNoticeSeen;
@@ -258,13 +255,10 @@ class _FoodScreenState extends State<FoodScreen> {
   }
 
   void _refresh(String? error) {
-    final meals = widget.food.meals();
-    final changed = !listEquals(meals, _meals);
     setState(() {
-      _meals = meals;
+      _meals = widget.food.meals();
       _error = error;
     });
-    if (changed) widget.onMeals?.call(meals);
   }
 
   Future<void> _save(Future<void> Function() run) async {
@@ -374,9 +368,8 @@ class _FoodScreenState extends State<FoodScreen> {
   Future<void> _deleteMeal(_MealOpen s) async {
     if (!identical(_sheet, s)) return;
     setState(() => _sheet = null);
-    final meal = _fresh(s.meal);
     final page = widget;
-    if (await page.food.delete(meal)) _forget(page, meal.photos);
+    if (await page.food.delete(s.meal)) _forget(page, s.meal.photos);
     if (mounted) _refresh(_error);
   }
 
@@ -388,13 +381,28 @@ class _FoodScreenState extends State<FoodScreen> {
     if (mounted) _refresh(_error);
   }
 
+  /// Whether [photos] are all in Photos, which keeps deleted ones a while.
+  bool _inPhotos(List<File> photos) => switch (widget.food.shelf) {
+    final PhotosShelf s => photos.every(s.holds),
+    _ => false,
+  };
+
+  int _hidden(Day day) => {
+    if (widget.food.shelf case final PhotosShelf s)
+      for (final h in s.hidden)
+        if (FoodLog.parse(h.name) case final at? when foodDay(at) == day) at,
+  }.length;
+
   /// Whether the log names a meal photo of [day] that is not listed.
   bool _missing(Day day) {
     final listed = {
       for (final m in _meals)
         for (final f in m.photos) photoName(f),
     };
-    return widget.state.foodEstimates.keys.any(
+    return [
+      ...widget.state.foodEstimates.keys,
+      for (final u in widget.food.shelf.unseen) u.name,
+    ].any(
       (n) => switch (FoodLog.parse(n)) {
         final at? => foodDay(at) == day && !listed.contains(n),
         null => false,
@@ -403,10 +411,7 @@ class _FoodScreenState extends State<FoodScreen> {
   }
 
   Meal _fresh(Meal meal) =>
-      _meals
-          .where((m) => m.at.epochSecond == meal.at.epochSecond)
-          .firstOrNull ??
-      meal;
+      _meals.where((m) => m.at == meal.at).firstOrNull ?? meal;
 
   Future<void> _scanBarcode(Day day) async {
     setState(() => _error = null);
@@ -519,9 +524,11 @@ class _FoodScreenState extends State<FoodScreen> {
             day: day,
             today: _today,
             error: _error,
+            hidden: _hidden(day),
             access: switch (widget.gallery) {
               final g? when _missing(day) => GalleryAccessNote(
                 g,
+                hidden: widget.food.shelf.unseen.length,
                 onChanged: widget.food.load,
               ),
               _ => null,
@@ -590,7 +597,13 @@ class _FoodScreenState extends State<FoodScreen> {
     _MealOpen(delete: true) => [
       SheetTitle(
         'Delete this meal?',
-        body: s.meal.photos.length == 1
+        body: _inPhotos(s.meal.photos)
+            ? s.meal.photos.length == 1
+                  ? 'Its photo is deleted from Photos, where Recently Deleted '
+                        'keeps it for 30 days.'
+                  : 'Its ${s.meal.photos.length} photos are deleted from '
+                        'Photos, where Recently Deleted keeps them for 30 days.'
+            : s.meal.photos.length == 1
             ? 'Its photo is deleted from this phone and cannot be recovered.'
             : 'Its ${s.meal.photos.length} photos are deleted from this phone '
                   'and cannot be recovered.',
@@ -603,11 +616,13 @@ class _FoodScreenState extends State<FoodScreen> {
       ),
     ],
     _MealOpen(remove: final photo?) => [
-      const SheetTitle(
+      SheetTitle(
         'Remove this photo?',
-        body:
-            'It is deleted from this phone and cannot be recovered. The meal '
-            'keeps its other photos.',
+        body: _inPhotos([photo])
+            ? 'It is deleted from Photos, where Recently Deleted keeps it for '
+                  '30 days. The meal keeps its other photos.'
+            : 'It is deleted from this phone and cannot be recovered. The meal '
+                  'keeps its other photos.',
       ),
       CancelOr(
         'Remove photo',
@@ -706,6 +721,7 @@ class FoodPage extends StatelessWidget {
     this.undo,
     this.error,
     this.access,
+    this.hidden = 0,
   });
 
   final AppState state;
@@ -730,6 +746,9 @@ class FoodPage extends StatelessWidget {
 
   /// Under the meals: how to show the day's photos the app cannot see.
   final Widget? access;
+
+  /// How many more of the day's meals need access to Photos to show.
+  final int hidden;
 
   @override
   Widget build(BuildContext context) {
@@ -908,7 +927,11 @@ class FoodPage extends StatelessWidget {
             ),
           ],
         ),
-        if (shown.isEmpty)
+        if (hidden > 0)
+          GroupHeader(
+            hidden == 1 ? '1 meal needs access' : '$hidden meals need access',
+          )
+        else if (shown.isEmpty)
           GroupHeader(day == today ? 'No meals yet today' : 'No meals logged'),
         if (access case final a?)
           Padding(
@@ -935,7 +958,13 @@ class FoodPage extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        MealPhoto(m.file, m.at, width: 72, height: 72),
+                        MealPhoto(
+                          key: ValueKey(m.at),
+                          m.file,
+                          m.at,
+                          width: 72,
+                          height: 72,
+                        ),
                         Expanded(
                           child: Padding(
                             padding: const EdgeInsetsDirectional.only(

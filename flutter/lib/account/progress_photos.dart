@@ -7,7 +7,8 @@ import 'package:flutter/widgets.dart';
 
 import '../food/food_log.dart';
 import '../food/gallery.dart'
-    show Gallery, GalleryAccess, bodyFolder, folderName;
+    show Gallery, GalleryAccess, GalleryShelf, bodyFolder, folderName;
+import '../food/photos_shelf.dart';
 import '../food_ui/meal_sheet.dart' show MealPhoto;
 import '../food_ui/photos.dart' as picker;
 import '../log/time.dart';
@@ -16,7 +17,7 @@ import '../ui/format.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
-import 'account_tab.dart' show LatestPhoto, TileOutline;
+import 'account_tab.dart' show LatestPhoto, TileOutline, photoCount;
 import 'align.dart';
 import 'framing.dart';
 import 'landmarks.dart';
@@ -144,9 +145,25 @@ final class PhotoAlbum with ChangeNotifier {
 
   static String _name(File f) => f.uri.pathSegments.last;
 
-  static String _key(String folder) => folder.toLowerCase();
+  /// What [folder] is compared by. An album renamed in Photos can have a name
+  /// [folderName] would change, and still belongs to the group shown for it.
+  static String _key(String folder) => folder.isEmpty
+      ? ''
+      : folderName(folder.replaceFirst(RegExp(r'^[\s.]+'), '')).toLowerCase();
+
+  /// Every progress photo on its own, oldest first, two of the same second
+  /// and name included.
+  List<Meal> get shots => [
+    for (final m in photos.meals())
+      for (final f in m.photos) Meal(f, m.at),
+  ];
 
   String _folderOf(Meal shot) => photos.folderOf(shot.file);
+
+  /// Each photo's folder by its path, for every photo at once.
+  Map<String, String> get _folders => {
+    for (final s in photos.shelf.items) s.file.path: s.folder,
+  };
 
   /// Drops the "Body" every album had before groups (id 1) when it holds
   /// no photo, adds a group for each folder no group names, and saves the
@@ -155,7 +172,7 @@ final class PhotoAlbum with ChangeNotifier {
   void sync() {
     if (_renaming) return;
     var changed = !file.existsSync();
-    if (_version < version) {
+    if (_version < version && photos.shelf.unseen.isEmpty) {
       _groups.removeWhere(
         (g) => g == (id: 1, name: firstCategory) && of(g.id).isEmpty,
       );
@@ -163,8 +180,9 @@ final class PhotoAlbum with ChangeNotifier {
       changed = true;
     }
     final named = {for (final g in _groups) _key(folderName(g.name))};
-    for (final shot in photos.meals()) {
-      final f = _folderOf(shot);
+    final folders = _folders;
+    for (final shot in shots) {
+      final f = folders[shot.file.path] ?? '';
       if (f.isNotEmpty && !named.contains(_key(f))) {
         _groups.add((id: _next, name: f));
         named.add(_key(f));
@@ -174,6 +192,28 @@ final class PhotoAlbum with ChangeNotifier {
     if (changed) _save();
   }
 
+  Future<bool> get _known async => await library?.known() ?? true;
+
+  /// Whether [group] has photos the app cannot show now, so it can be
+  /// neither renamed nor deleted whole.
+  bool _unseen(int group) {
+    final key = _key(_folder(group));
+    return photos.shelf.unseen.any((u) => _key(u.folder) == key);
+  }
+
+  /// How many photos of [group], or with null of the whole album, are in
+  /// Photos but need access to show.
+  int hidden([int? group]) => [
+    for (final h in library?.hidden ?? const [])
+      if (group == null || _key(h.folder) == _key(_folder(group))) h,
+  ].length;
+
+  /// The Photos library behind the album on iOS, or null.
+  PhotosShelf? get library => switch (photos.shelf) {
+    LinkedShelf(:final PhotosShelf inner) => inner,
+    _ => null,
+  };
+
   /// Lists [photos] again, then forgets the framings and groups of photos
   /// deleted outside the app, but only from a listing known complete: the
   /// gallery's with full access, read and not empty.
@@ -181,6 +221,7 @@ final class PhotoAlbum with ChangeNotifier {
     final shelf = photos.shelf;
     final full =
         shelf is LinkedShelf &&
+        shelf.inner is GalleryShelf &&
         await shelf.gallery.access().then(
           (a) => a == GalleryAccess.full,
           onError: (_) => false,
@@ -226,9 +267,10 @@ final class PhotoAlbum with ChangeNotifier {
   /// [group]'s photos, or with null the ungrouped ones, oldest first.
   List<Meal> of(int? group) {
     final key = _key(_folder(group));
+    final folders = _folders;
     return [
-      for (final shot in photos.meals())
-        if (_folderOf(shot) case final f
+      for (final shot in shots)
+        if (folders[shot.file.path] ?? '' case final f
             when f.isEmpty
                 ? _looseGroup(shot) == group
                 : group != null && _key(f) == key)
@@ -367,7 +409,7 @@ final class PhotoAlbum with ChangeNotifier {
   /// [pick] keeps it.
   Future<void> choose(int group, File photo, Stamp at, {String? uri}) async {
     if (!await clear(group)) throw StateError('The old thumbnail stayed');
-    final tmp = photos.shelf.scratch(thumbnailName);
+    final tmp = photos.shelf.scratch('$group-$thumbnailName');
     try {
       await photos.writer.write(photo, tmp, at);
       if ((photos.shelf, uri) case (final LinkedShelf shelf, final uri?)) {
@@ -406,17 +448,18 @@ final class PhotoAlbum with ChangeNotifier {
   Future<void> pick(int? group, File photo, String uri, Stamp at) async {
     final shelf = photos.shelf;
     if (shelf is! LinkedShelf) return add(group, photo, at);
-    final t = photos.free(at);
-    final name = FoodLog.name(t);
-    final tmp = shelf.scratch(name);
-    try {
-      await photos.writer.write(photo, tmp, t);
-      await shelf.keep(tmp, name, _folder(group), uri, t);
-      if (photo.existsSync()) photo.deleteSync();
-    } finally {
-      if (tmp.existsSync()) tmp.deleteSync();
-      await photos.load();
-    }
+    await photos.claim(at, (t) async {
+      final name = FoodLog.name(t);
+      final tmp = shelf.scratch(name);
+      try {
+        await photos.writer.write(photo, tmp, t);
+        await shelf.keep(tmp, name, _folder(group), uri, t);
+        if (photo.existsSync()) photo.deleteSync();
+      } finally {
+        if (tmp.existsSync()) tmp.deleteSync();
+        await photos.load();
+      }
+    });
   }
 
   /// A new group named [name], last in the order.
@@ -430,7 +473,9 @@ final class PhotoAlbum with ChangeNotifier {
   /// Renames [id] and moves its photos and thumbnail into the new name's
   /// folder; false, with the old name kept, when they could not all move.
   Future<bool> rename(int id, String name) async {
+    if (!await _known) return false;
     final to = folderName(name);
+    if (_folder(id) != to && _unseen(id)) return false;
     final moving = [
       for (final s in of(id))
         if (_folderOf(s) != to) ...s.photos,
@@ -493,6 +538,7 @@ final class PhotoAlbum with ChangeNotifier {
   /// Deletes [id] with its photos and thumbnail; one whose photos could not
   /// all be deleted stays.
   Future<bool> delete(int id) async {
+    if (!await _known || _unseen(id)) return false;
     final shots = of(id);
     if (!await photos.deleteAll(shots, also: chosen(id))) return false;
     _groups.removeWhere((g) => g.id == id);
@@ -611,6 +657,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
   String? _note;
   var _noteBad = false;
   List<Meal>? _deleted;
+
+  /// The photos Photos was asked to delete, until it has.
+  List<Meal>? _going;
+
+  /// What the open photo or timelapse opened with. It pages through these
+  /// alone, so photos that arrive meanwhile never move it to another one.
+  List<Meal>? _kept;
   Timer? _undoTimer;
   var _pages = PageController();
 
@@ -633,21 +686,67 @@ class _ProgressScreenState extends State<ProgressScreen> {
   void _changed() {
     _album.sync();
     if (!_album.groups.any((g) => g.id == _group)) _group = null;
+    final open = _open == null ? null : _now(_open!);
     setState(() {
+      _kept = _kept?.map(_now).toList();
+      _going = _going?.map(_now).toList();
+      _deleted = _deleted?.map(_now).toList();
+      _picked = _picked?.map(_now).toList();
+      _selected = _selected?.map(_now).toList();
       _shots = _list();
-      _framing = null;
-      if (_shots.isEmpty) {
-        _viewing = null;
-      } else if (_viewing case final v?) {
-        _viewing = v.clamp(0, _shots.length - 1);
-      }
+      if (open != null) _show(open, next: _going?.contains(open) ?? false);
+      if (_playing && _lapse.isEmpty) _leave();
     });
   }
 
-  List<Meal> _list() => [
-    for (final s in _album.of(_group).reversed)
-      if (!(_deleted?.contains(s) ?? false)) s,
-  ];
+  Meal? get _open => switch (_viewing) {
+    final v? => _shots[v],
+    null => null,
+  };
+
+  /// Shows [shot] wherever it now is in [_shots]. When it is gone, closes the
+  /// page, or with [next] shows the photo that took its place.
+  void _show(Meal shot, {bool next = false}) {
+    final at = _shots.indexOf(shot);
+    if (at < 0) _framing = null;
+    if (at < 0 && (!next || _shots.isEmpty)) return _leave();
+    final to = at < 0 ? _viewing!.clamp(0, _shots.length - 1) : at;
+    if (to == _viewing) return;
+    _pages.dispose();
+    _pages = PageController(initialPage: to);
+    _viewing = to;
+  }
+
+  /// Closes the open photo or timelapse and takes in what arrived meanwhile.
+  void _leave() {
+    _viewing = null;
+    _playing = false;
+    _aligning = false;
+    _kept = null;
+    _shots = _list();
+  }
+
+  /// [shot] at the path it has now, after a move into Photos.
+  Meal _now(Meal shot) => switch (_album.library) {
+    final l? => Meal(l.current(shot.file), shot.at),
+    null => shot,
+  };
+
+  List<Meal> _list() {
+    final all = [
+      for (final s in _album.of(_group).reversed)
+        if (!(_deleted?.contains(s) ?? false)) s,
+    ];
+    final kept = _kept;
+    if (kept == null) return all;
+    // AlignEditor counts by position, so nothing leaves its list.
+    if (_aligning) return kept;
+    final there = all.toSet();
+    return [
+      for (final s in kept)
+        if (there.contains(s)) s,
+    ];
+  }
 
   String? get _groupName => switch (_group) {
     final id? => _album.groups.firstWhere((g) => g.id == id).name,
@@ -665,6 +764,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   Future<void> _saveName(({int? id, String name, List<Meal>? shots}) n) async {
     setState(() => _naming = null);
     if (n.id case final id?) {
+      await _forget();
       final done = await _album.rename(id, n.name);
       if (!mounted) return;
       _say(
@@ -676,16 +776,15 @@ class _ProgressScreenState extends State<ProgressScreen> {
       if (n.shots case final shots?) return _moveTo(shots, made.id);
       if (!_editing) return _openGroup(made.id);
     }
-    if (mounted) setState(() => _shots = _list());
+    if (mounted) _changed();
   }
 
-  Future<void> _deleteGroup(int index) async {
-    final id = _album.groups[index].id;
+  Future<void> _deleteGroup(int id) async {
     _forget();
     final done = await _album.delete(id);
     if (!mounted) return;
     _say(done ? null : 'Group not deleted: its photos are still there.');
-    setState(() => _shots = _list());
+    _changed();
   }
 
   void _say(String? note, {bool bad = false}) => setState(() {
@@ -766,7 +865,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     } on Object {
       if (mounted) _say('Photo not saved.', bad: true);
     }
-    if (mounted) setState(() => _shots = _list());
+    if (mounted) _changed();
   }
 
   Future<void> _thumbnail(bool camera) async {
@@ -810,7 +909,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     } on Object {
       if (mounted) _say('Photo not saved.', bad: true);
     }
-    if (mounted) setState(() => _shots = _list());
+    if (mounted) _changed();
   }
 
   Future<void> _moveTo(List<Meal> shots, int? group) async {
@@ -818,57 +917,75 @@ class _ProgressScreenState extends State<ProgressScreen> {
       _moving = false;
       _selected = null;
     });
-    if (!await _album.moveTo(shots, group) && mounted) {
-      _say(
-        shots.length == 1 ? 'Photo not moved.' : 'Photos not moved.',
-        bad: true,
-      );
-    }
-    if (mounted) setState(() => _shots = _list());
+    final done = await _album.moveTo(shots, group);
+    if (!mounted) return;
+    final note = shots.length == 1 ? 'Photo not moved.' : 'Photos not moved.';
+    _say(done ? null : note, bad: true);
+    _changed();
   }
 
   void _delete(List<Meal> shots) {
     _forget();
+    if (_album.library case final l?
+        when shots.every((s) => s.photos.every(l.holds))) {
+      setState(() {
+        _selected = null;
+        _going = shots;
+      });
+      return unawaited(_album.remove(shots).whenComplete(() => _going = null));
+    }
     _undoTimer = Timer(const Duration(seconds: 8), _forget);
     setState(() {
       _deleted = shots;
       _selected = null;
+      final open = _open;
       _shots = _list();
-      _framing = null;
-      if (_shots.isEmpty) {
-        _viewing = null;
-      } else if (_viewing case final v?) {
-        _viewing = v.clamp(0, _shots.length - 1);
-      }
+      if (open != null) _show(open, next: true);
     });
   }
 
   void _undo() {
     _undoTimer?.cancel();
-    if (_deleted == null) return;
+    final back = _deleted?.first;
+    if (back == null) return;
     setState(() {
+      final open = _open;
       _deleted = null;
       _shots = _list();
+      if (open != null) _show(_shots.contains(back) ? back : open);
     });
   }
 
   /// Deletes the photo the undo bar holds back.
-  void _forget() {
+  Future<void> _forget() async {
     _undoTimer?.cancel();
     final shots = _deleted;
     if (shots == null) return;
     _deleted = null;
-    unawaited(_album.remove(shots));
+    _kept?.removeWhere(shots.contains);
+    await _album.remove(shots);
   }
 
-  void _open(int i) {
+  void _view(Meal shot) {
+    if (!_shots.contains(_now(shot))) return;
     _say(null);
-    _pages.dispose();
     setState(() {
-      _pages = PageController(initialPage: i);
-      _viewing = i;
+      _kept = [..._shots];
+      _show(_now(shot));
     });
   }
+
+  void _play() => setState(() {
+    _kept = _lapse.reversed.toList();
+    _shots = _list();
+    _playing = true;
+  });
+
+  void _align() => setState(() {
+    _kept = _lapse.reversed.toList();
+    _aligning = true;
+    _shots = _list();
+  });
 
   void _pick(Meal shot) => setState(() {
     final picked = _picked ?? [];
@@ -905,7 +1022,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
 
   List<Meal> get _lapse => [
     for (final s in _shots.reversed)
-      if (!_album.missing(s.file)) s,
+      if (_aligning || !_album.missing(s.file)) s,
   ];
 
   void _back() {
@@ -926,12 +1043,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
         _forThumbnail = false;
       } else if (_aligning) {
         _aligning = false;
+        _shots = _list();
+        if (_lapse.isEmpty) _leave();
       } else if (_playing) {
-        _playing = false;
+        _leave();
       } else if (_comparing) {
         _comparing = false;
       } else if (_viewing != null) {
-        _viewing = null;
+        _leave();
         _note = null;
       } else if (_editing) {
         _editing = false;
@@ -989,10 +1108,17 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 shots: _lapse,
                 dateOf: (s) => Fmt.shortDate(s.at.date, today),
                 save: widget.saveVideo,
+                still: switch (_album.library) {
+                  final l? => (run) => l.still(() async {
+                    await WidgetsBinding.instance.endOfFrame;
+                    await run();
+                  }),
+                  null => null,
+                },
                 onBack: _back,
                 anchors: _album.anchors,
                 reference: _album.reference(_lapse),
-                onAlign: () => setState(() => _aligning = true),
+                onAlign: _align,
               ),
             ),
             if (_aligning)
@@ -1131,9 +1257,11 @@ class _ProgressScreenState extends State<ProgressScreen> {
           EditRows(
             names: [for (final g in groups) g.name],
             keys: [for (final g in groups) '${g.id}'],
-            trailing: (i) => _count(_album.of(groups[i].id).length),
+            trailing: (i) => _album.hidden(groups[i].id) > 0
+                ? 'Needs access'
+                : photoCount(_album.of(groups[i].id).length, 0),
             onMove: (from, to) => setState(() => _album.move(from, to)),
-            onRemove: _deleteGroup,
+            onRemove: (i) => _deleteGroup(groups[i].id),
             onTap: (i) => _name(groups[i].id, groups[i].name),
             tapLabel: (name) => 'Rename $name',
           ),
@@ -1141,12 +1269,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
       ],
     );
   }
-
-  static String? _count(int n) => switch (n) {
-    0 => null,
-    1 => '1 photo',
-    _ => '$n photos',
-  };
 
   Widget _groups(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
@@ -1163,20 +1285,30 @@ class _ProgressScreenState extends State<ProgressScreen> {
         runSpacing: Space.md,
         children: [
           for (final g in _album.groups)
-            if (_album.of(g.id).length case final n)
+            if ((_album.of(g.id).length, _album.hidden(g.id)) case (
+              final n,
+              final hidden,
+            ))
               SizedBox(
                 width: w,
                 child: VisualTile(
                   label: g.name,
-                  said: '${g.name}, ${_count(n) ?? 'no photos yet'}',
+                  said:
+                      '${g.name}, ${photoCount(n, hidden) ?? 'no photos yet'}',
                   picture: switch (_album.thumbnail(g.id)) {
-                    final f? => LatestPhoto(f, n, framing: _album.framing(f)),
+                    final f? => LatestPhoto(
+                      f,
+                      n,
+                      framing: _album.framing(f),
+                      needsAccess: hidden > 0,
+                    ),
                     null => TileOutline(
                       (color) => GlyphIcon(
                         Glyph.camera,
                         color: color,
                         size: Sizes.tileGlyph,
                       ),
+                      needsAccess: hidden > 0,
                     ),
                   },
                   onTap: () => _openGroup(g.id),
@@ -1195,6 +1327,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final name = _groupName;
     final top = name == null;
     final groups = _album.groups;
+    final hidden = _album.hidden(_group);
     return PageFrame(
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1268,10 +1401,22 @@ class _ProgressScreenState extends State<ProgressScreen> {
         if (top) ...[
           const SizedBox(height: Space.sm),
           Txt(
-            'Photos you take are in your gallery under '
-            '${widget.gallery?.body ?? bodyFolder} and back up with it. '
-            'Photos you choose stay where they are; the app\'s copy is not '
-            'backed up and goes when the app is uninstalled.',
+            switch (_album.library) {
+              final l? when l.inPhotos != false =>
+                'Photos you take are in the Photos app, in the Body albums of '
+                    'its ${widget.gallery!.root.split('/').last} folder, and '
+                    'back up with it. Photos you choose stay where they are.',
+              _? =>
+                'New photos stay in this app, and deleting the app deletes '
+                    'them. To keep them in the Photos app, allow all photos for '
+                    'Repsilon in Settings.',
+              null =>
+                'Photos you take are in your gallery under '
+                    '${widget.gallery?.body ?? bodyFolder} and back up with '
+                    'it. Photos you choose stay where they are; the app\'s '
+                    'copy is not backed up and goes when the app is '
+                    'uninstalled.',
+            },
             TextStyles.footnote,
             color: p.fg2,
           ),
@@ -1304,22 +1449,21 @@ class _ProgressScreenState extends State<ProgressScreen> {
             ),
             const SizedBox(height: Space.lg),
           ],
-          if (_shots.isEmpty) ...[
-            if (!top || groups.isEmpty)
-              EmptyState('No ${name ?? 'progress'} photos yet'),
-            if (widget.gallery case final g?
-                when top && _album.photos.meals().isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: Space.xxl),
-                child: picker.GalleryAccessNote(g, onChanged: _album.load),
+          if (_shots.isEmpty && hidden == 0 && (!top || groups.isEmpty))
+            EmptyState('No ${name ?? 'progress'} photos yet'),
+          if (widget.gallery case final g?
+              when hidden > 0 || top && _album.shots.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.xxl),
+              child: picker.GalleryAccessNote(
+                g,
+                hidden: hidden,
+                onChanged: _album.load,
               ),
-          ] else ...[
+            ),
+          if (_shots.isNotEmpty) ...[
             if (!busy && _shots.length >= 2) ...[
-              PillButton(
-                'Play timelapse',
-                () => setState(() => _playing = true),
-                glyph: Glyph.play,
-              ),
+              PillButton('Play timelapse', _play, glyph: Glyph.play),
               const SizedBox(height: Space.lg),
             ],
             if (busy)
@@ -1338,12 +1482,24 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     ? 2
                     : 3;
                 final w = (c.maxWidth - Space.sm * (columns - 1)) / columns;
+                final named = <String, int>{};
+                Key key(File f) {
+                  final name = f.uri.pathSegments.last;
+                  final nth = named.update(
+                    name,
+                    (n) => n + 1,
+                    ifAbsent: () => 0,
+                  );
+                  return ValueKey((name, nth));
+                }
+
                 return Wrap(
                   spacing: Space.sm,
                   runSpacing: Space.md,
                   children: [
-                    for (final (i, shot) in _shots.indexed)
+                    for (final shot in _shots)
                       SizedBox(
+                        key: key(shot.file),
                         width: w,
                         child: _Tile(
                           shot,
@@ -1356,7 +1512,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                               ? _pick(shot)
                               : selected != null
                               ? _select(shot)
-                              : _open(i),
+                              : _view(shot),
                           onLongPress: picked == null
                               ? () => _select(shot)
                               : null,
@@ -1405,6 +1561,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, c) => PageView.builder(
+                  key: ObjectKey(_pages),
                   controller: _pages,
                   itemCount: _shots.length,
                   onPageChanged: (i) => setState(() {
@@ -1412,6 +1569,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     _note = null;
                   }),
                   itemBuilder: (context, i) => Padding(
+                    key: ValueKey(_shots[i].file.uri.pathSegments.last),
                     padding: const EdgeInsets.symmetric(horizontal: Space.lg),
                     child: Center(
                       child: MealPhoto(
