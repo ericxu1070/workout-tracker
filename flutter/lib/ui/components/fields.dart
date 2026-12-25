@@ -136,6 +136,15 @@ class NumberField extends StatefulWidget {
   State<NumberField> createState() => NumberFieldState();
 }
 
+/// A hold that takes a still finger, so one slowly scrolling the page never
+/// starts it.
+class _Hold extends LongPressGestureRecognizer {
+  _Hold() : super(duration: Motion.wheelHold);
+
+  @override
+  double get preAcceptSlopTolerance => Sizes.wheelStill;
+}
+
 class NumberFieldState extends State<NumberField>
     with TickerProviderStateMixin {
   final _card = OverlayPortalController();
@@ -371,29 +380,25 @@ class NumberFieldState extends State<NumberField>
               ..onEnd = ((d) => _let(r, d.velocity.pixelsPerSecond.dy)),
           )
     else
-      LongPressGestureRecognizer:
-          GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
-            () => LongPressGestureRecognizer(duration: Motion.wheelHold),
-            (r) {
-              r
-                ..onLongPressStart = (_) {
-                  Haptics.selectionClick();
-                  _grab(r);
-                }
-                ..onLongPressMoveUpdate = (d) {
-                  final dy = d.offsetFromOrigin.dy;
-                  _drag(r, dy - _moved);
-                  _moved = dy;
-                }
-                ..onLongPressEnd = (d) {
-                  final brief = _held < kLongPressTimeout;
-                  final tap = brief && !_caught && !(_turn?.turned ?? true);
-                  _let(r, d.velocity.pixelsPerSecond.dy);
-                  if (tap) _type();
-                }
-                ..onLongPressCancel = () => _let(r, 0);
-            },
-          ),
+      _Hold: GestureRecognizerFactoryWithHandlers<_Hold>(_Hold.new, (r) {
+        r
+          ..onLongPressStart = (_) {
+            Haptics.selectionClick();
+            _grab(r);
+          }
+          ..onLongPressMoveUpdate = (d) {
+            final dy = d.offsetFromOrigin.dy;
+            _drag(r, dy - _moved);
+            _moved = dy;
+          }
+          ..onLongPressEnd = (d) {
+            final brief = _held < kLongPressTimeout;
+            final tap = brief && !_caught && !(_turn?.turned ?? true);
+            _let(r, d.velocity.pixelsPerSecond.dy);
+            if (tap) _type();
+          }
+          ..onLongPressCancel = () => _let(r, 0);
+      }),
   };
 
   /// [child] as one adjustable control: its number, a step either way, and
@@ -548,22 +553,26 @@ class NumberFieldState extends State<NumberField>
       for (final v in {turn.stops.first, turn.stops.last, _number})
         textWidth(context, _shownOf(v), _Popout.style),
     ].reduce(math.max);
-    return ExcludeSemantics(
-      child: _Popout(
-        turn: turn,
-        grown: _grown,
-        anchor: _anchor,
-        textOf: (i) => _shownOf(turn.stops[i]),
-        colorOf: (i) =>
-            _suggesting || turn.stops[i] == null ? p.fg3 : widget.color ?? p.fg,
-        fill: widget.fill ?? p.fill,
-        mark: widget.mark,
-        dash: _rest == '–',
-        width: math.max(Sizes.touchTarget * 2, widest + Space.xxl * 2),
-        touched: (card) => TapRegion(
-          groupId: this,
-          onTapOutside: (_) => _turn?.rest(),
-          child: _touched(_gestures(atOnce: true), card),
+    return PopScope(
+      onPopInvokedWithResult: (_, _) => turn.rest(),
+      child: ExcludeSemantics(
+        child: _Popout(
+          turn: turn,
+          grown: _grown,
+          anchor: _anchor,
+          textOf: (i) => _shownOf(turn.stops[i]),
+          colorOf: (i) => _suggesting || turn.stops[i] == null
+              ? p.fg3
+              : widget.color ?? p.fg,
+          fill: widget.fill ?? p.fill,
+          mark: widget.mark,
+          dash: _rest == '–',
+          width: math.max(Sizes.touchTarget * 2, widest + Space.xxl * 2),
+          touched: (card) => TapRegion(
+            groupId: this,
+            onTapOutside: (_) => _turn?.rest(),
+            child: _touched(_gestures(atOnce: true), card),
+          ),
         ),
       ),
     );

@@ -796,6 +796,9 @@ abstract final class Sizes {
   /// than a page takes on iOS, so a wheel under the finger wins.
   static const wheelSlop = 8.0;
 
+  /// How far a finger may stray while it holds a number still to turn it.
+  static const wheelStill = 4.0;
+
   /// How far a finger moves to turn a number by one.
   static const wheelStop = 24.0;
 

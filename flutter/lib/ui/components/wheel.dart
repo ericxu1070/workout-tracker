@@ -271,8 +271,8 @@ class _Popout extends StatelessWidget {
                         ),
                       ),
                     for (
-                      var i = math.max(0, at.ceil() - 2);
-                      i <= math.min(turn.stops.length - 1, at.floor() + 2);
+                      var i = math.max(0, at.ceil() - 3);
+                      i <= math.min(turn.stops.length - 1, at.floor() + 3);
                       i++
                     )
                       Positioned(
