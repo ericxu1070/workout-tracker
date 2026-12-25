@@ -43,8 +43,10 @@ GalleryItem _item(Object? raw) {
 }
 
 /// How much of the gallery the app may read beyond the photos this install
-/// wrote: all of it, the photos the user picked (Android 14), or none.
-enum GalleryAccess { full, partial, none }
+/// wrote: all of it, the photos the user picked (Android 14), or none. iOS is
+/// [unasked] until it has put its question to the user; only then does Settings
+/// have a Photos row for the app.
+enum GalleryAccess { full, partial, none, unasked }
 
 /// The builds whose photos live under [galleryRoot], the app in use.
 const releasePackages = {

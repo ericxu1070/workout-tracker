@@ -76,6 +76,7 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
   final _conflicts = <String>{};
 
   bool? _full;
+  var _unasked = false;
 
   /// Whether [_all] is every asset, so a name it lacks can be inserted.
   var _listed = false;
@@ -85,6 +86,13 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
 
   /// Whether new photos go into Photos; null until Photos was first listed.
   bool? get inPhotos => _full;
+
+  /// Whether iOS was never asked for access to Photos.
+  bool get unasked => _unasked;
+
+  /// Whether photos wait in [app] for iOS to be asked.
+  bool get waiting =>
+      _unasked && app.items.any((s) => mealTime(_name(s.file)) != null);
 
   /// The [unseen] photos that need access to Photos to show.
   List<({String name, String folder})> get hidden =>
@@ -190,7 +198,9 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
 
   Future<void> _read() async {
     _listed = false;
-    if (await gallery.access() != GalleryAccess.full) {
+    final access = await gallery.access();
+    _unasked = access == GalleryAccess.unasked;
+    if (access != GalleryAccess.full) {
       _full = false;
       _all = [];
       return;
@@ -353,7 +363,9 @@ final class PhotosShelf extends ChangeNotifier implements PhotoShelf {
     if (mealTime(name) == null) return own;
     try {
       final before = _full;
-      if (await gallery.ask(settings: false) != GalleryAccess.full) return own;
+      final access = await gallery.ask(settings: false);
+      _unasked = false;
+      if (access != GalleryAccess.full) return own;
       var late = false;
       final stored =
           _locked(() async {
