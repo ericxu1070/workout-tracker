@@ -15,6 +15,10 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    Channels.shared.register(engineBridge.applicationRegistrar.messenger())
+    let app = engineBridge.applicationRegistrar
+    Channels.shared.register(app.messenger())
+    if #available(iOS 26.0, *) {
+      app.register(GlassBar(app.messenger()), withId: "dev.gzclp.tracker/tab_bar")
+    }
   }
 }
