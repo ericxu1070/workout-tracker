@@ -1911,7 +1911,7 @@ class _ProgressScreenState extends State<ProgressScreen>
           else
             _groups(context),
           const SizedBox(height: Space.lg),
-          PillButton('Add group', () => _name(null, ''), glyph: Glyph.plus),
+          PillButton('Add group', () => _name(null, '')),
         ],
       ],
     );

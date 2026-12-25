@@ -850,7 +850,9 @@ class _WarmupRowState extends State<WarmupRow> {
         Pressable(
           onTap: () => setState(() => _done = !_done),
           shape: const CircleBorder(),
-          fill: _done ? withAlpha(p.accent, 0.18) : p.fill,
+          fill: _done ? withAlpha(p.accent, 0.18) : Shades.clear,
+          border: _done ? null : p.edge,
+          borderWidth: Sizes.hairline,
           label: _done ? 'Undo ${widget.name}' : 'Done ${widget.name}',
           scale: Motion.smallPressScale,
           child: SizedBox.square(
@@ -1372,9 +1374,16 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                             ? p.accent
                             : short
                             ? withAlpha(p.red, 0.18)
-                            : fill,
+                            : Shades.clear,
                         pressedFill: hit ? Shades.pressedTint : p.fillPressed,
-                        border: w.current ? p.accent : null,
+                        border: w.current
+                            ? p.accent
+                            : hit || short
+                            ? null
+                            : p.edge,
+                        borderWidth: w.current
+                            ? Sizes.focusRing
+                            : Sizes.hairline,
                         label: logged != null ? 'Clear $name' : 'Log $name',
                         scale: Motion.smallPressScale,
                         child: SizedBox.square(

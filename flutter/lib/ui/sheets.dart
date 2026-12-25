@@ -483,7 +483,6 @@ class PillPair extends StatelessWidget {
     super.key,
     this.destructive = false,
     this.danger = false,
-    this.glyph,
     this.enabled = true,
     this.onSurface = true,
     this.gap = Space.md,
@@ -495,7 +494,6 @@ class PillPair extends StatelessWidget {
   final VoidCallback onPrimary;
   final bool destructive;
   final bool danger;
-  final Glyph? glyph;
   final bool enabled;
   final bool onSurface;
   final double gap;
@@ -505,13 +503,7 @@ class PillPair extends StatelessWidget {
     fit: TwoUpFit.halvesOrStacked,
     gap: gap,
     children: [
-      PillButton(
-        secondary,
-        onSecondary,
-        onSurface: onSurface,
-        danger: danger,
-        glyph: glyph,
-      ),
+      PillButton(secondary, onSecondary, onSurface: onSurface, danger: danger),
       PillButton(
         primary,
         onPrimary,

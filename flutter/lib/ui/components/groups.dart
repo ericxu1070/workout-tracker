@@ -133,7 +133,7 @@ class GroupRow extends StatelessWidget {
         child: Row(
           children: [
             if (glyph case final g?) ...[
-              GlyphIcon(g, color: RepsilonTheme.of(context).accent),
+              GlyphIcon(g, color: RepsilonTheme.of(context).fg2),
               const SizedBox(width: Space.sm),
             ],
             ...children,

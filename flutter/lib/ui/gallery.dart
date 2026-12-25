@@ -67,7 +67,7 @@ class _GalleryState extends State<Gallery> {
             ]),
             _section('Buttons', [
               PillButton('Start workout', noop, primary: true),
-              PillButton('Log weight', noop, glyph: Glyph.plus),
+              PillButton('Log weight', noop),
               PillButton('Delete weigh-in', noop, danger: true),
               PillButton('Delete workout', noop, destructive: true),
               PillButton('Save 135 lb', noop, primary: true, enabled: false),
@@ -247,7 +247,7 @@ class _GalleryState extends State<Gallery> {
             _section('Empty state', [
               EmptyState(
                 'No workouts yet',
-                action: PillButton('Log weight', noop, glyph: Glyph.plus),
+                action: PillButton('Log weight', noop),
               ),
             ]),
             _section('Name field', [

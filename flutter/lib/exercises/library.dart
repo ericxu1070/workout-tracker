@@ -487,7 +487,7 @@ List<Widget> addToSplitSheet(
     ),
     if (splits.isEmpty)
       if (onNewSplit != null)
-        PillButton('New program', onNewSplit, primary: true, glyph: Glyph.plus)
+        PillButton('New program', onNewSplit, primary: true)
       else
         const SizedBox.shrink()
     else

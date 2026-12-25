@@ -336,7 +336,7 @@ class StepRow extends StatelessWidget {
       final g => Row(
         spacing: Space.sm,
         children: [
-          GlyphIcon(g, color: RepsilonTheme.of(context).accent),
+          GlyphIcon(g, color: RepsilonTheme.of(context).fg2),
           Expanded(child: Txt(label, TextStyles.body)),
         ],
       ),
