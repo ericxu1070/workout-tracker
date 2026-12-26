@@ -155,6 +155,25 @@ void main() {
     expect(p.warmed('s1'), {('bench', Tier.t2)});
   });
 
+  test('Hard and Easy answers that cannot be read count as none, and the '
+      'good ones stay', () async {
+    final store = MemoryStore();
+    final p = Prefs(store);
+    p.setEfforts('s1', {('squat', Tier.t1, 1): 195});
+    expect(p.efforts('s1'), {('squat', Tier.t1, 1): 195});
+    expect(p.efforts('s2'), isEmpty);
+    for (final broken in ['', '["s1",["squ', '{}', 'null', '7', '["s1"]', 7]) {
+      await store.put('efforts', broken);
+      expect(p.efforts('s1'), isEmpty, reason: '$broken');
+    }
+    await store.put(
+      'efforts',
+      '["s1",["squat","t9",1,195],["squat","t1",1],["squat","t1","1",195],'
+          '[7,"t1",1,195],["squat","t1",1,null],null,"x",["bench","t2",1,140]]',
+    );
+    expect(p.efforts('s1'), {('bench', Tier.t2, 1): 140});
+  });
+
   final carries = _cases
       .where((c) => (c['in'] as Json)['kind'] == 'carry')
       .toList();
