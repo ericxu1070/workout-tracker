@@ -53,7 +53,6 @@ Widget home(
   List<Stamp>? lastMeals,
   OnQuickLog? onQuickLog,
   StretchCoach? coach,
-  Widget? workoutLeft,
 }) {
   final p = palette ?? Palettes.of(true, Tint.iris);
   void tap(String name) => taps.add(name);
@@ -97,7 +96,6 @@ Widget home(
                     onQuickLog: onQuickLog ?? (name, _, _, _, _) => tap(name),
                     onUpcoming: () => tap('Upcoming'),
                     onExercise: (id) => tap('How to $id'),
-                    workoutLeft: workoutLeft,
                     coach: () => coach ?? HomeCoach(),
                   ),
                 ),
