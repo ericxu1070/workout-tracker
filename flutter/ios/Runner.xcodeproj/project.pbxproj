@@ -338,6 +338,7 @@
 			mainGroup = 97C146E51CF9000F007C117D;
 			packageReferences = (
 				781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "FlutterGeneratedPluginSwiftPackage" */,
+				F4B0A10000000000000030B1 /* XCLocalSwiftPackageReference "flutter_litert-4.3.0" */,
 			);
 			productRefGroup = 97C146EF1CF9000F007C117D /* Products */;
 			projectDirPath = "";
@@ -913,6 +914,10 @@
 		781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "FlutterGeneratedPluginSwiftPackage" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage;
+		};
+		F4B0A10000000000000030B1 /* XCLocalSwiftPackageReference "flutter_litert-4.3.0" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "flutter_litert-4.3.0";
 		};
 /* End XCLocalSwiftPackageReference section */
 
