@@ -212,6 +212,35 @@ final class Prefs {
   List<dynamic> get _efforts =>
       jsonDecode(_get(_p, 'efforts', '[]')) as List<dynamic>;
 
+  /// The exercises of [workout] whose warm-ups are checked off; kept for one
+  /// workout at a time. A stored value that cannot be read counts as none.
+  Set<(String, Tier)> warmed(String workout) {
+    final Object? stored;
+    try {
+      stored = jsonDecode(_get(_p, 'warmed', '[]'));
+    } on FormatException {
+      return const {};
+    }
+    final tiers = Tier.values.asNameMap();
+    return switch (stored) {
+      [final String id, ...final rows] when id == workout => {
+        for (final row in rows)
+          if (row case [final String ex, final String tier])
+            if (tiers[tier] case final t?) (ex, t),
+      },
+      _ => const {},
+    };
+  }
+
+  void setWarmed(String workout, Set<(String, Tier)> v) => _set(
+    _p,
+    'warmed',
+    jsonEncode([
+      workout,
+      for (final (ex, tier) in v) [ex, tier.name],
+    ]),
+  );
+
   /// The sets of the open workout logged from its notification, each named by
   /// `noticeMark`.
   List<String> get noticeSets =>

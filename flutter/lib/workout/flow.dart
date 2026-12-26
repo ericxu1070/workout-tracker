@@ -470,6 +470,18 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     _syncNotice();
   }
 
+  void _toggleWarmed(Exercise ex) {
+    final id = _state.active?.id;
+    if (id == null) return;
+    final on = _prefs.warmed(id);
+    setState(
+      () => _prefs.setWarmed(
+        id,
+        on.contains(ex.key) ? ({...on}..remove(ex.key)) : {...on, ex.key},
+      ),
+    );
+  }
+
   void _afterEffort(_Effort s) => s.warm ? _open(const _Warm()) : _close();
 
   void _notNow() {
@@ -868,6 +880,8 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       plates: plates,
       showPlates: _prefs.showPlates,
       warmups: _prefs.warmups,
+      warmed: _prefs.warmed(a.id),
+      onWarmed: _toggleWarmed,
       undo: undo,
       onLog: _log,
       onClear: _clear,
