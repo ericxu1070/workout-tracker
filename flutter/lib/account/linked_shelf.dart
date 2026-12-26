@@ -82,6 +82,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
         '${file.path}.bad-${DateTime.now().millisecondsSinceEpoch}',
       );
     }
+    _follow();
     _restore();
   }
 
@@ -116,21 +117,64 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
         if (f.path.substring(shown.path.length + 1).split('/').length <= 2) f,
   ];
 
+  /// The files of [_kept] that no link shows. A disk that ignores case lists
+  /// a folder by the name it was made with, not the one its links use.
+  List<File> _strays() {
+    final named = {for (final l in _links) _shown(l).path};
+    final any = {for (final path in named) path.toLowerCase(): path};
+    return [
+      for (final f in _kept())
+        if (!named.contains(f.path))
+          if (any[f.path.toLowerCase()] case final path
+              when path == null ||
+                  !File(path).existsSync() ||
+                  !FileSystemEntity.identicalSync(path, f.path))
+            f,
+    ];
+  }
+
+  ({String name, String folder}) _place(File f) =>
+      switch (f.path.substring(shown.path.length + 1).split('/')) {
+        [final folder, final name] => (name: name, folder: folder),
+        final s => (name: s.last, folder: ''),
+      };
+
+  /// Points each link whose copy is elsewhere in [shown] at that copy: a
+  /// [move] stopped before [_save] leaves copies in the folder they went to,
+  /// where [_sweep] would delete them. Of several such links of one name none
+  /// is known to be the copy's, so it gets its own.
+  void _follow() {
+    try {
+      final lost = _links.where((l) => !_shown(l).existsSync()).toList();
+      if (lost.isEmpty) return;
+      final before = _links;
+      for (final f in _strays()) {
+        final (:name, :folder) = _place(f);
+        final same = lost.where((l) => l.name == name).toList();
+        if (same.isEmpty) continue;
+        final one = same.length == 1 ? same.single : null;
+        _links = [
+          for (final l in _links)
+            if (l != one) l,
+          (uri: one?.uri ?? '', name: name, folder: folder),
+        ];
+      }
+      if (_links != before) _save();
+    } on Object {
+      _sweeps = false;
+    }
+  }
+
   void _restore() {
     if (_sweeps) return;
     try {
-      final named = {for (final l in _links) _shown(l).path};
       final uri = _setAside();
       _links = [
         ..._links,
-        for (final f in _kept())
-          if (!named.contains(f.path) && !_unfinished.hasMatch(f.path))
-            if (f.path.substring(shown.path.length + 1).split('/') case final s)
-              (
-                uri: uri(s.length == 2 ? s.first : '', s.last),
-                name: s.last,
-                folder: s.length == 2 ? s.first : '',
-              ),
+        for (final f in _strays())
+          if (!_unfinished.hasMatch(f.path))
+            if (_place(f) case (:final name, :final folder))
+              (uri: uri(folder, name), name: name, folder: folder),
       ];
       _sweeps = true;
       _save();
@@ -231,9 +275,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
   }
 
   void _sweep() {
-    final named = {for (final l in _links) _shown(l).path};
-    for (final f in _kept()) {
-      if (named.contains(f.path)) continue;
+    for (final f in _strays()) {
       if (_sweeps || _unfinished.hasMatch(f.path)) {
         f.deleteSync();
       }
@@ -360,11 +402,14 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
     if (others.isNotEmpty && !await inner.move(others, folder)) return false;
     if (!fit()) return false;
     if (moving.isNotEmpty) {
-      _links = [
-        for (final l in _links)
-          if (moving.contains(l)) _moved(l, folder) else l,
-      ];
-      _save();
+      try {
+        for (final l in moving) {
+          final to = _moved(l, folder);
+          _links = [for (final k in _links) k == l ? to : k];
+        }
+      } finally {
+        _save();
+      }
     }
     return copies.move(copied, folder);
   }
