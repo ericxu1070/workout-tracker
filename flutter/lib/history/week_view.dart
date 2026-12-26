@@ -154,6 +154,7 @@ class WeekView extends StatelessWidget {
                   height: 8,
                   child: Row(
                     spacing: 2,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final t in totals)
                         if (t.$2 > 0)

@@ -14,7 +14,12 @@ import android.widget.TextView
 import dev.gzclp.tracker.remind.WeighInReceiver
 import dev.gzclp.tracker.rest.RestAlarm
 import dev.gzclp.tracker.rest.RestAlarmReceiver
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.StandardMethodCodec
 import org.json.JSONObject
+import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,6 +32,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlarmManager
+import java.nio.ByteBuffer
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -200,6 +206,69 @@ class RestAlarmTest {
         context.alarms("cancelRest", "label" to "Rest after bench press set 2")
         assertEquals(0, alarms.size)
         assertEquals(0, shown.size)
+    }
+
+    private val log = mapOf("label" to "Log 225 lb × 3", "tap" to "log|w1|bench press|T1|2|225|3")
+    private val undo = mapOf("label" to "Undo", "tap" to "undo|w1|bench press|T1|1|225|3|null|9")
+
+    private fun buttons() = context.alarms("syncWorkout", "title" to "Workout B1", "start" to started, "log" to log, "undo" to undo)
+
+    private fun labels() = shown.single().notification.actions.orEmpty().map { it.title }
+
+    private fun tap(i: Int) = RestAlarmReceiver().onReceive(context, shadowOf(shown.single().notification.actions[i].actionIntent).savedIntent)
+
+    private fun app(reply: (MethodCall, MethodChannel.Result) -> Unit) {
+        val messenger = object : BinaryMessenger {
+            override fun send(channel: String, message: ByteBuffer?) = error("no reply asked")
+            override fun send(channel: String, message: ByteBuffer?, callback: BinaryMessenger.BinaryReply?) {
+                message!!.flip()
+                val codec = StandardMethodCodec.INSTANCE
+                fun answer(b: ByteBuffer?) = callback!!.reply(b?.apply { flip() })
+                reply(codec.decodeMethodCall(message), object : MethodChannel.Result {
+                    override fun success(result: Any?) = answer(codec.encodeSuccessEnvelope(result))
+                    override fun error(code: String, message: String?, details: Any?) = answer(codec.encodeErrorEnvelope(code, message, details))
+                    override fun notImplemented() = answer(null)
+                })
+            }
+            override fun setMessageHandler(channel: String, handler: BinaryMessenger.BinaryMessageHandler?) = Unit
+        }
+        Alarms.dart = MethodChannel(messenger, Alarms.CHANNEL)
+    }
+
+    @After fun closeTheApp() { Alarms.dart = null }
+
+    @Test fun itsButtonsHandTheirOwnSetToTheRunningAppAndStayOverARestThatEnded() {
+        val taps = mutableListOf<Any?>()
+        app { call, result -> taps += call.method to call.arguments; result.success(null) }
+        buttons()
+        assertEquals(listOf("Log 225 lb × 3", "Undo"), labels())
+        val old = shadowOf(shown.single().notification.actions[0].actionIntent).savedIntent
+        tap(0)
+        tap(1)
+        assertEquals(listOf("tap" to log["tap"], "tap" to undo["tap"]), taps)
+        start("Rest after bench press set 1")
+        RestAlarmReceiver().onReceive(context, shadowOf(alarms.single().operation).savedIntent)
+        assertEquals("Rest over", shown.single().notification.title())
+        assertEquals(listOf("Log 225 lb × 3", "Undo"), labels())
+        context.alarms("syncWorkout", "title" to "Workout B1", "start" to started, "log" to mapOf("label" to "Log 225 lb × 2", "tap" to "3"))
+        RestAlarmReceiver().onReceive(context, old)
+        assertEquals("tap" to log["tap"], taps.last())
+    }
+
+    @Test fun aTapWithNoAppRunningOrThatItCannotWriteOffersToOpenTheWorkoutUntilTheAppIsBack() {
+        for (failing in listOf(false, true)) {
+            if (failing) app { _, result -> result.error("disk", "full", null) }
+            buttons()
+            tap(0)
+            assertEquals(listOf("Not saved: open workout"), labels())
+            val open = shadowOf(shown.single().notification.actions.single().actionIntent)
+            assertTrue(open.isActivityIntent)
+            assertEquals(RestAlarm.ACTION_OPEN, Alarms.take(open.savedIntent))
+        }
+        buttons()
+        assertEquals(2, labels().size)
+        open()
+        assertEquals(0, labels().size)
     }
 
     @Test fun skippingARestInAWorkoutKeepsTheWorkout() {

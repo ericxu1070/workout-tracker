@@ -1,0 +1,104 @@
+import 'dart:async';
+
+import 'package:camera_platform_interface/camera_platform_interface.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/account/progress_camera.dart';
+
+/// The camera plugin's own side, which like the iPhone's refuses every flash
+/// mode when the camera has no flash.
+final class _Cameras extends CameraPlatform {
+  _Cameras({required this.flash});
+
+  final bool flash;
+  final modes = <FlashMode>[];
+
+  @override
+  Future<List<CameraDescription>> availableCameras() async => const [
+    CameraDescription(
+      name: 'back',
+      lensDirection: CameraLensDirection.back,
+      sensorOrientation: 90,
+    ),
+    CameraDescription(
+      name: 'front',
+      lensDirection: CameraLensDirection.front,
+      sensorOrientation: 270,
+    ),
+  ];
+
+  @override
+  Future<int> createCameraWithSettings(
+    CameraDescription cameraDescription,
+    MediaSettings mediaSettings,
+  ) async => 1;
+
+  @override
+  Stream<CameraInitializedEvent> onCameraInitialized(int cameraId) =>
+      Stream.value(
+        const CameraInitializedEvent(
+          1,
+          1920,
+          1080,
+          ExposureMode.auto,
+          true,
+          FocusMode.auto,
+          true,
+        ),
+      );
+
+  @override
+  Stream<CameraErrorEvent> onCameraError(int cameraId) =>
+      StreamController<CameraErrorEvent>().stream;
+
+  @override
+  Stream<CameraClosingEvent> onCameraClosing(int cameraId) =>
+      const Stream.empty();
+
+  @override
+  Stream<DeviceOrientationChangedEvent> onDeviceOrientationChanged() =>
+      const Stream.empty();
+
+  @override
+  Future<void> initializeCamera(
+    int cameraId, {
+    ImageFormatGroup imageFormatGroup = ImageFormatGroup.unknown,
+  }) async {}
+
+  @override
+  Future<void> setFlashMode(int cameraId, FlashMode mode) async {
+    if (!flash) throw PlatformException(code: 'setFlashModeFailed');
+    modes.add(mode);
+  }
+
+  @override
+  Future<void> dispose(int cameraId) async {}
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  for (final front in [false, true]) {
+    test('the ${front ? 'front' : 'back'} camera opens with its flash off, '
+        'and fires it only when asked', () async {
+      final cameras = _Cameras(flash: true);
+      CameraPlatform.instance = cameras;
+      final lens = PluginLens();
+      await lens.open(front: front);
+      expect(cameras.modes, [FlashMode.off]);
+      expect(lens.hasFlash, isTrue);
+      await lens.flash(true);
+      await lens.open(front: front);
+      expect(cameras.modes, [FlashMode.off, FlashMode.always, FlashMode.off]);
+      await lens.close();
+    });
+  }
+
+  test('a camera without a flash still opens', () async {
+    CameraPlatform.instance = _Cameras(flash: false);
+    final lens = PluginLens();
+    await lens.open(front: true);
+    expect(lens.hasFlash, isFalse);
+    await lens.close();
+  });
+}

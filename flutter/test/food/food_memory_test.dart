@@ -54,6 +54,29 @@ final _model = [
   Prediction('Poke bowl', toFloat(0.2), KcalRange(450, 650)),
 ];
 
+/// A file that notes, when it is renamed, whether its bytes were on the disk.
+class _Disk extends Fake implements File {
+  _Disk(this.path, this.renamed);
+
+  @override
+  final String path;
+  final List<bool> renamed;
+  var _safe = false;
+
+  @override
+  void writeAsBytesSync(
+    List<int> bytes, {
+    FileMode mode = FileMode.write,
+    bool flush = false,
+  }) => _safe = flush;
+
+  @override
+  File renameSync(String newPath) {
+    renamed.add(_safe);
+    return this;
+  }
+}
+
 Object? _run(Map<String, Object?> input, Directory dir) {
   final file = File('${dir.path}/food-memory.bin');
   try {
@@ -151,5 +174,17 @@ void main() {
       () => m.remember('b.jpg', 'Pho', 1, 2, Float32List(3)),
       throwsArgumentError,
     );
+  });
+
+  test('a save is on the disk before it replaces the old memory', () {
+    final dir = Directory.systemTemp.createTempSync('memory');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final m = FoodMemory(File('${dir.path}/food-memory.bin'));
+    final renamed = <bool>[];
+    IOOverrides.runZoned(
+      () => m.remember('a.jpg', 'Pho', 400, 600, Float32List(embeddingSize)),
+      createFile: (path) => _Disk(path, renamed),
+    );
+    expect(renamed, [true]);
   });
 }

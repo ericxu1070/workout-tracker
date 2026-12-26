@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import '../food/food_log.dart';
 import '../food/open_food_facts.dart';
+import '../food/usual.dart';
 import '../log/app_state.dart';
 import '../log/events.dart';
 import '../log/streak.dart';
@@ -13,6 +13,7 @@ import '../ui/icons.dart';
 import '../ui/format.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
+import 'meal_sheet.dart' show kcalText;
 
 sealed class ScanStage {
   const ScanStage();
@@ -86,8 +87,7 @@ String servingsText(double n) =>
 String scanSource(String? brand) => [?brand, 'Open Food Facts'].join(' · ');
 
 /// [servings] of [product] as food eaten at [at], confirmed, with its exact
-/// calories; a second later while another scan holds that second, removed
-/// ones included, so no scan ever replaces another.
+/// calories.
 FoodEstimate scannedEstimate(
   AppState state,
   Product product,
@@ -95,12 +95,8 @@ FoodEstimate scannedEstimate(
   Stamp at,
 ) {
   final kcal = (product.kcal * servings).round();
-  var t = Stamp(at.date, at.secondOfDay, at.offset);
-  while (state.foodEstimates.containsKey(FoodLog.scanName(t))) {
-    t = t.plusSeconds(1);
-  }
   return FoodEstimate(
-    meal: FoodLog.scanName(t),
+    meal: freeScanName(state, at),
     label: product.name,
     kcalLow: kcal,
     kcalHigh: kcal,
@@ -209,7 +205,7 @@ class ScannedSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final rows = [
-      ('Calories', '${est.kcalLow} kcal'),
+      ('Calories', kcalText(est.kcalLow, est.kcalHigh)),
       if (est.servings case final s?) ('Servings', servingsText(s)),
       if (scanTime(est.meal) case final t?) ('Time', Fmt.time(t)),
       if (est.barcode case final b?) ('Barcode', b),
@@ -232,7 +228,10 @@ class ScannedSheet extends StatelessWidget {
               ),
             ]
           : [
-              SheetTitle(est.label, body: scanSource(est.brand)),
+              SheetTitle(
+                est.label,
+                body: est.barcode == null ? null : scanSource(est.brand),
+              ),
               Group(
                 children: [
                   for (final (i, (label, value)) in rows.indexed)

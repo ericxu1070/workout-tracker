@@ -36,6 +36,7 @@ import 'home/first_month.dart';
 import 'home/home_screen.dart';
 import 'home/year_activity.dart' show YearView;
 import 'log/commands.dart';
+import 'log/events.dart';
 import 'log/streak.dart';
 import 'log/app_state.dart';
 import 'log/time.dart';
@@ -463,6 +464,7 @@ class _RepsilonState extends State<Repsilon>
         'Food',
         Glyph.utensils,
         (at) => pages.food(context, from: at),
+        rest: (label: 'Log your usual cup of water', run: _logCup),
       ),
       TrackOption('Weight', Glyph.weight, (_) => openWeighIn(), grows: false),
     ];
@@ -481,6 +483,22 @@ class _RepsilonState extends State<Repsilon>
       model.apply(Commands.endTop(model.state, model.now(), 0));
     }
     setState(() => _log = null);
+  }
+
+  Future<void> _logCup() async {
+    final ml = pages.cup().ml;
+    final written = await model.apply(
+      WaterLog.logWater(model.state, ml, model.now()),
+    );
+    if (!mounted) return;
+    for (final e in written) {
+      if (e.event case WaterLogged(:final id)) {
+        showUndo((
+          'Logged ${WaterLog.formatVolume(ml)}',
+          (_) => WaterLog.clearWater(id),
+        ));
+      }
+    }
   }
 
   Future<void> _quickLog(
@@ -609,6 +627,7 @@ class _RepsilonState extends State<Repsilon>
     });
     alarmsChannel.setMethodCallHandler((call) async {
       if (call.method == 'action') await _takeAction();
+      if (call.method == 'tap') await model.noticeTap(call.arguments as String);
     });
     account.refresh();
     _milestone();

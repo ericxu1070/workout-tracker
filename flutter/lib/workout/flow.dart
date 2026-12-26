@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import '../app/workout_bar.dart' show noticeNext;
+import '../app/notice_log.dart' show syncNotice;
 import '../engine/plates.dart';
 import '../engine/program.dart';
 import '../log/app_state.dart';
@@ -82,9 +82,10 @@ bool asksEffort(AppState state, Exercise ex) =>
     state.step(ex.id) != 0 &&
     state.builtins.factor(ex.id, state.exerciseMeta[ex.id]) == null;
 
-/// The next set's weight after a first set at [weight] felt [effort]: one
-/// step of [ex] more or less, never below the empty bar on a barbell lift
-/// or below 0.
+/// The next set's weight after a set at [weight] felt [effort]: one step of
+/// [ex] more or less, never below the empty bar on a barbell lift or below 0.
+/// Where the plates cannot make that on a barbell lift, the next lower weight
+/// they make, but never below [weight] after an easy set.
 int effortWeight(
   AppState state,
   Exercise ex,
@@ -92,16 +93,20 @@ int effortWeight(
   Effort effort,
   Plates plates,
 ) {
-  final floor = state.builtins.barbell(ex.id) ? plates.bar : 0;
-  return math.max(
+  final barbell = state.builtins.barbell(ex.id);
+  final floor = barbell ? plates.bar : 0;
+  var w = math.max(
     math.min(floor, weight),
     weight + effort.steps * state.step(ex.id),
   );
+  while (barbell && w > floor && w != weight && plates.perSide(w) == null) {
+    w--;
+  }
+  return w;
 }
 
 /// The weight to offer for the sets left after [ex]'s last logged set missed
-/// its target: one step down, or the next lower weight the plates make on a
-/// barbell lift; null when there is none.
+/// its target, as after a hard set; null when there is none.
 int? lighterWeight(
   AppState state,
   Exercise ex,
@@ -110,12 +115,7 @@ int? lighterWeight(
 ) {
   final missed = missedSet(state, ex, efforts);
   if (missed == null) return null;
-  var w = effortWeight(state, ex, missed.weight, Effort.hard, plates);
-  if (state.builtins.barbell(ex.id)) {
-    while (w > plates.bar && plates.perSide(w) == null) {
-      w--;
-    }
-  }
+  final w = effortWeight(state, ex, missed.weight, Effort.hard, plates);
   return w < missed.weight ? w : null;
 }
 
@@ -132,6 +132,124 @@ Rest? restOf(Prefs prefs, Stamp now) {
     totalSec: prefs.restTotalSec,
     label: prefs.restLabel,
   );
+}
+
+Rests _restsOf(AppState state, Prefs prefs) =>
+    Rests(LearnedRests.of(state), prefs.restByHand);
+
+/// What Log writes for set [i] of [ex], here and on the workout notice: the
+/// set, after the lift's starting weight when its first set ever is at
+/// another one.
+List<Event> setEvents(
+  AppState state,
+  Prefs prefs,
+  Exercise ex,
+  int i,
+  int w,
+  int r,
+  Stamp now, {
+  double? rpe,
+  int? right,
+  bool maxAttempt = false,
+}) {
+  final rests = _restsOf(state, prefs);
+  final set = Commands.logSet(
+    state,
+    ex,
+    i,
+    r,
+    w,
+    now,
+    rests.targets,
+    rpe: rpe,
+    right: right,
+    customRest: rests.custom,
+    maxAttempt: maxAttempt,
+  );
+  return [
+    if (set.isNotEmpty && w != ex.weight && neverLogged(state, ex.id))
+      ...Commands.editWeight(state, ex, w),
+    ...set,
+  ];
+}
+
+/// The rest after set [i] of [ex], logged over [before] and now in [state]:
+/// one starts when it was not logged yet and more are left, and none runs
+/// after the workout's last.
+void restAfterSet(
+  Prefs prefs,
+  Alarms alarms,
+  AppState before,
+  AppState state,
+  Exercise ex,
+  int i,
+  Stamp now,
+) {
+  if (unloggedSets(state) == 0) return cancelRest(prefs, alarms);
+  if (!startsRest(before, (exercise: ex.id, tier: ex.tier, setIndex: i))) {
+    return;
+  }
+  final rests = _restsOf(state, prefs);
+  final sec =
+      Commands.restSec(
+        ex.tier,
+        ex.scheme.reps,
+        rests.targets,
+        exercise: ex.id,
+        custom: rests.custom,
+      ) ??
+      ex.tier.defaultRestSec;
+  prefs
+    ..restEndMillis = (now.epochSecond + sec) * 1000
+    ..restTotalSec = sec
+    ..restLabel = restLabel(ex, i);
+  armRest(prefs, alarms, now);
+}
+
+/// Shows the rest [prefs] hold on the phone, or none with its alerts off.
+void armRest(Prefs prefs, Alarms alarms, Stamp now) {
+  final end = prefs.restEndMillis;
+  if (end <= now.epochSecond * 1000) return;
+  if (!prefs.restAlerts) {
+    alarms.cancelRest();
+    return;
+  }
+  alarms.startRest(DateTime.fromMillisecondsSinceEpoch(end), prefs.restLabel);
+}
+
+void cancelRest(Prefs prefs, Alarms alarms) {
+  prefs.restEndMillis = 0;
+  alarms.cancelRest();
+}
+
+/// Ends the rest set [i] of [ex] started.
+void cancelRestFor(Prefs prefs, Alarms alarms, Exercise ex, int i) {
+  if (prefs.restEndMillis != 0 && prefs.restLabel == restLabel(ex, i)) {
+    cancelRest(prefs, alarms);
+  }
+}
+
+/// Drops the answer given for set [i] of [ex] when it was for another
+/// weight than [w], or for a missed set that [reps] no longer misses;
+/// [rated] is the weight its first set was rated at.
+void forgetEffort(
+  Prefs prefs,
+  AppState before,
+  Exercise ex,
+  int i,
+  int w,
+  int reps, {
+  int? rated,
+}) {
+  final a = before.active!;
+  final answers = prefs.efforts(a.id);
+  final key = (ex.id, ex.tier, i);
+  if (!answers.containsKey(key)) return;
+  final old = a.at(ex, i)?.event;
+  final made =
+      old != null && old.count < ex.scheme.reps && reps >= ex.scheme.reps;
+  if (!made && (old?.weight ?? rated) == w) return;
+  prefs.setEfforts(a.id, {...answers}..remove(key));
 }
 
 sealed class _Ask {
@@ -246,10 +364,6 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   Prefs get _prefs => widget.prefs;
   Stamp get _now => widget.now();
 
-  Rests get _rests => Rests(LearnedRests.of(_state), _prefs.restByHand);
-
-  Map<Tier, int> get _restTargets => _rests.targets;
-
   @override
   void initState() {
     super.initState();
@@ -321,38 +435,6 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
         : widget.onEvents(events, at: at);
   }
 
-  void _startRest(Exercise ex, int setIndex) {
-    final sec =
-        Commands.restSec(
-          ex.tier,
-          ex.scheme.reps,
-          _restTargets,
-          exercise: ex.id,
-          custom: _rests.custom,
-        ) ??
-        ex.tier.defaultRestSec;
-    final end = (_now.epochSecond + sec) * 1000;
-    final label = restLabel(ex, setIndex);
-    _prefs
-      ..restEndMillis = end
-      ..restTotalSec = sec
-      ..restLabel = label;
-    _armRest();
-  }
-
-  void _armRest() {
-    final end = _prefs.restEndMillis;
-    if (end <= _now.epochSecond * 1000) return;
-    if (!_prefs.restAlerts) {
-      widget.alarms.cancelRest();
-      return;
-    }
-    widget.alarms.startRest(
-      DateTime.fromMillisecondsSinceEpoch(end),
-      _prefs.restLabel,
-    );
-  }
-
   Future<bool> _warmDue() async =>
       _prefs.restAlerts &&
       !_prefs.restAsked &&
@@ -388,27 +470,13 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     _syncNotice();
   }
 
-  /// Drops the answer given for set [i] of [ex] when it was for another
-  /// weight than [w], or for a missed set that [reps] no longer misses.
-  void _forgetEffort(AppState before, Exercise ex, int i, int w, int reps) {
-    final a = before.active!;
-    final answers = _prefs.efforts(a.id);
-    final key = (ex.id, ex.tier, i);
-    if (!answers.containsKey(key)) return;
-    final old = a.at(ex, i)?.event;
-    final made =
-        old != null && old.count < ex.scheme.reps && reps >= ex.scheme.reps;
-    if (!made && (old?.weight ?? _rated[(a.id, ex.id)]) == w) return;
-    _prefs.setEfforts(a.id, {...answers}..remove(key));
-  }
-
   void _afterEffort(_Effort s) => s.warm ? _open(const _Warm()) : _close();
 
   void _notNow() {
     _prefs
       ..restAsked = true
       ..restAlerts = false;
-    _armRest();
+    armRest(_prefs, widget.alarms, _now);
     _close();
   }
 
@@ -417,11 +485,16 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     _close();
     if (!await widget.alarms.requestNotifications() || !mounted) return;
     _syncNotice();
-    _armRest();
+    armRest(_prefs, widget.alarms, _now);
   }
 
   void _syncNotice() => unawaited(
-    widget.alarms.syncWorkout(_state.active, noticeNext(_state, _prefs, _now)),
+    syncNotice(
+      widget.alarms,
+      _state,
+      _prefs,
+      idle: widget.stillLifting() != null,
+    ),
   );
 
   void _dismiss() => switch (_sheet) {
@@ -431,16 +504,8 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   };
 
   void _cancelRest() {
-    _prefs.restEndMillis = 0;
-    widget.alarms.cancelRest();
+    cancelRest(_prefs, widget.alarms);
     setState(() {});
-  }
-
-  void _cancelRestFor(Exercise ex, int setIndex) {
-    if (_prefs.restEndMillis != 0 &&
-        _prefs.restLabel == restLabel(ex, setIndex)) {
-      _cancelRest();
-    }
   }
 
   void _offerUndo(String label, VoidCallback run) {
@@ -506,33 +571,45 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       tier: ex.tier,
       setIndex: i,
     ));
-    final set = Commands.logSet(
-      _state,
+    final events = setEvents(
+      before,
+      _prefs,
       ex,
       i,
-      r,
       w,
+      r,
       _now,
-      _restTargets,
       rpe: rpe,
       right: right,
-      customRest: _rests.custom,
       maxAttempt: maxAttempt,
     );
-    if (set.isNotEmpty) {
-      _forgetEffort(before, ex, i, w, math.min(r, right ?? r));
+    if (events.isNotEmpty) {
+      forgetEffort(
+        _prefs,
+        before,
+        ex,
+        i,
+        w,
+        math.min(r, right ?? r),
+        rated: _rated[(before.active!.id, ex.id)],
+      );
     }
-    final written = await _emit([
-      if (set.isNotEmpty && w != ex.weight && neverLogged(before, ex.id))
-        ...Commands.editWeight(before, ex, w),
-      ...set,
-    ]);
+    final written = await _emit(events);
     if (written.isEmpty || !mounted) return;
     if (before.active?.at(ex, i) == null) {
       _offerUndo('Logged ${ex.name} set $i', () => _unlog(ex, i));
     }
-    if (rest) _startRest(ex, i);
-    if (unloggedSets(_after(before, set)) == 0) _cancelRest();
+    setState(
+      () => restAfterSet(
+        _prefs,
+        widget.alarms,
+        before,
+        _after(before, events),
+        ex,
+        i,
+        _now,
+      ),
+    );
     final warm = rest && await _warmDue();
     if (!mounted) return;
     final id = before.active?.id;
@@ -546,20 +623,23 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     }
   }
 
-  void _logTop(Exercise ex, int w, int r, int n, int? right) => _emit(
-    Commands.logSet(
-      _state,
-      ex,
-      1,
-      r,
-      w,
-      _now,
-      _restTargets,
-      sets: n,
-      right: right,
-      customRest: _rests.custom,
-    ),
-  );
+  void _logTop(Exercise ex, int w, int r, int n, int? right) {
+    final rests = _restsOf(_state, _prefs);
+    _emit(
+      Commands.logSet(
+        _state,
+        ex,
+        1,
+        r,
+        w,
+        _now,
+        rests.targets,
+        sets: n,
+        right: right,
+        customRest: rests.custom,
+      ),
+    );
+  }
 
   /// Takes the set out of the log and stops its rest; whether it did.
   Future<bool> _unlog(Exercise ex, int i) async {
@@ -568,9 +648,9 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     final written = await _emit(Commands.clearSet(before, ex, i));
     if (written.isEmpty || !mounted) return false;
     if (old != null) {
-      _forgetEffort(before, ex, i, old.weight, ex.scheme.reps);
+      forgetEffort(_prefs, before, ex, i, old.weight, ex.scheme.reps);
     }
-    _cancelRestFor(ex, i);
+    setState(() => cancelRestFor(_prefs, widget.alarms, ex, i));
     return true;
   }
 
