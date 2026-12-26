@@ -154,6 +154,8 @@ class _SetBar extends StatefulWidget {
     required this.onSkipRest,
     required this.onWheelHint,
     required this.keyboard,
+    required this.lighter,
+    required this.onLighter,
   });
 
   final int sets;
@@ -161,6 +163,11 @@ class _SetBar extends StatefulWidget {
   final VoidCallback onSkipRest;
   final VoidCallback? onWheelHint;
   final double keyboard;
+
+  /// The lower weight to offer after a missed set, unless this set has a
+  /// weight of its own.
+  final int? lighter;
+  final ValueChanged<int> onLighter;
 
   @override
   State<_SetBar> createState() => _SetBarState();
@@ -190,8 +197,31 @@ class _SetBarState extends State<_SetBar> {
     builder: (context, _) {
       final row = _live.row;
       if (row == null || !row.mounted) return const SizedBox.shrink();
-      return LayoutBuilder(
-        builder: (context, box) => _bar(context, row, box.maxWidth),
+      final offer = widget.keyboard > 0 || row._w.isNotEmpty
+          ? null
+          : widget.lighter;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SwapFade(
+            child: offer == null
+                ? const SizedBox(width: double.infinity)
+                : Container(
+                    key: const ValueKey('lighter'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.only(bottom: Space.md),
+                    child: Suggestion(
+                      offer,
+                      () => widget.onLighter(offer),
+                      text: 'Go lighter from here?',
+                    ),
+                  ),
+          ),
+          LayoutBuilder(
+            builder: (context, box) => _bar(context, row, box.maxWidth),
+          ),
+        ],
       );
     },
   );

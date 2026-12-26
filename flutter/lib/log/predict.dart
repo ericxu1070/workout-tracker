@@ -6,9 +6,9 @@ import 'stats.dart';
 /// A set's likely weight and reps, shown gray in its fields until logged.
 typedef Guess = ({int? weight, int reps});
 
-/// The effort check's answers in the open workout, by exercise and tier: the
-/// set it rated, and the weight of the sets after it until another is logged.
-typedef Efforts = Map<(String, Tier), (int, int)>;
+/// The answers given in the open workout, by exercise, tier and set: the
+/// weight of the sets after that one until another is logged.
+typedef Efforts = Map<(String, Tier, int), int>;
 
 /// How set [setIndex] of [ex] in the open workout will most likely be
 /// logged: at [predictWeight], and at an
@@ -49,11 +49,26 @@ int? predictWeight(
   Efforts efforts = const {},
 }) {
   final before = _before(state, ex, setIndex);
-  if (efforts[(ex.id, ex.tier)] case (final rated, final w)
-      when before?.setIndex == rated) {
-    return w;
-  }
-  return before?.weight ?? _usual(state, ex, setIndex) ?? ex.weight ?? fallback;
+  return efforts[(ex.id, ex.tier, before?.setIndex ?? 0)] ??
+      before?.weight ??
+      _usual(state, ex, setIndex) ??
+      ex.weight ??
+      fallback;
+}
+
+/// The last logged set of [ex] this workout, when it fell short of its target,
+/// only sets after it are left, and they still start at its weight.
+SetLogged? missedSet(AppState state, Exercise ex, Efforts efforts) {
+  final last = _before(state, ex, ex.scheme.sets + 1);
+  return last != null &&
+          last.count < ex.scheme.reps &&
+          last.setIndex < ex.scheme.sets &&
+          [for (var i = 1; i < last.setIndex; i++) state.active?.at(ex, i)]
+              .every((s) => s != null) &&
+          predictWeight(state, ex, last.setIndex + 1, efforts: efforts) ==
+              last.weight
+      ? last
+      : null;
 }
 
 SetLogged? _before(AppState state, Exercise ex, int setIndex) {
