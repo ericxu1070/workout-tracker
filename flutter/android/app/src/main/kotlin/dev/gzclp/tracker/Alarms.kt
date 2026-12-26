@@ -19,7 +19,7 @@ import java.io.File
 /** The alarms channel's calls that need no activity (`flutter/lib/platform/alarms.dart`). */
 object Alarms {
     const val CHANNEL = "dev.gzclp.tracker/alarms"
-    val ACTIONS = setOf(Reminders.ACTION_LOG, QuickLog.ACTION_FOOD, CardioNotice.ACTION_STOP, RestAlarm.ACTION_OPEN, PassWidgets.ACTION_OPEN)
+    val ACTIONS = setOf(Reminders.ACTION_LOG, QuickLog.ACTION_FOOD, QuickLog.ACTION_WATER, CardioNotice.ACTION_STOP, RestAlarm.ACTION_OPEN, PassWidgets.ACTION_OPEN)
 
     /** The running app's end of [CHANNEL], or null while no Flutter engine runs. */
     var dart: MethodChannel? = null
@@ -46,6 +46,16 @@ object Alarms {
         }
         result.success(null)
     }
+
+    private val taps = ArrayDeque<String>()
+
+    /** Keeps the tap [intent] brought, behind any the app has not taken yet. Recents opens the app with the intent of an old tap: that is no tap. */
+    fun tapped(intent: Intent?) {
+        val action = take(intent) ?: return
+        if (intent!!.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) taps += action
+    }
+
+    fun next(): String? = taps.removeFirstOrNull()
 
     /** The notification action [intent] carries, taken from it so it is handed over once. */
     fun take(intent: Intent?): String? = intent?.action?.takeIf { it in ACTIONS }?.also { intent.action = null }

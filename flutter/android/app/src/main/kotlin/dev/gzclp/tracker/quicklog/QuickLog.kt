@@ -8,6 +8,8 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.graphics.drawable.Icon
+import android.util.SizeF
+import android.util.TypedValue
 import android.widget.RemoteViews
 import dev.gzclp.tracker.AlarmStore
 import dev.gzclp.tracker.Alarms
@@ -18,13 +20,13 @@ import dev.gzclp.tracker.pass.PassWidgets
 import dev.gzclp.tracker.remind.Reminders
 
 /**
- * Log weight and Log food from outside the app: a quiet ongoing notification, while Settings' "Quick log in
- * notifications" is on, and a home-screen widget. Each only opens the app on that sheet; the Dart app writes the log.
- * With a gym pass saved, the notification's body and its Gym pass action open [PassActivity], the body over the lock
- * screen without an unlock.
+ * Log weight, Log food and a cup of water from outside the app: a quiet ongoing notification, while Settings' "Quick
+ * log in notifications" is on, and a home-screen widget. Each only opens the app; the Dart app writes the log.
+ * With a gym pass saved, the notification's body opens [PassActivity] over the lock screen without an unlock.
  */
 object QuickLog {
     const val ACTION_FOOD = "dev.gzclp.tracker.LOG_FOOD"
+    const val ACTION_WATER = "dev.gzclp.tracker.LOG_WATER"
     const val CHANNEL = "quick_log_quiet"
     val OLD_CHANNELS = listOf("quick_log", "quick_log_low")
 
@@ -61,7 +63,7 @@ object QuickLog {
                 .setContentIntent(if (pass) PassActivity.open(context, 13) else Alarms.openApp(context, 10))
                 .addAction(action(context, R.drawable.ic_stat_weight, "Log weight", Alarms.openApp(context, 11, Reminders.ACTION_LOG)))
                 .addAction(action(context, R.drawable.ic_stat_meal, "Log food", Alarms.openApp(context, 12, ACTION_FOOD)))
-                .apply { if (pass) addAction(action(context, R.drawable.ic_widget_pass, "Gym pass", PassActivity.open(context, 14))) }
+                .addAction(action(context, R.drawable.ic_stat_water, "+ cup", Alarms.openApp(context, 15, ACTION_WATER)))
                 .build(),
         )
     }
@@ -69,13 +71,23 @@ object QuickLog {
     private fun action(context: Context, icon: Int, title: String, intent: PendingIntent) =
         Notification.Action.Builder(Icon.createWithResource(context, icon), title, intent).build()
 
-    fun widget(context: Context) = RemoteViews(context.packageName, R.layout.widget_quick_log).apply {
+    fun widget(context: Context) = RemoteViews(mapOf(SizeF(250f, 40f) to buttons(context, true), SizeF(320f, 40f) to buttons(context, false)))
+
+    /** The widget's buttons; [narrow] ones say less, so the words stay readable. */
+    fun buttons(context: Context, narrow: Boolean) = RemoteViews(context.packageName, R.layout.widget_quick_log).apply {
         setOnClickPendingIntent(R.id.log_weight, Alarms.openApp(context, 21, Reminders.ACTION_LOG))
         setOnClickPendingIntent(R.id.log_food, Alarms.openApp(context, 22, ACTION_FOOD))
+        setOnClickPendingIntent(R.id.log_water, Alarms.openApp(context, 23, ACTION_WATER))
+        if (narrow) {
+            for ((id, text) in listOf(R.id.log_weight_text to "Weight", R.id.log_food_text to "Food", R.id.log_water_text to "+")) {
+                setTextViewText(id, text)
+                setViewLayoutMargin(id, RemoteViews.MARGIN_START, 4f, TypedValue.COMPLEX_UNIT_DIP)
+            }
+        }
     }
 }
 
-/** The Log weight and Log food buttons on the home screen. */
+/** The Log weight, Log food and + cup buttons on the home screen. */
 class QuickLogWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
         manager.updateAppWidget(ids, QuickLog.widget(context))

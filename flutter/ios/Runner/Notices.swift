@@ -12,7 +12,7 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
   static let openWorkout = "dev.gzclp.tracker.OPEN_WORKOUT"
 
   var channel: FlutterMethodChannel?
-  private var action: String?
+  private var actions: [String] = []
 
   static func restRequest(end: Date, label: String, now: Date = Date()) -> UNNotificationRequest {
     let content = UNMutableNotificationContent()
@@ -161,8 +161,7 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
       }
       result(nil)
     case "takeAction":
-      result(action)
-      action = nil
+      result(takeAction())
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -180,10 +179,19 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
   }
 
   func open(_ links: Set<UIOpenURLContext>) {
-    guard let name = links.lazy.compactMap({ AppLink.action($0.url) }).first else { return }
+    links.compactMap { AppLink.action($0.url) }.forEach(tapped)
+  }
+
+  func takeAction() -> String? { actions.isEmpty ? nil : actions.removeFirst() }
+
+  func tapped(_ name: String) {
     let parts = name.split(separator: ":", maxSplits: 1).map(String.init)
     if parts.count == 2 { UserDefaults.standard.set(parts[1], forKey: "repsilon_pass.last") }
-    action = "dev.gzclp.tracker.\(parts[0])"
+    add("dev.gzclp.tracker.\(parts[0])")
+  }
+
+  private func add(_ action: String) {
+    actions.append(action)
     channel?.invokeMethod("action", arguments: nil)
   }
 
@@ -209,11 +217,10 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
     let id = response.notification.request.identifier
     DispatchQueue.main.async {
       if id == Notices.rest {
-        self.action = Notices.openWorkout
+        self.add(Notices.openWorkout)
       } else if id.hasPrefix("WEIGH_IN-") {
-        self.action = Notices.logWeight
+        self.add(Notices.logWeight)
       }
-      if self.action != nil { self.channel?.invokeMethod("action", arguments: nil) }
       completionHandler()
     }
   }
