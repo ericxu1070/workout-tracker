@@ -1584,6 +1584,47 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets(
+    'Track: a screen reader finds the bubbles, the bar and Undo while '
+    'the menu is open, not the page behind, and the page again after',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final rig = weighed();
+      await launch(tester, rig);
+      int found(Pattern label) =>
+          find.semantics.byLabel(label).evaluate().length;
+      final track = find.semantics.byLabel('Track');
+      final lists = find.semantics.scrollable();
+      expect(found('Settings'), 1);
+      expect(lists, findsWidgets);
+
+      tester.semantics.tap(track);
+      await settle(tester);
+      expect(found('Settings'), 0);
+      expect(lists, findsNothing);
+      for (final l in labels) {
+        expect(found(l), 1, reason: l);
+      }
+      expect(found('Account'), 1);
+
+      tester.semantics.customAction(
+        find.semantics.byLabel('Food'),
+        const CustomSemanticsAction(label: 'Log your usual cup of water'),
+      );
+      await settle(tester);
+      expect(found('Settings'), 1);
+      expect(lists, findsWidgets);
+
+      tester.semantics.tap(track);
+      await settle(tester);
+      expect(found('Settings'), 0);
+      tester.semantics.tap(find.semantics.byLabel('Undo'));
+      await settle(tester);
+      expect(rig.model.state.water, isEmpty);
+      semantics.dispose();
+    },
+  );
+
   testWidgets('Track at 360 dp: the arc as the table draws it, lifted as one '
       'piece until Cardio and Weight clear the bar by 4 dp past a capture\'s '
       'growth, Workout\'s three over it', (tester) async {
