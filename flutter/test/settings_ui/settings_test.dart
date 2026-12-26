@@ -618,8 +618,8 @@ void main() {
       expect(p.bodyBuild, 'normal');
     });
 
-    testWidgets('only picking another color asks for its app icon, and a '
-        'phone that refuses keeps the theme', (tester) async {
+    testWidgets('a tap on a color asks for its app icon, also on the picked '
+        'one, and a phone that refuses keeps the theme', (tester) async {
       final asked = <Object?>[];
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(appIconChannel, (call) async {
@@ -632,11 +632,13 @@ void main() {
       final host = Host();
       final p = host.model.prefs;
       await page(tester, host, SettingsPage.appearance);
-      await tapText(tester, 'Light');
-      await tapLabel(tester, Tint.values.byName(p.theme.tint.name).label);
+      for (final mode in Mode.values) {
+        await tapText(tester, mode.label);
+      }
       expect(asked, isEmpty);
       await tapLabel(tester, 'Pine');
-      expect(asked, ['pine']);
+      await tapLabel(tester, 'Pine');
+      expect(asked, ['pine', 'pine']);
       expect(p.theme.tint, prefs.Tint.pine);
       expect(tester.takeException(), isNull);
     });

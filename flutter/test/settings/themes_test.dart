@@ -93,7 +93,8 @@ void main() {
                     alignment: Alignment.topCenter,
                     child: ThemeControls(
                       theme: Appearance.fallback,
-                      onTheme: (_) {},
+                      onMode: (_) {},
+                      onTint: (_) {},
                     ),
                   ),
                 ),

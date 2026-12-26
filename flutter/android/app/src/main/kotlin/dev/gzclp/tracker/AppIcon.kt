@@ -8,9 +8,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+import android.content.pm.PackageManager.ComponentEnabledSetting
 import android.content.pm.PackageManager.DONT_KILL_APP
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Build
 import android.os.Bundle
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -53,14 +55,15 @@ object AppIcon {
 
     private fun component(context: Context, name: String) = ComponentName(context.packageName, "dev.gzclp.tracker.$name")
 
-    /** Enables the new entry before it disables the others, so the app always has one. */
+    /** Enables the new entry before it disables the others, so the app always has one. From Android 13 on it is one change, which launchers see as one. */
     fun set(context: Context, tint: String) {
-        for ((id, name) in ENTRIES.toList().sortedByDescending { it.first == tint }) {
-            context.packageManager.setComponentEnabledSetting(
-                component(context, name),
-                if (id == tint) COMPONENT_ENABLED_STATE_ENABLED else COMPONENT_ENABLED_STATE_DISABLED,
-                DONT_KILL_APP,
-            )
+        val states = ENTRIES.toList().sortedByDescending { it.first == tint }
+            .map { (id, name) -> component(context, name) to if (id == tint) COMPONENT_ENABLED_STATE_ENABLED else COMPONENT_ENABLED_STATE_DISABLED }
+        val packages = context.packageManager
+        if (Build.VERSION.SDK_INT >= 33) {
+            packages.setComponentEnabledSettings(states.map { (entry, state) -> ComponentEnabledSetting(entry, state, DONT_KILL_APP) })
+        } else {
+            for ((entry, state) in states) packages.setComponentEnabledSetting(entry, state, DONT_KILL_APP)
         }
     }
 }

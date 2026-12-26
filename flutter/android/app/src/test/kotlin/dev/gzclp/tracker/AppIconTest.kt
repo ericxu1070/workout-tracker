@@ -3,8 +3,8 @@ package dev.gzclp.tracker
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS
+import android.os.Build
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,6 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -21,7 +22,8 @@ class AppIconTest {
     private val context: Context = RuntimeEnvironment.getApplication()
     private val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(context.packageName)
 
-    private fun entries(flags: Int = 0) = context.packageManager.queryIntentActivities(launcher, PackageManager.ResolveInfoFlags.of(flags.toLong()))
+    @Suppress("DEPRECATION")
+    private fun entries(flags: Int = 0) = context.packageManager.queryIntentActivities(launcher, flags)
         .map { it.activityInfo.name.removePrefix("dev.gzclp.tracker.") }
 
     @Test
@@ -37,6 +39,17 @@ class AppIconTest {
             AppIcon.set(context, tint)
             assertEquals(listOf(AppIcon.ENTRIES[tint]), entries())
             assertEquals(AppIcon.ENTRIES[tint], AppIcon.shown(context))
+        }
+    }
+
+    @Test
+    fun `it does so before Android 13 too`() {
+        val now = Build.VERSION.SDK_INT
+        ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", 32)
+        try {
+            `each color leaves its own entry and no other`()
+        } finally {
+            ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", now)
         }
     }
 

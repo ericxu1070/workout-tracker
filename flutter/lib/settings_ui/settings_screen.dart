@@ -624,9 +624,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const GroupHeader('Theme'),
       ThemeControls(
         theme: theme,
-        onTheme: (a) {
-          _set((p) => saveAppearance(p, a));
-          if (a.tint != theme.tint) showAppIcon(a.tint);
+        onMode: (mode) =>
+            _set((p) => saveAppearance(p, Appearance(mode, theme.tint))),
+        onTint: (tint) {
+          _set((p) => saveAppearance(p, Appearance(theme.mode, tint)));
+          showAppIcon(tint);
         },
       ),
       const GroupHeader('Gender'),
@@ -1044,10 +1046,16 @@ class ReminderRows extends StatelessWidget {
 /// Light, Dark or System, and under it a named swatch for each tint, the
 /// current one ringed.
 class ThemeControls extends StatelessWidget {
-  const ThemeControls({super.key, required this.theme, required this.onTheme});
+  const ThemeControls({
+    super.key,
+    required this.theme,
+    required this.onMode,
+    required this.onTint,
+  });
 
   final Appearance theme;
-  final ValueChanged<Appearance> onTheme;
+  final ValueChanged<Mode> onMode;
+  final ValueChanged<Tint> onTint;
 
   @override
   Widget build(BuildContext context) {
@@ -1060,7 +1068,7 @@ class ThemeControls extends StatelessWidget {
         Segmented(
           [for (final m in Mode.values) m.label],
           theme.mode.index,
-          (i) => onTheme(Appearance(Mode.values[i], theme.tint)),
+          (i) => onMode(Mode.values[i]),
           glyphs: [
             for (final m in Mode.values)
               switch (m) {
@@ -1088,7 +1096,7 @@ class ThemeControls extends StatelessWidget {
                           systemDark: systemDark,
                         ),
                         ring: p.fg,
-                        () => onTheme(Appearance(theme.mode, tint)),
+                        () => onTint(tint),
                       ),
                     ),
                 ],
