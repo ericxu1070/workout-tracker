@@ -606,13 +606,15 @@ final class SetupDraft extends ChangeNotifier {
         for (final l in const LineSplitter().convert(prefs.setupDraft))
           if (LogCodec.decode(l) case final e?) e.event,
       ] {
-    if (prefs.setupWeights.isEmpty) return;
-    final {'weights': Map w, 'fiveRm': Map rm} =
-        jsonDecode(prefs.setupWeights) as Map<String, dynamic>;
-    weights.addAll(w.cast<String, int>());
-    for (final MapEntry(:key, :value) in rm.cast<String, String>().entries) {
-      if (Lift.values.where((l) => l.id == key).firstOrNull case final l?) {
-        fiveRms[l] = value;
+    final saved = prefs.setupWeights;
+    if (saved['weights'] case final Map<String, Object?> w) {
+      for (final MapEntry(:key, :value) in w.entries) {
+        if (value is int) weights[key] = value;
+      }
+    }
+    if (saved['fiveRm'] case final Map<String, Object?> rm) {
+      for (final l in Lift.values) {
+        if (rm[l.id] case final String typed) fiveRms[l] = typed;
       }
     }
   }
@@ -651,10 +653,10 @@ final class SetupDraft extends ChangeNotifier {
   }
 
   void _saveWeights() {
-    prefs.setupWeights = jsonEncode({
+    prefs.setupWeights = {
       'weights': weights,
       'fiveRm': {for (final e in fiveRms.entries) e.key.id: e.value},
-    });
+    };
     notifyListeners();
   }
 
@@ -717,7 +719,7 @@ final class SetupDraft extends ChangeNotifier {
     fiveRms.clear();
     prefs
       ..setupDraft = ''
-      ..setupWeights = '';
+      ..setupWeights = const {};
     notifyListeners();
   }
 
