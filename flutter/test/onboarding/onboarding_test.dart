@@ -638,6 +638,41 @@ void main() {
     }
   });
 
+  for (final broken in ['{"weights":{"squ', '[]', '{"weights":7}', '7']) {
+    testWidgets('setup opens with $broken stored for its starting weights, '
+        'and keeps its plan', (tester) async {
+      final rig = await onPlan(tester);
+      final plan = planned(rig).programId;
+      final log = rig.lines;
+      await rig.prefStore.put('setup_weights', broken);
+      final again = Rig(prefStore: rig.prefStore);
+      await launch(tester, again);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(OnboardingScreen), findsOneWidget);
+      expect(planned(again).programId, plan);
+      expect(again.lines, log);
+    });
+  }
+
+  test('a bad starting weight or 5RM beside good ones leaves the good ones, '
+      'and they save and load again', () async {
+    final store = MemoryStore();
+    await store.put(
+      'setup_weights',
+      '{"weights":{"a":50,"b":"x","c":null},'
+          '"fiveRm":{"${Lift.squat.id}":"225","${Lift.bench.id}":7,"no":"1"}}',
+    );
+    final draft = SetupDraft(Prefs(store));
+    expect(draft.weights, {'a': 50});
+    expect(draft.fiveRms, {Lift.squat: '225'});
+    draft.setWeight('d', 60);
+    final again = SetupDraft(Prefs(store));
+    expect(again.weights, {'a': 50, 'd': 60});
+    expect(again.fiveRms, {Lift.squat: '225'});
+    again.clear();
+    expect(store['setup_weights'], '');
+  });
+
   testWidgets('onboarding.finish: Later ends setup on Home, the program '
       'started light, and Start workout there asks nothing', (tester) async {
     final rig = await onPlan(tester, goal: 'stronger', time: 'less');
