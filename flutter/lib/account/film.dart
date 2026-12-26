@@ -252,9 +252,9 @@ class FilmControls extends StatelessWidget {
     final p = RepsilonTheme.of(context);
     return Row(
       children: [
-        Expanded(child: start ?? const SizedBox.shrink()),
+        Expanded(flex: 2, child: start ?? const SizedBox.shrink()),
         if (middle case final m?)
-          Expanded(flex: 2, child: m)
+          Expanded(flex: 3, child: m)
         else
           Pressable(
             onTap: onShutter,
@@ -284,13 +284,14 @@ class FilmControls extends StatelessWidget {
               ),
             ),
           ),
-        Expanded(child: end ?? const SizedBox.shrink()),
+        Expanded(flex: 2, child: end ?? const SizedBox.shrink()),
       ],
     );
   }
 }
 
-/// A glyph over its word, on either side of the shutter.
+/// A glyph over its word, on either side of the shutter. Every word is as
+/// large as the longest one, 'Compare', can be.
 class FilmTool extends StatelessWidget {
   const FilmTool(this.glyph, this.text, this.onTap, {super.key, this.label});
 
@@ -319,7 +320,17 @@ class FilmTool extends StatelessWidget {
             excluding: label != null,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-              child: FitTxt(text, TextStyles.footnote),
+              child: LayoutBuilder(
+                builder: (context, c) => Txt(
+                  text,
+                  fitLabels(
+                    context,
+                    ['Compare', text],
+                    TextStyles.footnote,
+                    c.maxWidth,
+                  ),
+                ),
+              ),
             ),
           ),
         ],

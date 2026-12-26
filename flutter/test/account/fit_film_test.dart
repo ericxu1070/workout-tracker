@@ -90,4 +90,39 @@ void main() {
       }
     });
   }
+
+  for (final (name, shelf, way) in [
+    ('No group', loose, 'No group, 3 photos'),
+    ('A group', photos, _arms),
+  ]) {
+    testWidgets('$name sets Compare and Play in one size, both whole', (
+      tester,
+    ) async {
+      addTearDown(tester.view.reset);
+      tester.view.devicePixelRatio = 2;
+      final film = _film(shelf());
+      var first = true;
+      for (var width = 320; width <= 440; width += 4) {
+        for (final scale in scales) {
+          final at = '$width dp, ${scale}x text';
+          tester.view.physicalSize = Size(width * 2, 1600);
+          await tester.pumpWidget(
+            app(film, width: width.toDouble(), scale: scale),
+          );
+          if (first) {
+            await settle(tester);
+            await tester.tap(find.bySemanticsLabel(way).last);
+            await settle(tester);
+          }
+          first = false;
+          await tester.pump();
+          await tester.pump();
+          double size(String text) =>
+              tester.widget<Text>(find.text(text)).style!.fontSize!;
+          expect(size('Compare'), size('Play'), reason: at);
+          expectWhole(at, width.toDouble());
+        }
+      }
+    });
+  }
 }
