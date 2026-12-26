@@ -22,7 +22,6 @@ const screen = Rect.fromLTWH(0, 0, 360, 800);
 Future<Rect> openRow(WidgetTester tester) async {
   await launch(tester, weighed());
   await tapText(tester, 'Exercises');
-  await tester.drag(scrollOf(ExercisesScreen), const Offset(0, -360));
   await settle(tester);
   final row = find.byType(FigureRow).hitTestable().first;
   final bounds = tester.getRect(row);

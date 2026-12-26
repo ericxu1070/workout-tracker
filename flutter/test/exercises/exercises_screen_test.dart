@@ -10,6 +10,9 @@ import 'package:repsilon/history/charts.dart';
 import 'package:repsilon/log/body_weight.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
+import 'package:repsilon/log/stats.dart';
+import 'package:repsilon/settings/prefs.dart';
+import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/workout/pickers.dart';
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/icons.dart';
@@ -29,7 +32,11 @@ Future<void> show(WidgetTester tester, Widget screen) async {
   await tester.pumpAndSettle();
 }
 
-Widget exercisesOf(Recorder r) => Live(
+Widget exercisesOf(
+  Recorder r, {
+  bool mapOpen = false,
+  ValueChanged<bool>? onMapOpen,
+}) => Live(
   r,
   (s) => ExercisesScreen(
     state: s,
@@ -37,6 +44,8 @@ Widget exercisesOf(Recorder r) => Live(
     onOpen: opened.add,
     onBodyWeight: () => bodyWeights++,
     onStrength: () {},
+    mapOpen: mapOpen,
+    onMapOpen: onMapOpen,
   ),
 );
 
@@ -111,6 +120,77 @@ void main() {
     expect(opened, ['squat']);
   });
 
+  testWidgets('the map, body weight and Strength rows, then his own lifts: '
+      'the ones logged, the rest of the program, then every other exercise', (
+    tester,
+  ) async {
+    final r = recorder([
+      for (final e in seed())
+        if (e.$2 case SetLogged(exercise: 'deadlift')) ...[] else e,
+    ]);
+    final logged = {for (final l in r.state.exerciseLogs()) l.id};
+    final planned = {
+      for (final d in r.state.program.days)
+        for (final s in r.state.slots(r.state.program, d)) s.ex,
+    }.difference(logged);
+    expect(planned, {'deadlift'});
+    await show(tester, exercisesOf(r));
+    List<String> rows(String group) => [
+      for (final s in tester.widgetList<GroupSlice>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is GroupSlice &&
+              '${(w.key! as ValueKey).value}'.startsWith(group),
+        ),
+      ))
+        (s.key! as ValueKey<String>).value.split('/').last,
+    ];
+    expect(rows('own/'), [
+      for (final l in r.state.exerciseLogs()) l.id,
+      ...planned,
+    ]);
+    expect(
+      rows('move/').toSet().intersection({...logged, ...planned}),
+      isEmpty,
+    );
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('Muscles worked'), lessThan(top('Body weight')));
+    expect(top('Body weight'), lessThan(top('Strength')));
+    expect(top('Strength'), lessThan(top('Lifts')));
+    expect(top('Lifts'), lessThan(top('More exercises')));
+
+    await show(tester, exercisesOf(empty()));
+    expect(rows('own/'), isEmpty);
+    expect(find.text('Lifts'), findsNothing);
+  });
+
+  testWidgets('the muscle map is folded and not built until one tap opens it, '
+      'and says how it was left', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final left = <bool>[];
+    await show(tester, exercisesOf(recorder(), onMapOpen: left.add));
+    expect(find.byType(MuscleMap), findsNothing);
+    final row = find.bySemanticsLabel('Muscles worked');
+    expect(
+      tester.getSemantics(row),
+      isSemantics(isButton: true, hasTapAction: true, value: 'Folded'),
+    );
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(MuscleMap).hitTestable(), findsOneWidget);
+    expect(tester.getSemantics(row), isSemantics(value: 'Open'));
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.byType(MuscleMap).hitTestable(), findsNothing);
+    expect(left, [true, false]);
+    semantics.dispose();
+
+    final prefs = Prefs(MemoryStore());
+    expect(prefs.muscleMapOpen, isFalse);
+    prefs.muscleMapOpen = true;
+    expect(prefs.muscleMapOpen, isTrue);
+  });
+
   testWidgets('exercises.pinned-find: the search field and pills stay at the '
       'top on the page color once scrolled', (tester) async {
     await show(tester, exercisesOf(recorder()));
@@ -118,7 +198,7 @@ void main() {
     await tester.pumpAndSettle();
     final field = find.byType(SearchField);
     final top = tester.getTopLeft(field).dy;
-    await tester.drag(find.byType(MuscleMap), const Offset(0, -1200));
+    await tester.drag(find.text('Squat'), const Offset(0, -1200));
     await tester.pumpAndSettle();
     expect(find.text('Lifts').hitTestable(), findsNothing);
     expect(tester.getTopLeft(field).dy, lessThan(top));
