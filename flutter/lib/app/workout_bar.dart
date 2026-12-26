@@ -28,10 +28,16 @@ typedef WorkoutBarText = ({
   int left,
 });
 
-/// Set [setIndex] of [ex] at [weight], else its own, as the bar gives it:
-/// "225 lb × 3+", "8 reps" with no weight, "30 s" for a [hold].
-String setDetail(Exercise ex, int setIndex, {required bool hold, int? weight}) {
-  final reps = ex.scheme.reps;
+/// Set [setIndex] of [ex] at [weight] and [reps], else its own, as the bar
+/// gives it: "225 lb × 3+", "8 reps" with no weight, "30 s" for a [hold].
+String setDetail(
+  Exercise ex,
+  int setIndex, {
+  required bool hold,
+  int? weight,
+  int? reps,
+}) {
+  reps ??= ex.scheme.reps;
   final plus = ex.scheme.amrap && setIndex == ex.scheme.sets;
   final count = '$reps${plus ? '+' : ''}';
   return switch (weight ?? ex.weight) {
@@ -91,14 +97,6 @@ WorkoutBarText? workoutBarText(AppState state, Prefs prefs, Stamp now) {
           if (a.at(ex, i) == null) i,
     ].length,
   );
-}
-
-/// The next set as the workout notification gives it under the elapsed
-/// time: "Bench press · 225 lb × 3+", or null with no workout on a clock.
-String? noticeNext(AppState state, Prefs prefs, Stamp now) {
-  if (state.active?.clock != true) return null;
-  final t = workoutBarText(state, prefs, now)!;
-  return [t.next, ?t.detail].join(' · ');
 }
 
 /// [builder] over the open workout's words, read again each second while in
