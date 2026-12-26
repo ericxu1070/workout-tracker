@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/gym_pass.dart';
 import 'package:repsilon/account/gym_pass_ui.dart';
 import 'package:repsilon/app/pages.dart';
+import 'package:repsilon/app/workout_bar.dart';
 import 'package:repsilon/cardio/cardio_screen.dart';
 import 'package:repsilon/food_ui/food_screen.dart';
 import 'package:repsilon/engine/programs.dart';
@@ -226,6 +227,37 @@ void main() {
     rig.alarms.cups = 1;
     await resume(tester);
     expect(find.byType(FoodScreen), findsOneWidget);
+    await tester.tap(undoCup());
+    await settle(tester);
+    expect(rig.model.state.water, isEmpty);
+  });
+
+  testWidgets("quick log water: over a tab's own sheet Undo is in reach, and "
+      'once it closes the workout bar is clear', (tester) async {
+    final rig = Rig(log: started());
+    await launch(tester, rig);
+    await rig.model.apply([
+      SessionStart(
+        sessionId: 'w1',
+        program: Programs.gzclp,
+        day: Programs.of(Programs.gzclp).days.first.id,
+      ),
+    ]);
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel(RegExp('^No streak yet')));
+    await settle(tester);
+    expect(find.text('Today still needs').hitTestable(), findsOneWidget);
+    rig.alarms.cups = 1;
+    await resume(tester);
+    expect(cups(rig), hasLength(1));
+    expect(undoCup(), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text('Today still needs'), findsNothing);
+    expect(
+      tester.getRect(undoCup()).bottom,
+      lessThanOrEqualTo(tester.getRect(find.byType(WorkoutBar)).top),
+    );
     await tester.tap(undoCup());
     await settle(tester);
     expect(rig.model.state.water, isEmpty);

@@ -237,15 +237,23 @@ class WidgetsTest {
         assertEquals(QuickLog.ACTION_WATER, Alarms.take(Intent(app.nextStartedActivity)))
     }
 
-    private fun tap(flags: Int = 0) = Intent(context, MainActivity::class.java).setAction(QuickLog.ACTION_WATER).addFlags(flags)
+    private fun tap(flags: Int = 0) = Intent(shadowOf(Alarms.openApp(context, 23, QuickLog.ACTION_WATER)).savedIntent).addFlags(flags)
+
+    @Test fun anotherAppCanNotLogACup() {
+        val forged = Intent(context, MainActivity::class.java).setAction(QuickLog.ACTION_WATER)
+        Alarms.tapped(context, forged)
+        assertNull(Alarms.next())
+        Alarms.tapped(context, tap())
+        assertEquals(QuickLog.ACTION_WATER, Alarms.next())
+    }
 
     @Test fun eachTapIsHandedOverOnceAndNoneIsLostToTheNext() {
         assertNull(Alarms.next())
         val first = tap()
-        Alarms.tapped(first)
-        Alarms.tapped(first)
-        Alarms.tapped(tap())
-        Alarms.tapped(Intent(Intent.ACTION_MAIN))
+        Alarms.tapped(context, first)
+        Alarms.tapped(context, first)
+        Alarms.tapped(context, tap())
+        Alarms.tapped(context, Intent(Intent.ACTION_MAIN))
         assertEquals(listOf(QuickLog.ACTION_WATER, QuickLog.ACTION_WATER, null), List(3) { Alarms.next() })
     }
 

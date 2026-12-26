@@ -108,7 +108,6 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
 
   WeighInDraft? _weighIn;
   WeighInDraft? _lastWeighIn;
-  bool get weighInOpen => _weighIn != null;
   var _weighInOpens = 0;
 
   void openWeighIn([BodyWeight? entry]) {

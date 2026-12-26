@@ -515,10 +515,7 @@ class _RepsilonState extends State<Repsilon>
           (_) => WaterLog.clearWater(id),
         ));
         _undoOver =
-            _nav.currentState!.canPop() ||
-            _log != null ||
-            weighInOpen ||
-            deleting != null;
+            _nav.currentState!.canPop() || Sheet.anyOpen || deleting != null;
       }
     }
   }
@@ -1010,7 +1007,10 @@ class _RepsilonState extends State<Repsilon>
                           Positioned(
                             left: 0,
                             right: 0,
-                            bottom: Space.sm + TabFrame.space(context),
+                            bottom:
+                                Space.sm +
+                                TabFrame.space(context) +
+                                _barRoom(context),
                             child: Semantics(container: true, child: undoBar()),
                           ),
                         Positioned.fill(
