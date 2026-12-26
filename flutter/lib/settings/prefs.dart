@@ -191,17 +191,20 @@ final class Prefs {
   bool get restAsked => _get(_p, 'rest_asked', false);
   set restAsked(bool v) => _set(_p, 'rest_asked', v);
 
-  /// The list stored under [key]; a value that cannot be read counts as empty.
-  List<Object?> _list(String key) {
+  /// The JSON stored under [key]; null when it cannot be read.
+  Object? _json(String key) {
     try {
-      if (jsonDecode(_get(_p, key, '[]')) case final List<Object?> rows) {
-        return rows;
-      }
+      return jsonDecode(_get(_p, key, ''));
     } on FormatException {
-      return const [];
+      return null;
     }
-    return const [];
   }
+
+  /// The list stored under [key]; a value that cannot be read counts as empty.
+  List<Object?> _list(String key) => switch (_json(key)) {
+    final List<Object?> rows => rows,
+    _ => const [],
+  };
 
   /// The rows [key] holds for [workout], kept for one workout at a time.
   List<Object?> _rows(String key, String workout) => switch (_list(key)) {
@@ -326,9 +329,14 @@ final class Prefs {
   String get setupDraft => _get(_p, 'setup_draft', '');
   set setupDraft(String v) => _set(_p, 'setup_draft', v);
 
-  /// The setup's starting weights and typed 5RMs as JSON; empty for none.
-  String get setupWeights => _get(_p, 'setup_weights', '');
-  set setupWeights(String v) => _set(_p, 'setup_weights', v);
+  /// The setup's starting weights and typed 5RMs; empty for none, or for a
+  /// stored value that cannot be read.
+  Map<String, Object?> get setupWeights => switch (_json('setup_weights')) {
+    final Map<String, Object?> m => m,
+    _ => const {},
+  };
+  set setupWeights(Map<String, Object?> v) =>
+      _set(_p, 'setup_weights', v.isEmpty ? '' : jsonEncode(v));
 
   /// The step the setup was left on, which Home's "Finish setup" card
   /// resumes; null when there is none to finish.

@@ -1,5 +1,7 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/app/app_model.dart';
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/commands.dart';
@@ -279,6 +281,50 @@ void main() {
         expect(h.prefs.restAlerts, isTrue);
         await close(tester);
       });
+
+      for (final ms in [0, 350, 900]) {
+        testWidgets('so a tap on Log $ms ms after Still lifting? opens does '
+            'not finish the workout', (tester) async {
+          final reader = tester.ensureSemantics();
+          final h = light();
+          await start(tester, h);
+          await logFirst(tester, h, 'Squat');
+          await answer(tester, 'Good');
+          await guard(tester);
+          final bar = tester.getRect(
+            find.widgetWithText(PillButton, 'Log set 2 of 5'),
+          );
+          final log = Offset(bar.right - 40, bar.center.dy);
+          final writes = h.batches.length;
+          h.wait(stillLiftingAfterSec + 60);
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pump(Duration(milliseconds: ms));
+          SemanticsData finish() => tester
+              .getSemantics(find.bySemanticsLabel('Finish workout').last)
+              .getSemanticsData();
+          await tester.tapAt(log);
+          await tester.tapAt(const Offset(180, 200));
+          await tester.pump();
+          expect(h.batches, hasLength(writes));
+          expect(h.state.active!.sets, hasLength(1));
+          expect(h.stillLifting(), isNotNull);
+          expect(finish().hasAction(SemanticsAction.tap), isFalse);
+          await tester.pump(Duration(milliseconds: 1000 - ms));
+          await tester.pump();
+          expect(finish().hasAction(SemanticsAction.tap), isTrue);
+          final button = find.ancestor(
+            of: sheetText('Finish workout'),
+            matching: find.byType(PillButton),
+          );
+          expect(tester.getRect(button).contains(log), isTrue);
+          await tester.tapAt(log);
+          await tester.pump();
+          expect(h.state.active, isNull);
+          expect(h.state.sessions.last.sets, hasLength(1));
+          await close(tester);
+          reader.dispose();
+        });
+      }
     },
   );
 
