@@ -68,7 +68,7 @@ void main() {
   testWidgets('exercises.muscle-map: Day, Week and Month, starting on Week, '
       'each read and keyed from its own sets', (tester) async {
     final r = recorder();
-    await show(tester, exercisesOf(r));
+    await show(tester, exercisesOf(r, mapOpen: true));
     for (final (span, label) in [
       (MuscleSpan.week, 'Week'),
       (MuscleSpan.day, 'Day'),
@@ -105,7 +105,7 @@ void main() {
   testWidgets('exercises.muscle-map: the span holds through a search', (
     tester,
   ) async {
-    await show(tester, exercisesOf(recorder()));
+    await show(tester, exercisesOf(recorder(), mapOpen: true));
     final week = tester.widget<MuscleMap>(mapOf('Muscles worked')).label;
     await tapSegment(tester, 'Day');
     final picked = tester.widget<MuscleMap>(mapOf('Muscles worked')).label;
@@ -121,7 +121,7 @@ void main() {
   testWidgets('exercises.muscle-map: with no sets the key says only that', (
     tester,
   ) async {
-    await show(tester, exercisesOf(empty()));
+    await show(tester, exercisesOf(empty(), mapOpen: true));
     expect(find.text('No sets'), findsOneWidget);
     expect(find.textContaining('0 to'), findsNothing);
     expect(
@@ -142,7 +142,7 @@ void main() {
       'in over 200 ms and the old one out over 130 ms, both blurred', (
     tester,
   ) async {
-    await show(tester, exercisesOf(recorder()));
+    await show(tester, exercisesOf(recorder(), mapOpen: true));
     await tester.tapAt(tester.getCenter(find.text('Day').first));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 65));
@@ -171,7 +171,7 @@ void main() {
   testWidgets('exercises.muscle-tap: a tapped muscle outlines and its name '
       'and sets show beside it; a tap elsewhere hides them', (tester) async {
     final r = recorder();
-    await show(tester, exercisesOf(r));
+    await show(tester, exercisesOf(r, mapOpen: true));
     final map = mapOf('Muscles worked');
     final w = muscleWindow(now.date, MuscleSpan.week);
     final quads = r.state.muscleWork(w.$1, w.$2)[Muscle.quads]!.load;
@@ -190,7 +190,7 @@ void main() {
 
   testWidgets('exercises.muscle-tap: near the right edge the callout goes '
       'left of the muscle, and a near miss still picks it', (tester) async {
-    await show(tester, exercisesOf(recorder()));
+    await show(tester, exercisesOf(recorder(), mapOpen: true));
     final map = mapOf('Muscles worked');
     final mapRight = tester.getTopRight(map).dx;
     final v = bodyViews['mb']!;
@@ -264,7 +264,7 @@ void main() {
       'size', (tester) async {
     addTearDown(tester.view.reset);
     for (final screen in [
-      () => exercisesOf(recorder()),
+      () => exercisesOf(recorder(), mapOpen: true),
       () => liftOf(recorder(), 'squat'),
     ]) {
       for (final width in [320.0, 360.0, 400.0, 440.0]) {
