@@ -11,13 +11,15 @@ import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/time.dart';
+import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/platform/alarms.dart';
 import 'package:repsilon/platform/fake_alarms.dart';
 import 'package:repsilon/workout/flow.dart';
 import 'package:repsilon/workout/format.dart';
 
-import '../onboarding/harness.dart' show Rig, launch, settle;
-import '../workout/harness.dart' show lines;
+import '../onboarding/harness.dart'
+    show Rig, guard, launch, settle, tapLabel, tapText;
+import '../workout/harness.dart' show lines, shownNumber;
 import 'fakes.dart';
 import 'workout_bar_content_test.dart' show lifting;
 import '../looks.dart' show darkTheme;
@@ -355,6 +357,46 @@ void main() {
     expect(rig.model.state.active!.at(ex, 2), isNotNull);
     await tester.pump(const Duration(seconds: 9));
   });
+
+  for (final (where, weight, set2) in [
+    ('page', 45, 50),
+    ('notice', 45, 50),
+    ('page', 65, 65),
+    ('notice', 65, 65),
+  ]) {
+    testWidgets('Easy after set 1 at 45 lb, cleared and logged again on the '
+        '$where at $weight lb: set 2 is $set2 lb', (tester) async {
+      final rig = Rig()..prefs.onboarding = Onboarding.done;
+      final model = rig.model;
+      Exercise squat() => model.state.sessionExercises().first;
+      Future<void> write(String label) async {
+        await guard(tester);
+        await tapLabel(tester, label);
+      }
+
+      await launch(tester, rig);
+      await tapText(tester, 'Start workout');
+      await write('Log Squat set 1');
+      await tapText(tester, 'Easy');
+      expect(shownNumber(tester, 'Squat set 2 weight'), '50');
+      await write('Clear Squat set 1');
+      expect(model.state.active!.sets, isEmpty);
+      if (weight != 45) {
+        await model.apply(Commands.editWeight(model.state, squat(), weight));
+        await settle(tester);
+      }
+      if (where == 'page') {
+        await write('Log Squat set 1');
+      } else {
+        await model.noticeTap(rig.alarms.log!.tap);
+        await settle(tester);
+      }
+      expect(model.state.active!.at(squat(), 1)!.event.weight, weight);
+      expect(shownNumber(tester, 'Squat set 2 weight'), '$set2');
+      expect(rig.alarms.next, startsWith('Squat set 2 · $set2 lb'));
+      await tester.pump(const Duration(seconds: 9));
+    });
+  }
 }
 
 Exercise nextOpen(AppState s) => s.sessionExercises().firstWhere(

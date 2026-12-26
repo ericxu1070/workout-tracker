@@ -230,17 +230,15 @@ void cancelRestFor(Prefs prefs, Alarms alarms, Exercise ex, int i) {
 }
 
 /// Drops the answer given for set [i] of [ex] when it was for another
-/// weight than [w], or for a missed set that [reps] no longer misses;
-/// [rated] is the weight its first set was rated at.
+/// weight than [w], or for a missed set that [reps] no longer misses.
 void forgetEffort(
   Prefs prefs,
   AppState before,
   Exercise ex,
   int i,
   int w,
-  int reps, {
-  int? rated,
-}) {
+  int reps,
+) {
   final a = before.active!;
   final answers = prefs.efforts(a.id);
   final key = (ex.id, ex.tier, i);
@@ -248,7 +246,7 @@ void forgetEffort(
   final old = a.at(ex, i)?.event;
   final made =
       old != null && old.count < ex.scheme.reps && reps >= ex.scheme.reps;
-  if (!made && (old?.weight ?? rated) == w) return;
+  if (!made && (old?.weight ?? prefs.rated[(a.id, ex.id)]) == w) return;
   prefs.setEfforts(a.id, {...answers}..remove(key));
 }
 
@@ -358,7 +356,6 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   final _keep = KeepOn();
   late int _touchedSec = _now.epochSecond;
   final _startWeights = <(String, String, Tier), int>{};
-  final _rated = <(String, String), int>{};
 
   AppState get _state => widget.state;
   Prefs get _prefs => widget.prefs;
@@ -596,15 +593,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       maxAttempt: maxAttempt,
     );
     if (events.isNotEmpty) {
-      forgetEffort(
-        _prefs,
-        before,
-        ex,
-        i,
-        w,
-        math.min(r, right ?? r),
-        rated: _rated[(before.active!.id, ex.id)],
-      );
+      forgetEffort(_prefs, before, ex, i, w, math.min(r, right ?? r));
     }
     final written = await _emit(events);
     if (written.isEmpty || !mounted) return;
@@ -627,8 +616,8 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     final id = before.active?.id;
     if (id != null &&
         asksEffort(before, ex) &&
-        !_rated.containsKey((id, ex.id))) {
-      _rated[(id, ex.id)] = w;
+        !_prefs.rated.containsKey((id, ex.id))) {
+      _prefs.rated[(id, ex.id)] = w;
       _open(_Effort(ex, i, w, warm));
     } else if (warm) {
       _open(const _Warm());

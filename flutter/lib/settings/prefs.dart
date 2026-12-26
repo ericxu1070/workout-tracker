@@ -191,14 +191,36 @@ final class Prefs {
   bool get restAsked => _get(_p, 'rest_asked', false);
   set restAsked(bool v) => _set(_p, 'rest_asked', v);
 
-  /// The answers given in [workout]; only the newest workout's are
-  /// kept.
-  Efforts efforts(String workout) => switch (_efforts) {
-    [final String id, ...final rows] when id == workout => {
-      for (final [ex as String, tier, set as int, weight as int] in rows)
-        (ex, Tier.values.byName(tier as String), set): weight,
-    },
-    _ => const {},
+  /// The rows [key] holds for [workout], kept for one workout at a time. A
+  /// stored value that cannot be read counts as none.
+  List<Object?> _rows(String key, String workout) {
+    try {
+      if (jsonDecode(_get(_p, key, '[]')) case [final String id, ...final rows]
+          when id == workout) {
+        return rows;
+      }
+    } on FormatException {
+      return const [];
+    }
+    return const [];
+  }
+
+  static final _tiers = Tier.values.asNameMap();
+
+  /// The weight each first set of a new lift was logged at when its workout
+  /// asked how it felt, by workout and exercise; gone once the app closes.
+  final rated = <(String, String), int>{};
+
+  /// The answers given in [workout].
+  Efforts efforts(String workout) => {
+    for (final row in _rows('efforts', workout))
+      if (row case [
+        final String ex,
+        final String tier,
+        final int set,
+        final int weight,
+      ])
+        if (_tiers[tier] case final t?) (ex, t, set): weight,
   };
   void setEfforts(String workout, Efforts v) => _set(
     _p,
@@ -209,28 +231,13 @@ final class Prefs {
         [ex, tier.name, set, weight],
     ]),
   );
-  List<dynamic> get _efforts =>
-      jsonDecode(_get(_p, 'efforts', '[]')) as List<dynamic>;
 
-  /// The exercises of [workout] whose warm-ups are checked off; kept for one
-  /// workout at a time. A stored value that cannot be read counts as none.
-  Set<(String, Tier)> warmed(String workout) {
-    final Object? stored;
-    try {
-      stored = jsonDecode(_get(_p, 'warmed', '[]'));
-    } on FormatException {
-      return const {};
-    }
-    final tiers = Tier.values.asNameMap();
-    return switch (stored) {
-      [final String id, ...final rows] when id == workout => {
-        for (final row in rows)
-          if (row case [final String ex, final String tier])
-            if (tiers[tier] case final t?) (ex, t),
-      },
-      _ => const {},
-    };
-  }
+  /// The exercises of [workout] whose warm-ups are checked off.
+  Set<(String, Tier)> warmed(String workout) => {
+    for (final row in _rows('warmed', workout))
+      if (row case [final String ex, final String tier])
+        if (_tiers[tier] case final t?) (ex, t),
+  };
 
   void setWarmed(String workout, Set<(String, Tier)> v) => _set(
     _p,
