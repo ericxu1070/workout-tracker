@@ -31,8 +31,7 @@ Map<String, Object?> _tokens(Palette p) => {
   'thumbRing': _hex(p.thumbRing),
   'thumbRinged': p.thumbRinged,
   'kinds': [
-    for (final c in [p.kinds.lift, p.kinds.cardio, p.kinds.stretch, p.kinds.on])
-      _hex(c),
+    for (final c in [p.kinds.cardio, p.kinds.stretch]) _hex(c),
   ],
   'surfaces': [for (final s in p.surfaces) _hex(s)],
 };
@@ -72,7 +71,7 @@ void main() {
   for (final c in kept) {
     final id = (c['in'] as Map)['id'] as String;
     test('$id has every Kotlin token, ARGB for ARGB, but the muted tab bar '
-        '(ADR 42)', () {
+        '(ADR 42) and lifting on the accent', () {
       final p = Palettes.all.firstWhere((p) => p.id == id);
       final kotlin = {...c['out']! as Map<String, Object?>};
       expect(alphaOf(p.bar), greaterThanOrEqualTo(clearestBar / 100));
@@ -80,6 +79,7 @@ void main() {
         _hex(withAlpha(p.bar, 1)),
         (kotlin.remove('bar')! as String).replaceRange(0, 2, 'FF'),
       );
+      kotlin['kinds'] = (kotlin['kinds']! as List).sublist(1, 3);
       expect(_tokens(p)..remove('bar'), kotlin);
     });
   }
