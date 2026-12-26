@@ -10,6 +10,9 @@ import UserNotifications
   ) -> Bool {
     let launched = super.application(application, didFinishLaunchingWithOptions: launchOptions)
     UNUserNotificationCenter.current().delegate = Notices.shared
+    if #available(iOS 17.0, *) {
+      TapSet.run = { await LiveNotices.shared.tap($0, on: Notices.shared.channel) }
+    }
     return launched
   }
 

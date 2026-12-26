@@ -1,4 +1,5 @@
 import ActivityKit
+import Flutter
 import Foundation
 
 @available(iOS 16.1, *)
@@ -10,9 +11,13 @@ final class LiveNotices {
     .compactMap { $0.contentState.rest }.first
   private var last: Task<Void, Never>?
 
-  func syncWorkout(title: String?, start: Date?, next: String?) {
+  func syncWorkout(
+    title: String?, start: Date?, next: String?, log: LiveAttributes.SetButton? = nil,
+    undo: LiveAttributes.SetButton? = nil
+  ) {
     if let title, let start {
-      workout = LiveAttributes.ContentState(title: title, start: start, next: next)
+      workout = LiveAttributes.ContentState(
+        title: title, start: start, next: next, log: log, undo: undo)
     } else {
       workout = nil
       rest = nil
@@ -36,6 +41,37 @@ final class LiveNotices {
     var cardio: LiveAttributes.ContentState?
     if let name, let start { cardio = LiveAttributes.ContentState(title: name, start: start) }
     show(.cardio, cardio)
+  }
+
+  func tap(_ tap: String, on channel: FlutterMethodChannel?, within seconds: Double = 8) async {
+    let saved = await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+      DispatchQueue.main.async {
+        var waiting = true
+        func finish(_ saved: Bool) {
+          guard waiting else { return }
+          waiting = false
+          done.resume(returning: saved)
+        }
+        guard let channel else { return finish(false) }
+        channel.invokeMethod("tap", arguments: tap) { finish($0 == nil) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { finish(false) }
+      }
+    }
+    let shown = Notices.queue.sync { () -> Task<Void, Never>? in
+      if !saved { lose() }
+      return last
+    }
+    await shown?.value
+  }
+
+  private func lose() {
+    guard var state = workout ?? Activity<LiveAttributes>.activities
+      .first(where: { $0.attributes.kind == .workout })?.contentState
+    else { return }
+    state.rest = nil
+    state.lost = true
+    workout = state
+    showWorkout()
   }
 
   private func showWorkout() {
