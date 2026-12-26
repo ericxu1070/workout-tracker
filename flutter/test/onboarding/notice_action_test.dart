@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/gym_pass.dart';
 import 'package:repsilon/account/gym_pass_ui.dart';
 import 'package:repsilon/app/pages.dart';
+import 'package:repsilon/app/workout_bar.dart';
 import 'package:repsilon/cardio/cardio_screen.dart';
 import 'package:repsilon/food_ui/food_screen.dart';
 import 'package:repsilon/engine/programs.dart';
@@ -169,6 +170,136 @@ void main() {
     final rig = Rig(log: started())..alarms.action = NoticeAction.logFood;
     await launch(tester, rig);
     expect(find.byType(FoodScreen), findsOneWidget);
+  });
+
+  Finder undoCup() => find.text('Undo').hitTestable();
+  List<String> cups(Rig rig) => [
+    for (final l in rig.lines)
+      if (l.contains('water')) l,
+  ];
+
+  testWidgets('quick log water: a tap that starts the app logs one cup, and '
+      'coming back later logs none', (tester) async {
+    final rig = Rig(log: started())..alarms.cups = 1;
+    await launch(tester, rig);
+    expect(cups(rig), hasLength(1));
+    expect(find.textContaining('Logged '), findsOneWidget);
+    await resume(tester);
+    expect(cups(rig), hasLength(1));
+    await tester.tap(undoCup());
+    await settle(tester);
+    expect(rig.model.state.water, isEmpty);
+  });
+
+  testWidgets('quick log water: two fast taps log two cups, and a tap during '
+      'another write is not lost', (tester) async {
+    final rig = Rig(log: started());
+    await launch(tester, rig);
+    rig.alarms.cups = 2;
+    await resume(tester);
+    expect(cups(rig), hasLength(2));
+    final other = rig.model.apply(
+      Commands.startCardio(rig.model.state, Activities.typed('Rowing')!, now),
+    );
+    rig.alarms.cups = 1;
+    await resume(tester);
+    await other;
+    expect(cups(rig), hasLength(3));
+    expect(rig.model.state.cardioActive, isNotNull);
+    await tester.pump(const Duration(seconds: 9));
+  });
+
+  testWidgets('quick log water: over a page or an open sheet it stays there, '
+      'with Undo in reach', (tester) async {
+    final rig = Rig(log: started());
+    await launch(tester, rig);
+    await tapped(tester, rig, NoticeAction.logWeight);
+    rig.alarms.cups = 1;
+    await resume(tester);
+    expect(logWeight, findsOneWidget);
+    expect(cups(rig), hasLength(1));
+    await tester.tap(undoCup());
+    await settle(tester);
+    expect(rig.model.state.water, isEmpty);
+    expect(logWeight, findsOneWidget);
+
+    await tapped(tester, rig, NoticeAction.logFood);
+    rig.alarms.cups = 1;
+    await resume(tester);
+    expect(find.byType(FoodScreen), findsOneWidget);
+    await tester.tap(undoCup());
+    await settle(tester);
+    expect(rig.model.state.water, isEmpty);
+  });
+
+  testWidgets("quick log water: over a tab's own sheet Undo is in reach, and "
+      'once it closes the workout bar is clear', (tester) async {
+    final rig = Rig(log: started());
+    await launch(tester, rig);
+    await rig.model.apply([
+      SessionStart(
+        sessionId: 'w1',
+        program: Programs.gzclp,
+        day: Programs.of(Programs.gzclp).days.first.id,
+      ),
+    ]);
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel(RegExp('^No streak yet')));
+    await settle(tester);
+    expect(find.text('Today still needs').hitTestable(), findsOneWidget);
+    rig.alarms.cups = 1;
+    await resume(tester);
+    expect(cups(rig), hasLength(1));
+    expect(undoCup(), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text('Today still needs'), findsNothing);
+    expect(
+      tester.getRect(undoCup()).bottom,
+      lessThanOrEqualTo(tester.getRect(find.byType(WorkoutBar)).top),
+    );
+    await tester.tap(undoCup());
+    await settle(tester);
+    expect(rig.model.state.water, isEmpty);
+  });
+
+  testWidgets('quick log water: an open Track menu closes, so Undo is not '
+      'under it', (tester) async {
+    final rig = Rig(log: started());
+    await launch(tester, rig);
+    await tester.tap(find.bySemanticsLabel('Track').last);
+    await settle(tester);
+    expect(find.text('Cardio').hitTestable(), findsOneWidget);
+    rig.alarms.cups = 1;
+    await resume(tester);
+    expect(find.text('Cardio').hitTestable(), findsNothing);
+    expect(cups(rig), hasLength(1));
+    await tester.tap(undoCup());
+    await settle(tester);
+    expect(rig.model.state.water, isEmpty);
+  });
+
+  testWidgets('quick log water: a tap during setup waits and is logged once '
+      'setup ends', (tester) async {
+    final rig = Rig();
+    rig.prefs
+      ..onboarding = 'Program'
+      ..level = 'regular'
+      ..bodyGoal = 'bulk'
+      ..weekTime = 'normal'
+      ..place = 'gym';
+    SetupDraft(rig.prefs)
+        .apply(Commands.chooseProgram(rig.model.state, Programs.gzclp));
+    rig.alarms.cups = 1;
+    await launch(tester, rig);
+    expect(rig.lines, isEmpty);
+    await tapText(tester, 'Start first workout');
+    await settle(tester);
+    expect(rig.model.state.started, isTrue);
+    expect(cups(rig), hasLength(1));
+    await resume(tester);
+    expect(cups(rig), hasLength(1));
+    await tester.pump(const Duration(seconds: 9));
   });
 
   testWidgets('pass widget: the pass widget opens the passes full screen and '

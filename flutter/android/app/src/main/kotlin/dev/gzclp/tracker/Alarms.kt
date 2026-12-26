@@ -19,7 +19,8 @@ import java.io.File
 /** The alarms channel's calls that need no activity (`flutter/lib/platform/alarms.dart`). */
 object Alarms {
     const val CHANNEL = "dev.gzclp.tracker/alarms"
-    val ACTIONS = setOf(Reminders.ACTION_LOG, QuickLog.ACTION_FOOD, CardioNotice.ACTION_STOP, RestAlarm.ACTION_OPEN, PassWidgets.ACTION_OPEN)
+    private const val FROM = "from"
+    val ACTIONS = setOf(Reminders.ACTION_LOG, QuickLog.ACTION_FOOD, QuickLog.ACTION_WATER, CardioNotice.ACTION_STOP, RestAlarm.ACTION_OPEN, PassWidgets.ACTION_OPEN)
 
     /** The running app's end of [CHANNEL], or null while no Flutter engine runs. */
     var dart: MethodChannel? = null
@@ -47,6 +48,21 @@ object Alarms {
         result.success(null)
     }
 
+    private val taps = ArrayDeque<String>()
+
+    /** Keeps the tap [intent] brought, behind any the app has not taken yet. Recents opens the app with the intent of an old tap: that is no tap. */
+    fun tapped(context: Context, intent: Intent?) {
+        val action = take(intent) ?: return
+        if (action == QuickLog.ACTION_WATER && !ours(context, intent!!)) return
+        if (intent!!.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) taps += action
+    }
+
+    /** Whether [openApp] made [intent]: any app can open the exported [AppActivity], but only this one can make a [PendingIntent] of its own. */
+    @Suppress("DEPRECATION")
+    private fun ours(context: Context, intent: Intent) = intent.getParcelableExtra<PendingIntent>(FROM)?.creatorPackage == context.packageName
+
+    fun next(): String? = taps.removeFirstOrNull()
+
     /** The notification action [intent] carries, taken from it so it is handed over once. */
     fun take(intent: Intent?): String? = intent?.action?.takeIf { it in ACTIONS }?.also { intent.action = null }
 
@@ -55,7 +71,10 @@ object Alarms {
     fun settings(context: Context) = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
 
     fun openApp(context: Context, code: Int, action: String? = null): PendingIntent = PendingIntent.getActivity(
-        context, code, Intent(context, AppActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        context, code,
+        Intent(context, AppActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply {
+            if (action == QuickLog.ACTION_WATER) putExtra(FROM, openApp(context, 24))
+        },
         PendingIntent.FLAG_IMMUTABLE,
     )
 }

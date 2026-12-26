@@ -32,5 +32,7 @@ final class ShellNav {
 Tab? noticeTab(NoticeAction action) => switch (action) {
   NoticeAction.logWeight || NoticeAction.logFood => Tab.home,
   NoticeAction.openPass => Tab.account,
-  NoticeAction.stopCardio || NoticeAction.openWorkout => null,
+  NoticeAction.logWater ||
+  NoticeAction.stopCardio ||
+  NoticeAction.openWorkout => null,
 };

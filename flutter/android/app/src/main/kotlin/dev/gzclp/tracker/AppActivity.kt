@@ -24,7 +24,7 @@ class AppActivity : FlutterActivity() {
     private var icon: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        if (savedInstanceState != null) Alarms.take(intent)
+        if (savedInstanceState != null) Alarms.take(intent) else Alarms.tapped(this, intent)
         icon = savedInstanceState?.getString("icon") ?: AppIcon.shown(this)
         super.onCreate(savedInstanceState)
     }
@@ -65,7 +65,7 @@ class AppActivity : FlutterActivity() {
                     startActivity(Alarms.settings(this))
                     result.success(null)
                 }
-                "takeAction" -> result.success(Alarms.take(intent))
+                "takeAction" -> result.success(Alarms.next())
                 else -> Alarms.handle(applicationContext, call, result)
             }
         }
@@ -156,6 +156,7 @@ class AppActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        Alarms.tapped(this, intent)
     }
 
     private fun requestNotifications(result: MethodChannel.Result) {

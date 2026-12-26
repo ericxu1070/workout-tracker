@@ -31,6 +31,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -222,7 +223,7 @@ class WidgetsTest {
         assertEquals("Northside", text(view, R.id.title))
     }
 
-    @Test fun theQuickLogWidgetOpensLogWeightAndLogFood() {
+    @Test fun theQuickLogWidgetOpensLogWeightLogFoodAndACupOfWater() {
         val id = widgets.createWidget(QuickLogWidget::class.java, R.layout.widget_quick_log)
         val view = widgets.getViewFor(id)
         val app = shadowOf(RuntimeEnvironment.getApplication())
@@ -230,9 +231,43 @@ class WidgetsTest {
         assertEquals(Reminders.ACTION_LOG, Alarms.take(Intent(app.nextStartedActivity)))
         view.findViewById<View>(R.id.log_food).performClick()
         assertEquals(QuickLog.ACTION_FOOD, Alarms.take(Intent(app.nextStartedActivity)))
+        val water = view.findViewById<View>(R.id.log_water)
+        assertEquals("Log a cup of water", water.contentDescription)
+        water.performClick()
+        assertEquals(QuickLog.ACTION_WATER, Alarms.take(Intent(app.nextStartedActivity)))
     }
 
-    @Test fun quickLogIsAQuietOngoingNotificationAmongTheAlertingOnesOnTheLockScreenWithTwoActions() {
+    private fun tap(flags: Int = 0) = Intent(shadowOf(Alarms.openApp(context, 23, QuickLog.ACTION_WATER)).savedIntent).addFlags(flags)
+
+    @Test fun anotherAppCanNotLogACup() {
+        val forged = Intent(context, AppActivity::class.java).setAction(QuickLog.ACTION_WATER)
+        Alarms.tapped(context, forged)
+        assertNull(Alarms.next())
+        Alarms.tapped(context, tap())
+        assertEquals(QuickLog.ACTION_WATER, Alarms.next())
+    }
+
+    @Test fun eachTapIsHandedOverOnceAndNoneIsLostToTheNext() {
+        assertNull(Alarms.next())
+        val first = tap()
+        Alarms.tapped(context, first)
+        Alarms.tapped(context, first)
+        Alarms.tapped(context, tap())
+        Alarms.tapped(context, Intent(Intent.ACTION_MAIN))
+        assertEquals(listOf(QuickLog.ACTION_WATER, QuickLog.ACTION_WATER, null), List(3) { Alarms.next() })
+    }
+
+    @Test fun recentsAndARecreatedActivityBringNoOldTapBack() {
+        fun started(intent: Intent, saved: Bundle?): String? {
+            Robolectric.buildActivity(AppActivity::class.java, intent).also { runCatching { it.create(saved) } }
+            return Alarms.next()
+        }
+        assertEquals(QuickLog.ACTION_WATER, started(tap(), null))
+        assertNull(started(tap(), Bundle()))
+        assertNull(started(tap(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY), null))
+    }
+
+    @Test fun quickLogIsAQuietOngoingNotificationAmongTheAlertingOnesOnTheLockScreenWithThreeActions() {
         context.alarms("syncQuickLog", "on" to true)
         val n = shadowOf(nm).activeNotifications.single()
         assertEquals(Notice.QUICK_LOG.id, n.id)
@@ -250,12 +285,12 @@ class WidgetsTest {
         assertNull(n.notification.group)
         assertEquals(AppActivity::class.java.name, shadowOf(n.notification.contentIntent).savedIntent.component!!.className)
         val actions = n.notification.actions.map { it.title.toString() to shadowOf(it.actionIntent).savedIntent }
-        assertEquals(listOf("Log weight", "Log food"), actions.map { it.first })
-        assertEquals(listOf(Reminders.ACTION_LOG, QuickLog.ACTION_FOOD), actions.map { Alarms.take(it.second) })
+        assertEquals(listOf("Log weight", "Log food", "+ cup"), actions.map { it.first })
+        assertEquals(listOf(Reminders.ACTION_LOG, QuickLog.ACTION_FOOD, QuickLog.ACTION_WATER), actions.map { Alarms.take(it.second) })
         actions.forEach { assertEquals(AppActivity::class.java.name, it.second.component!!.className) }
     }
 
-    @Test fun withAPassQuickLogsBodyAndGymPassActionOpenOnlyThePass() {
+    @Test fun withAPassQuickLogsBodyOpensOnlyThePass() {
         savePass("Northside Barbell Club", "NB-0420-1337-9001", "code128")
         context.alarms("syncQuickLog", "on" to true)
         val n = shadowOf(nm).activeNotifications.single().notification
@@ -264,18 +299,18 @@ class WidgetsTest {
         assertTrue(body.isActivityIntent)
         assertEquals(PassActivity::class.java.name, body.savedIntent.component!!.className)
         assertNull(body.savedIntent.action)
-        assertEquals(listOf("Log weight", "Log food", "Gym pass"), n.actions.map { it.title.toString() })
-        assertEquals(PassActivity::class.java.name, shadowOf(n.actions[2].actionIntent).savedIntent.component!!.className)
+        assertEquals(listOf("Log weight", "Log food", "+ cup"), n.actions.map { it.title.toString() })
     }
 
     @Test fun savingOrRemovingThePassRedrawsQuickLog() {
+        fun body() = shadowOf(nm).activeNotifications.single().notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
         context.alarms("syncQuickLog", "on" to true)
         savePass("Northside", "NB-0420-1337-9001", "code128")
         send(modules("NB-0420-1337-9001", "code128", code128))
-        assertEquals(3, shadowOf(nm).activeNotifications.single().notification.actions.size)
+        assertEquals("Tap for your gym pass", body())
         context.getSharedPreferences("repsilon_pass", Context.MODE_PRIVATE).edit().clear().commit()
         send()
-        assertEquals(2, shadowOf(nm).activeNotifications.single().notification.actions.size)
+        assertNull(body())
     }
 
     @Test fun theOldMinimumAndLowImportanceChannelsAreReplaced() {
@@ -364,7 +399,8 @@ class WidgetsTest {
         }
         shot("pass-small-none", PassWidgets.views(context, false, null), 160, 72)
         shot("pass-wide-none", PassWidgets.views(context, true, size(320, 160)), 320, 160)
-        shot("quick-log", QuickLog.widget(context), 320, 72)
+        shot("quick-log", QuickLog.buttons(context, false), 320, 72)
+        shot("quick-log-wide", QuickLog.buttons(context, false), 380, 72)
         savePass("Northside Barbell Club", "NB-0420-1337-9001", "code128")
         send(modules("NB-0420-1337-9001", "code128", code128))
         shot("pass-small", PassWidgets.views(context, false, null), 160, 72)
@@ -378,14 +414,14 @@ class WidgetsTest {
         shot("pass-wide-pdf417", PassWidgets.views(context, true, size(320, 160)), 320, 160)
         shot("pass-wide-pdf417-min", PassWidgets.views(context, true, size(250, 110)), 250, 110)
         shot("pass-small-min", PassWidgets.views(context, false, null), 110, 40)
-        shot("quick-log-min", QuickLog.widget(context), 250, 40)
+        shot("quick-log-min", QuickLog.buttons(context, true), 250, 40)
         for (scale in listOf(1.3f, 2f)) {
             RuntimeEnvironment.setFontScale(scale)
             val tag = "text-${(scale * 100).toInt()}"
             shot("pass-small-$tag", PassWidgets.views(context, false, null), 160, 72)
             shot("pass-wide-pdf417-$tag", PassWidgets.views(context, true, size(320, 160)), 320, 160)
-            shot("quick-log-$tag", QuickLog.widget(context), 320, 72)
-            shot("quick-log-min-$tag", QuickLog.widget(context), 250, 40)
+            shot("quick-log-$tag", QuickLog.buttons(context, false), 320, 72)
+            shot("quick-log-min-$tag", QuickLog.buttons(context, true), 250, 40)
         }
         RuntimeEnvironment.setFontScale(1f)
     }
