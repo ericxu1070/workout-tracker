@@ -20,11 +20,13 @@ class _LiveSet extends ChangeNotifier {
 const _nextTop = 180.0;
 
 /// Holds the current row for the bar. When the [next] set changes to one the
-/// page's header or bottom bar covers, moves the page to it.
+/// page's header or bottom bar covers, or the Undo bar for another of the
+/// [logged] sets rises over it, moves the page to it.
 class _NextSet extends StatefulWidget {
-  const _NextSet(this.next, {required this.child});
+  const _NextSet(this.next, this.logged, {required this.child});
 
   final SetKey? next;
+  final int logged;
   final Widget child;
 
   static _LiveSet? maybeOf(BuildContext context) =>
@@ -42,7 +44,16 @@ class _NextSetState extends State<_NextSet> {
   @override
   void didUpdateWidget(_NextSet old) {
     super.didUpdateWidget(old);
-    if (widget.next != old.next) _followSoon();
+    if (widget.next != old.next || widget.logged != old.logged && _inView) {
+      _followSoon();
+    }
+  }
+
+  bool get _inView {
+    final row = _live.row;
+    if (row == null || !row.mounted) return false;
+    final (above, below) = row._clearance();
+    return above >= 0 && below >= 0;
   }
 
   /// Waits out the Undo bar's rise, which makes the bottom bar taller.
@@ -197,9 +208,8 @@ class _SetBarState extends State<_SetBar> {
     builder: (context, _) {
       final row = _live.row;
       if (row == null || !row.mounted) return const SizedBox.shrink();
-      final offer = widget.keyboard > 0 || row._w.isNotEmpty
-          ? null
-          : widget.lighter;
+      final own = row._w.isNotEmpty && row._w != '${row.widget.defaultWeight}';
+      final offer = widget.keyboard > 0 || own ? null : widget.lighter;
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -211,10 +221,13 @@ class _SetBarState extends State<_SetBar> {
                     key: const ValueKey('lighter'),
                     width: double.infinity,
                     padding: const EdgeInsets.only(bottom: Space.md),
-                    child: Suggestion(
-                      offer,
-                      () => widget.onLighter(offer),
-                      text: 'Go lighter from here?',
+                    child: Semantics(
+                      container: true,
+                      liveRegion: true,
+                      child: Suggestion(offer, () {
+                        row._turn(() => row._w = '');
+                        widget.onLighter(offer);
+                      }, text: 'Go lighter from here?'),
                     ),
                   ),
           ),

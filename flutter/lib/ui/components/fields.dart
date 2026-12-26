@@ -945,6 +945,7 @@ class _StepSliderState extends State<StepSlider> {
           onDecrease: stop > 0 ? () => onStop(stop - 1) : null,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
             onHorizontalDragDown: down,
             onHorizontalDragUpdate: (d) =>
                 onStop(stopAt(d.localPosition.dx + _grab)),
