@@ -50,7 +50,9 @@ typedef PhotoGroup = ({int id, String name});
 /// spaces around [name] ignored.
 bool groupNameTaken(List<PhotoGroup> groups, int? id, String name) =>
     groups.any(
-      (g) => g.id != id && g.name.toLowerCase() == name.trim().toLowerCase(),
+      (g) =>
+          g.id != id &&
+          g.name.trim().toLowerCase() == name.trim().toLowerCase(),
     );
 
 /// Whether [name] can be saved for the group [id], or a new one: not blank
@@ -388,10 +390,14 @@ final class PhotoAlbum with ChangeNotifier {
 
   /// What [group]'s tile shows: its chosen thumbnail, else its newest
   /// photo, passing over links whose photo is gone.
-  File? thumbnail(int group) => [
-    ?chosen(group),
-    for (final s in of(group).reversed) s.file,
-  ].where((f) => !missing(f)).firstOrNull;
+  File? thumbnail(int group) => switch (chosen(group)) {
+    final f? when !missing(f) => f,
+    _ => newest(of(group)),
+  };
+
+  /// The newest of [shots] with something to show.
+  File? newest(List<Meal> shots) =>
+      shots.reversed.map((s) => s.file).where((f) => !missing(f)).firstOrNull;
 
   /// Whether [photo] is a link to a photo in the phone's gallery.
   bool linked(File photo) =>
@@ -597,16 +603,18 @@ final class PhotoAlbum with ChangeNotifier {
 }
 
 /// The progress photos of [album], each named for its time (as meal photos
-/// are) in the phone's gallery, never in the log or a sync. The page is the
-/// player: one group's photo large, picked from the menu at the top, its
-/// weeks as a strip of film under it, and Compare, the shutter and Play in
-/// the bottom row. Photos start ungrouped. The shutter opens [lens] in the
+/// are) in the phone's gallery, never in the log or a sync. It opens on the
+/// groups: the user's, then the photos in no group, then the ones offered
+/// ([Fixed]) that the user does not have yet. A group opens the player: its
+/// photo large, its weeks as a strip of film under it, and Compare, the
+/// shutter and Play in the bottom row. A photo is only ever added inside a
+/// group; one in no group moves into one. The shutter opens [lens] in the
 /// same frame with the last photo of the group over it as a guide, or asks
 /// between the system camera and the library where there is no [lens]; a
 /// photo it took plays the timelapse once. Edit holds the rest: the open
-/// photo's frame, group and delete, the group's cover and name, every photo
-/// in a grid to select from, and the groups. With a [gallery], an empty
-/// album says how to show photos an earlier install saved.
+/// photo's frame, group and delete, the group's cover and name, and every
+/// photo in a grid to select from. With a [gallery], an empty album says how
+/// to show photos an earlier install saved.
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({
     super.key,
@@ -647,16 +655,16 @@ class ProgressScreen extends StatefulWidget {
   State<ProgressScreen> createState() => _ProgressScreenState();
 }
 
-/// The pages over the photo: every photo in a grid, and the groups.
+/// What the photos in no group are listed as.
+const _noGroup = 'No group';
+
+/// The pages over the photo: the groups, and every photo in a grid.
 enum _Page { photos, groups }
 
 class _ProgressScreenState extends State<ProgressScreen>
     with SingleTickerProviderStateMixin {
   PhotoAlbum get _album => widget.album;
-  late int? _group = _firstGroup();
-
-  /// Whether the user picked [_group], so photos that arrive do not change it.
-  var _settled = false;
+  int? _group;
   late List<Meal> _shots = _list();
   var _adding = false;
   var _editing = false;
@@ -669,7 +677,7 @@ class _ProgressScreenState extends State<ProgressScreen>
   var _frameOnly = false;
   List<Meal>? _selected;
   List<Meal>? _moving;
-  _Page? _page;
+  _Page? _page = _Page.groups;
   var _menu = false;
   var _access = false;
   var _comparing = false;
@@ -720,14 +728,6 @@ class _ProgressScreenState extends State<ProgressScreen>
     _readSizes();
   }
 
-  /// The first group with a photo; with none, ungrouped while a photo is.
-  int? _firstGroup() {
-    for (final g in _album.groups) {
-      if (_album.of(g.id).isNotEmpty) return g.id;
-    }
-    return _album.of(null).isEmpty ? _album.groups.firstOrNull?.id : null;
-  }
-
   Future<void> _readSizes() async {
     final film = _film;
     if (!film.any((s) => knownSize(s.file) == null)) return;
@@ -747,9 +747,7 @@ class _ProgressScreenState extends State<ProgressScreen>
 
   void _changed() {
     _album.sync();
-    if (!_settled || _group != null && _groupName == null) {
-      _group = _firstGroup();
-    }
+    if (_group != null && _groupName == null) _toGroups();
     final open = _open == null ? null : _now(_open!);
     setState(() {
       _kept = _kept?.map(_now).toList();
@@ -764,8 +762,16 @@ class _ProgressScreenState extends State<ProgressScreen>
         if (_comparing) _leave();
         _halt();
       }
+      if (_group == null && _shots.isEmpty && _deleted == null) _toGroups();
     });
     _readSizes();
+  }
+
+  void _toGroups() {
+    _halt();
+    _group = null;
+    _page = _Page.groups;
+    _shots = _list();
   }
 
   Meal? get _open => switch (_viewing) {
@@ -827,7 +833,6 @@ class _ProgressScreenState extends State<ProgressScreen>
 
   void _openGroup(int? id) => setState(() {
     _group = id;
-    _settled = true;
     _ticker.stop();
     _kept = null;
     _shots = _list();
@@ -849,8 +854,10 @@ class _ProgressScreenState extends State<ProgressScreen>
         bad: true,
       );
     } else {
+      if (n.shots case final shots?) {
+        return _moveTo(shots, (id: null, name: n.name));
+      }
       final made = _album.create(n.name);
-      if (n.shots case final shots?) return _moveTo(shots, made.id);
       if (!_editing) return _openGroup(made.id);
     }
     if (mounted) _changed();
@@ -918,7 +925,6 @@ class _ProgressScreenState extends State<ProgressScreen>
   void _openFor(bool camera, {required bool thumbnail}) {
     setState(() {
       _halt();
-      _settled = true;
       _adding = false;
       _thumbing = false;
       if (camera) _shooting = widget.lens != null;
@@ -1006,11 +1012,13 @@ class _ProgressScreenState extends State<ProgressScreen>
     if (mounted && !_covered && !_menu && !_sharing) _play(auto: true);
   }
 
-  Future<void> _moveTo(List<Meal> shots, int? group) async {
+  /// Moves [shots] into the group [to] names, made first when it has no id.
+  Future<void> _moveTo(List<Meal> shots, ({int? id, String name}) to) async {
     setState(() {
       _moving = null;
       _selected = null;
     });
+    final group = to.id ?? _album.create(to.name).id;
     final done = await _album.moveTo(shots, group);
     if (!mounted) return;
     final note = shots.length == 1 ? 'Photo not moved.' : 'Photos not moved.';
@@ -1272,8 +1280,11 @@ class _ProgressScreenState extends State<ProgressScreen>
       _editing = false;
     } else if (_selected != null) {
       _selected = null;
-    } else {
+    } else if (_page == _Page.photos) {
       _page = null;
+    } else {
+      _note = null;
+      _toGroups();
     }
   });
 
@@ -1300,7 +1311,8 @@ class _ProgressScreenState extends State<ProgressScreen>
     final frames = filmFrames([for (final s in film) s.at.date], today);
     return PopScope(
       canPop:
-          !_covered &&
+          _page == _Page.groups &&
+          !_editing &&
           !_adding &&
           !_thumbing &&
           !_menu &&
@@ -1321,12 +1333,13 @@ class _ProgressScreenState extends State<ProgressScreen>
       },
       child: Stack(
         children: [
-          Positioned.fill(
-            child: ExcludeSemantics(
-              excluding: _covered,
-              child: _player(context, film, at, frames),
+          if (_page != _Page.groups)
+            Positioned.fill(
+              child: ExcludeSemantics(
+                excluding: _covered,
+                child: _player(context, film, at, frames),
+              ),
             ),
-          ),
           if (_ticker.isActive && _auto)
             Positioned.fill(
               child: Listener(
@@ -1500,18 +1513,18 @@ class _ProgressScreenState extends State<ProgressScreen>
                   const SheetTitle('Move to group'),
                   Group(
                     children: [
-                      for (final (i, (:id, :name)) in _targets().indexed)
+                      for (final (i, to) in _targets().indexed)
                         GroupRow(
                           first: i == 0,
-                          onTap: () => _moveTo(shots, id),
+                          onTap: () => _moveTo(shots, to),
                           children: [
-                            Expanded(child: Txt(name, TextStyles.body)),
+                            Expanded(child: Txt(to.name, TextStyles.body)),
                           ],
                         ),
                       AddRow('New group', () {
                         setState(() => _moving = null);
                         _name(null, '', shots);
-                      }, first: _targets().isEmpty),
+                      }, first: false),
                     ],
                   ),
                 ],
@@ -1524,9 +1537,15 @@ class _ProgressScreenState extends State<ProgressScreen>
   }
 
   List<({int? id, String name})> _targets() => [
-    if (_group != null) (id: null, name: 'Ungrouped'),
     for (final g in _album.groups)
       if (g.id != _group) g,
+    for (final name in _offered) (id: null, name: name),
+  ];
+
+  /// The names of the groups to start with that the user has none of.
+  List<String> get _offered => [
+    for (final f in Fixed.values)
+      if (!groupNameTaken(_album.groups, null, f.label)) f.label,
   ];
 
   void _name(int? id, String name, [List<Meal>? shots]) =>
@@ -1555,48 +1574,66 @@ class _ProgressScreenState extends State<ProgressScreen>
 
   Widget _groups(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
+      final offered = _offered;
+      final loose = _album.of(null);
       final room = (c.maxWidth - Space.md) / 2 - Space.sm * 4;
       final columns =
-          _album.groups.every(
-            (g) => widestWord(context, g.name, TextStyles.headline) <= room,
+          [for (final g in _album.groups) g.name, ...offered].every(
+            (name) => widestWord(context, name, TextStyles.headline) <= room,
           )
           ? 2
           : 1;
       final w = (c.maxWidth - Space.md * (columns - 1)) / columns;
+      Widget tile(
+        String name,
+        VoidCallback onTap, {
+        File? photo,
+        int count = 0,
+        int hidden = 0,
+      }) => SizedBox(
+        width: w,
+        child: VisualTile(
+          label: name,
+          said: '$name, ${photoCount(count, hidden) ?? 'no photos yet'}',
+          picture: photo == null
+              ? TileOutline(
+                  (color) => GlyphIcon(
+                    Glyph.camera,
+                    color: color,
+                    size: Sizes.tileGlyph,
+                  ),
+                  needsAccess: hidden > 0,
+                )
+              : LatestPhoto(
+                  photo,
+                  count,
+                  framing: _album.framing(photo),
+                  needsAccess: hidden > 0,
+                ),
+          onTap: onTap,
+        ),
+      );
       return Wrap(
         spacing: Space.md,
         runSpacing: Space.md,
         children: [
           for (final g in _album.groups)
-            if ((_album.of(g.id).length, _album.hidden(g.id)) case (
-              final n,
-              final hidden,
-            ))
-              SizedBox(
-                width: w,
-                child: VisualTile(
-                  label: g.name,
-                  said:
-                      '${g.name}, ${photoCount(n, hidden) ?? 'no photos yet'}',
-                  picture: switch (_album.thumbnail(g.id)) {
-                    final f? => LatestPhoto(
-                      f,
-                      n,
-                      framing: _album.framing(f),
-                      needsAccess: hidden > 0,
-                    ),
-                    null => TileOutline(
-                      (color) => GlyphIcon(
-                        Glyph.camera,
-                        color: color,
-                        size: Sizes.tileGlyph,
-                      ),
-                      needsAccess: hidden > 0,
-                    ),
-                  },
-                  onTap: () => _openGroup(g.id),
-                ),
-              ),
+            tile(
+              g.name,
+              () => _openGroup(g.id),
+              photo: _album.thumbnail(g.id),
+              count: _album.of(g.id).length,
+              hidden: _album.hidden(g.id),
+            ),
+          if (loose.isNotEmpty)
+            tile(
+              _noGroup,
+              () => _openGroup(null),
+              photo: _album.newest(loose),
+              count: loose.length,
+            ),
+          for (final name in offered)
+            tile(name, () => _openGroup(_album.create(name).id)),
         ],
       );
     },
@@ -1653,32 +1690,28 @@ class _ProgressScreenState extends State<ProgressScreen>
     List<int?> frames,
   ) {
     final p = RepsilonTheme.of(context);
-    final groups = _album.groups;
+    final loose = _group == null;
     final playing = _ticker.isActive;
     final many = film.length > 1;
     final hidden = _album.hidden(_group);
     final shot = at == null ? null : film[at];
     final showsNote = at == null || hidden > 0 || _waiting;
     return FilmFrame(
-      onBack: widget.onBack,
-      title: groups.isEmpty
-          ? FitTxt('Progress photos', TextStyles.title2)
-          : Dropdown<int?>(
-              label: 'Group',
-              text: _groupName ?? 'Ungrouped',
-              options: [
-                for (final g in groups)
-                  (
-                    g.id,
-                    _album.hidden(g.id) > 0
-                        ? '${g.name}, needs access'
-                        : g.name,
-                  ),
-                (null, 'Ungrouped'),
-              ],
-              selected: _group,
-              onPick: _openGroup,
+      onBack: _back,
+      title: Dropdown<int?>(
+        label: 'Group',
+        text: _groupName ?? _noGroup,
+        options: [
+          for (final g in _album.groups)
+            (
+              g.id,
+              _album.hidden(g.id) > 0 ? '${g.name}, needs access' : g.name,
             ),
+          if (loose || _album.of(null).isNotEmpty) (null, _noGroup),
+        ],
+        selected: _group,
+        onPick: _openGroup,
+      ),
       actions: [
         if (shot != null && widget.send != null)
           IconButton(Glyph.share, 'Share', () {
@@ -1693,10 +1726,7 @@ class _ProgressScreenState extends State<ProgressScreen>
         IconButton(Glyph.sliders, 'Edit', () {
           _stop();
           _say(null);
-          setState(() {
-            _menu = true;
-            _settled = true;
-          });
+          setState(() => _menu = true);
         }),
       ],
       aspect: shot == null && MediaQuery.textScalerOf(context).scale(10) > 13
@@ -1758,14 +1788,16 @@ class _ProgressScreenState extends State<ProgressScreen>
           ? null
           : FilmStrip(
               shots: film,
-              frames: frames,
+              frames: loose && frames.last == null
+                  ? frames.sublist(0, frames.lastIndexOf(film.length - 1) + 1)
+                  : frames,
               at: at,
               dateOf: _dateOf,
               onPick: (i) => setState(() {
                 _halt();
                 _on = film[i];
               }),
-              onAdd: _shutter,
+              onAdd: loose ? null : _shutter,
             ),
       controls: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1775,7 +1807,24 @@ class _ProgressScreenState extends State<ProgressScreen>
           FilmControls(
             start: many
                 ? FilmTool(Glyph.contrast, 'Compare', _compare)
+                : loose
+                ? null
                 : FilmTool(Glyph.image, 'Library', () => _add(false)),
+            middle: !loose
+                ? null
+                : shot == null
+                ? PillButton(
+                    'All photos',
+                    () => setState(() => _page = _Page.photos),
+                  )
+                : PillButton(
+                    'Move',
+                    () => setState(() {
+                      _halt();
+                      _moving = [shot];
+                    }),
+                    primary: true,
+                  ),
             label: 'Add photo',
             onShutter: _shutter,
             due: frames.last == null,
@@ -1837,7 +1886,6 @@ class _ProgressScreenState extends State<ProgressScreen>
               EmptyState('No ${_groupName ?? 'progress'} photos yet'),
             if (_note case final n?)
               Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),
-            if (first) _privacy(),
             if (hidden > 0 || _waiting || first) ?_accessNote(),
           ],
         ),
@@ -1922,7 +1970,6 @@ class _ProgressScreenState extends State<ProgressScreen>
             row('Cover photo', () => setState(() => _thumbing = true)),
             row('Rename $name', () => _name(id, name)),
           ],
-          row('Groups', () => setState(() => _page = _Page.groups)),
         ],
       ),
       if (shot != null)
@@ -1938,10 +1985,12 @@ class _ProgressScreenState extends State<ProgressScreen>
 
   Widget _groupsPage(BuildContext context) {
     final p = RepsilonTheme.of(context);
+    final first = _album.shots.isEmpty;
     return PageFrame(
+      bottom: _undoBar(viewer: false),
       children: [
         NavRow(
-          onBack: _back,
+          onBack: _editing ? _back : widget.onBack,
           trailing: _album.groups.isEmpty && !_editing
               ? null
               : Pressable(
@@ -1956,7 +2005,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                   ),
                 ),
         ),
-        const PageTitle('Groups'),
+        const PageTitle('Progress photos'),
         if (_note case final n?) ...[
           const SizedBox(height: Space.sm),
           Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),
@@ -1965,12 +2014,15 @@ class _ProgressScreenState extends State<ProgressScreen>
         if (_editing)
           _editor(context)
         else ...[
-          if (_album.groups.isEmpty)
-            const EmptyState('No groups yet')
-          else
-            _groups(context),
+          _groups(context),
           const SizedBox(height: Space.lg),
           PillButton('Add group', () => _name(null, '')),
+          if (first || _waiting || _album.hidden() > 0)
+            if (_accessNote() case final note?) ...[
+              const SizedBox(height: Space.lg),
+              note,
+            ],
+          if (first) ...[const SizedBox(height: Space.lg), _privacy()],
         ],
       ],
     );
@@ -2010,10 +2062,7 @@ class _ProgressScreenState extends State<ProgressScreen>
       ),
       children: [
         NavRow(onBack: _back),
-        PageTitle(
-          _groupName ??
-              (_album.groups.isEmpty ? 'Progress photos' : 'Ungrouped'),
-        ),
+        PageTitle(_groupName ?? _noGroup),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

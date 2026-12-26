@@ -1,10 +1,11 @@
 part of '../components.dart';
 
 /// A button. The main one is 52 dp high and bold: [primary] on the accent or
-/// [destructive] on red. Any other is 44 dp and medium: [danger] a red label
-/// on gray, otherwise the card's fill ([onSurface] for one on a sheet or
-/// card). Its label takes up to two lines. [PillButton.round] is a circle
-/// showing only its glyph, [text] its spoken label.
+/// [destructive] on red. Any other is medium, 48 dp on Android and 44 on
+/// iPhone: [danger] a red label on gray, otherwise the card's fill
+/// ([onSurface] for one on a sheet or card). Its label takes up to two lines.
+/// [PillButton.round] is a circle showing only its glyph, [text] its spoken
+/// label.
 class PillButton extends StatelessWidget {
   const PillButton(
     this.text,

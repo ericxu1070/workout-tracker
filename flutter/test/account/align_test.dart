@@ -54,6 +54,7 @@ Future<void> _openAlign(
   await _sizes(tester, shelf);
   await tester.pumpWidget(_page(shelf, [], palette: palette, scale: scale));
   await settle(tester);
+  await openGroup(tester);
   await tester.tap(find.text('Align'));
   await settle(tester);
   await tester.pump();
@@ -292,6 +293,7 @@ void main() {
     await _sizes(tester, shelf);
     await tester.pumpWidget(_page(shelf, saved));
     await settle(tester);
+    await openGroup(tester);
     await tester.tap(find.bySemanticsLabel('Share'));
     await settle(tester);
     await tester.tap(find.widgetWithText(PillButton, 'Save video'));

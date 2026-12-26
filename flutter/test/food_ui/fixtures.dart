@@ -114,6 +114,9 @@ final class FakeCamera implements Lens {
   bool get hasFlash => true;
 
   @override
+  bool get lit => false;
+
+  @override
   Future<void> flash(bool on) async {}
 
   @override

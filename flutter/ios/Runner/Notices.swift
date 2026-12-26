@@ -4,6 +4,7 @@ import UserNotifications
 
 final class Notices: NSObject, UNUserNotificationCenterDelegate {
   static let shared = Notices()
+  static let queue = DispatchQueue(label: "dev.gzclp.tracker.notices")
   static let rest = "rest"
   static let budgets = ["WEIGH_IN": 7, "MEAL": 21, "STRETCH": 7, "WATER": 20, "WORKOUT": 7]
   static let waterGapMin = 90
@@ -130,7 +131,8 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
       if #available(iOS 16.1, *) {
         LiveNotices.shared.syncWorkout(
           title: args["title"] as? String, start: (args["start"] as? NSNumber).map(Notices.date),
-          next: args["next"] as? String)
+          next: args["next"] as? String, log: Notices.button(args["log"]),
+          undo: Notices.button(args["undo"]))
       }
       result(nil)
     case "syncCardio":
@@ -164,6 +166,13 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  @available(iOS 16.1, *)
+  static func button(_ sent: Any?) -> LiveAttributes.SetButton? {
+    guard let sent = sent as? [String: String], let label = sent["label"], let tap = sent["tap"]
+    else { return nil }
+    return LiveAttributes.SetButton(label: label, tap: tap)
   }
 
   static func date(_ millis: NSNumber) -> Date {

@@ -12,6 +12,7 @@ final class _Cameras extends CameraPlatform {
 
   final bool flash;
   final modes = <FlashMode>[];
+  Completer<void>? stall;
 
   @override
   Future<List<CameraDescription>> availableCameras() async => const [
@@ -69,6 +70,7 @@ final class _Cameras extends CameraPlatform {
   Future<void> setFlashMode(int cameraId, FlashMode mode) async {
     if (!flash) throw PlatformException(code: 'setFlashModeFailed');
     modes.add(mode);
+    if (mode == FlashMode.always) await stall?.future;
   }
 
   @override
@@ -93,6 +95,27 @@ void main() {
       await lens.close();
     });
   }
+
+  test(
+    'a flash change that ends after a flip leaves the new camera off',
+    () async {
+      final cameras = _Cameras(flash: true);
+      CameraPlatform.instance = cameras;
+      final lens = PluginLens();
+      await lens.open(front: false);
+      await lens.flash(true);
+      expect(lens.lit, isTrue);
+      await lens.flash(false);
+      expect(lens.lit, isFalse);
+      final stall = cameras.stall = Completer<void>();
+      final late = lens.flash(true).then<void>((_) {}, onError: (_) {});
+      await lens.open(front: true);
+      stall.complete();
+      await late;
+      expect(lens.lit, isFalse);
+      await lens.close();
+    },
+  );
 
   test('a camera without a flash still opens', () async {
     CameraPlatform.instance = _Cameras(flash: false);

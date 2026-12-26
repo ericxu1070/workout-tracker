@@ -72,7 +72,6 @@ void main() {
       await keep.screen(tester);
       await tester.pumpWidget(p.page);
       await keep.settle(tester);
-      expect(find.text('No progress photos yet'), findsOneWidget);
       expect(find.text('Photos from before?'), findsOneWidget);
       await tester.tap(find.text('Allow access'));
       await keep.settle(tester);
@@ -102,7 +101,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Allow access'), findsNothing);
-      expect(find.text('No progress photos yet'), findsOneWidget);
+      expect(find.text('Face'), findsOneWidget);
     });
 
     testWidgets('with only picked photos allowed it offers to choose more', (
@@ -122,7 +121,7 @@ void main() {
       await keep.screen(tester);
       await tester.pumpWidget(_progress(media, dir).page);
       await keep.settle(tester);
-      expect(find.text('No progress photos yet'), findsOneWidget);
+      expect(find.text('Face'), findsOneWidget);
       expect(find.text('Allow access'), findsNothing);
 
       final own = FakeMediaStore()
@@ -131,8 +130,7 @@ void main() {
       await p.album.photos.load();
       await tester.pumpWidget(p.page);
       await keep.settle(tester);
-      await tester.tap(find.bySemanticsLabel('Add photo'));
-      await keep.settle(tester);
+      expect(find.text('Allow access'), findsNothing);
       expect(own.calls, isNot(contains('galleryAccess')));
     });
   });
@@ -150,6 +148,7 @@ void main() {
     await keep.screen(tester);
     await tester.pumpWidget(p.page);
     await keep.settle(tester);
+    await keep.openGroup(tester);
     await tester.tap(find.bySemanticsLabel(RegExp('^Progress photo, ')));
     await keep.settle(tester);
     await tester.tap(find.text('Delete'));
@@ -166,7 +165,8 @@ void main() {
     await tester.pump(const Duration(seconds: 9));
     await keep.settle(tester);
     expect(media.images, isEmpty);
-    expect(find.text('No progress photos yet'), findsOneWidget);
+    expect(find.text('No group'), findsNothing);
+    expect(find.text('Add group'), findsOneWidget);
   });
 
   testWidgets('renaming a group moves its photos into the new folder', (
@@ -264,8 +264,6 @@ void main() {
     await tester.pumpWidget(p.page);
     await keep.settle(tester);
     for (final step in [
-      find.bySemanticsLabel('Edit'),
-      find.text('Groups'),
       find.text('Edit'),
       find.bySemanticsLabel(RegExp('^Rename Side')),
     ]) {
