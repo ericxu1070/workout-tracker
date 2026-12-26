@@ -26,6 +26,8 @@ class AppActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         if (savedInstanceState != null) Alarms.take(intent) else Alarms.tapped(this, intent)
         icon = savedInstanceState?.getString("icon") ?: AppIcon.shown(this)
+        // After a restart Recents can hold an old card of the app, and a tap on it opens the app beside the one that runs.
+        AppIcon.tasks(this).filter { it.taskInfo.taskId != taskId }.forEach { it.finishAndRemoveTask() }
         super.onCreate(savedInstanceState)
     }
 
@@ -156,6 +158,7 @@ class AppActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        GoogleSignIn.closed()
         Alarms.tapped(this, intent)
     }
 

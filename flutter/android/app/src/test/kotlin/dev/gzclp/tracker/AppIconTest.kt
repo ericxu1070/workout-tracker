@@ -1,11 +1,18 @@
 package dev.gzclp.tracker
 
+import android.app.ActivityManager
+import android.app.ActivityManager.RecentTaskInfo
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS
 import android.os.Build
+import dev.gzclp.tracker.pass.PassActivity
+import dev.gzclp.tracker.quicklog.QuickLog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -14,6 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAppTask
 import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
@@ -62,5 +70,41 @@ class AppIconTest {
         assertEquals(ComponentName(context, AppActivity::class.java), opened.component)
         assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, opened.flags)
         assertTrue(icon.isFinishing)
+    }
+
+    private fun task(name: Class<*>, id: Int = 7) = ShadowAppTask.newInstance().also {
+        shadowOf(it).setTaskInfo(
+            RecentTaskInfo().apply {
+                baseIntent = Intent(QuickLog.ACTION_FOOD).setClass(context, name)
+                taskId = id
+            },
+        )
+    }
+
+    @Test
+    fun `the icon brings the open app forward as it is, with a photo picker still over it`() {
+        val pass = task(PassActivity::class.java)
+        val app = task(AppActivity::class.java)
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setAppTasks(listOf(pass, app))
+        val icon = Robolectric.buildActivity(IconActivity::class.java, Intent(launcher)).create().get()
+        assertTrue(shadowOf(app).hasMovedToFront())
+        assertFalse(shadowOf(pass).hasMovedToFront())
+        assertNull(shadowOf(icon).nextStartedActivity)
+        assertTrue(icon.isFinishing)
+    }
+
+    @Test
+    fun `Android never opens the app a second time`() = assertEquals(
+        ActivityInfo.LAUNCH_SINGLE_TASK,
+        context.packageManager.getActivityInfo(ComponentName(context, AppActivity::class.java), 0).launchMode,
+    )
+
+    @Test
+    fun `the app removes its old cards from Recents as it starts, and keeps its own and the gym pass`() {
+        val app = Robolectric.buildActivity(AppActivity::class.java)
+        val tasks = listOf(task(AppActivity::class.java, app.get().taskId), task(AppActivity::class.java, 8), task(PassActivity::class.java, 9))
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setAppTasks(tasks)
+        runCatching { app.create() }
+        assertEquals(listOf(false, true, false), tasks.map { shadowOf(it).hasFinishedAndRemoved() })
     }
 }
