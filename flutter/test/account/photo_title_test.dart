@@ -37,6 +37,7 @@ void main() {
       ),
     );
     await settle(tester);
+    await openGroup(tester, 'Group 15');
     for (final step in [
       find.bySemanticsLabel('Edit'),
       find.text('All photos'),

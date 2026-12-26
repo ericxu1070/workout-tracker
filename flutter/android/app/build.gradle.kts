@@ -22,6 +22,11 @@ android {
         versionCode = 100_000 + (System.getenv("VERSION_CODE")?.toInt() ?: 2)
         versionName = System.getenv("VERSION_NAME") ?: flutter.versionName
         manifestPlaceholders["appLabel"] = "Repsilon"
+        // Flutter's plugin has already added its three processor types.
+        ndk {
+            abiFilters.clear()
+            abiFilters += "arm64-v8a"
+        }
     }
 
     System.getenv("RELEASE_KEYSTORE")?.let { store ->

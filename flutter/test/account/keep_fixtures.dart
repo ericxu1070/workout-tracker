@@ -108,11 +108,15 @@ final class Shelf {
       ..writeAsBytesSync(silhouette(0x2f3b4c, 0xc8b8a6, waist, width: width));
   }
 
-  /// Three photos a month apart, the waist narrowing.
-  Shelf seeded() {
-    shot(today.minusDays(60), 64);
-    shot(today.minusDays(30), 58);
-    shot(today, 52);
+  /// Three photos a month apart, the waist narrowing, in no group or in
+  /// [group].
+  Shelf seeded([String? group]) {
+    for (final (back, waist) in [(60, 64.0), (30, 58.0), (0, 52.0)]) {
+      final photo = shot(today.minusDays(back), waist);
+      if (group == null) continue;
+      final dir = Directory('${folder.path}/$group')..createSync();
+      photo.renameSync('${dir.path}/${photo.uri.pathSegments.last}');
+    }
     return this;
   }
 
@@ -181,6 +185,31 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 400));
 }
 
+/// Goes back to the groups, the first page of the progress photos.
+Future<void> openGroups(WidgetTester tester) async {
+  for (var i = 0; find.text('Progress photos').evaluate().isEmpty; i++) {
+    expect(i, lessThan(5), reason: 'Back leads to the groups');
+    await tester.tap(find.bySemanticsLabel('Back').last);
+    await settle(tester);
+  }
+}
+
+/// Opens [name] from the groups; unnamed, the photos in no group.
+Future<void> openGroup(WidgetTester tester, [String name = 'No group']) async {
+  await openGroups(tester);
+  if (find.text(name).evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      find.text(name),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+  }
+  await tester.ensureVisible(find.text(name).last);
+  await settle(tester);
+  await tester.tap(find.text(name).last);
+  await settle(tester);
+}
+
 /// Pumps until every picture under [parent] has decoded.
 Future<List<RawImage>> decoded(WidgetTester tester, Finder parent) async {
   final raw = find.descendant(of: parent, matching: find.byType(RawImage));
@@ -213,11 +242,18 @@ final class FakeLens implements Lens {
   @override
   var hasFlash = true;
 
-  /// Whether the flash is on, as the last [open] or [flash] left it.
+  @override
   var lit = false;
 
+  /// Holds a flash change back until it completes.
+  Completer<void>? flashStall;
+
   @override
-  Future<void> flash(bool on) async => lit = on;
+  Future<void> flash(bool on) async {
+    final camera = opened.length;
+    await flashStall?.future;
+    if (camera == opened.length) lit = on;
+  }
 
   /// Holds the shot back until it completes.
   Completer<void>? stall;
