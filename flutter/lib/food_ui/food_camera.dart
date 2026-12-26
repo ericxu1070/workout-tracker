@@ -79,8 +79,8 @@ class _FoodCameraState extends State<FoodCamera> {
       _failed = false;
     });
     try {
-      await widget.lens.open(front: false);
-      if (mounted) setState(() => _ready = true);
+      final open = await widget.lens.open(front: false);
+      if (mounted && open) setState(() => _ready = true);
     } on Object {
       if (mounted) setState(() => _failed = true);
     }

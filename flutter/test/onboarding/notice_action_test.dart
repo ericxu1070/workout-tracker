@@ -613,6 +613,23 @@ void main() {
       await tester.pump(const Duration(seconds: 9));
     });
 
+    testWidgets("a page over a tab's own sheet, which is back after it", (
+      tester,
+    ) async {
+      final rig = Rig(log: started());
+      await launch(tester, rig);
+      await run(rig);
+      await openStreak(tester);
+      await tapped(tester, rig, NoticeAction.stopCardio);
+      expect(find.text('Save cardio').hitTestable(), findsOneWidget);
+      await back(tester);
+      await back(tester);
+      expect(streakSheet.hitTestable(), findsOneWidget);
+      await back(tester);
+      expect(streakSheet, findsNothing);
+      await openStreak(tester);
+    });
+
     testWidgets('weigh-in twice over Home leaves its Undo there, not over the '
         'Track menu', (tester) async {
       final rig = Rig(log: started());
