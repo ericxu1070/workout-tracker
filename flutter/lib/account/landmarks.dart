@@ -1,6 +1,6 @@
 import 'dart:io';
+import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'align.dart' show Anchors;
@@ -16,7 +16,7 @@ typedef FindLandmarks = Future<Map<String, Landmark>> Function(
   required bool face,
 });
 
-/// What the timelapse holds still, and the pair of landmarks whose middle
+/// What a group of this name holds still, and the pair of landmarks whose middle
 /// each point takes.
 enum Fixed {
   face('Face', ('leftEye', 'leftEye'), ('rightEye', 'rightEye')),
@@ -30,6 +30,11 @@ enum Fixed {
   final String label;
   final (String, String) first;
   final (String, String) second;
+
+  /// The one a group called [name] is for, or null for a name of the user's.
+  static Fixed? named(String name) => values
+      .where((f) => f.label.toLowerCase() == name.trim().toLowerCase())
+      .firstOrNull;
 
   static const _ears = ('leftEar', 'rightEar');
   static const _shoulders = ('leftShoulder', 'rightShoulder');
@@ -63,26 +68,56 @@ Anchors? anchorsFor(Fixed fixed, Map<String, Landmark> found) {
   return (first, second);
 }
 
+/// The part whose points on [photo] lie nearest to [points], found earlier;
+/// [named] when none do.
+Future<Fixed> partOf(
+  File photo,
+  Anchors points,
+  Fixed named,
+  FindLandmarks find,
+) async {
+  final body = await find(photo, face: false);
+  final eyes = await find(photo, face: true);
+  var (part, nearest) = (named, double.infinity);
+  for (final f in Fixed.values) {
+    final at = anchorsFor(f, f == Fixed.face ? eyes : body);
+    if (at == null) continue;
+    final off = (at.$1 - points.$1).distance + (at.$2 - points.$2).distance;
+    if (off < nearest) (part, nearest) = (f, off);
+  }
+  return part;
+}
+
+/// Whether [points], set by hand on [photo], mark the places that hold [fixed]
+/// still, near enough that a photo aligned by it does not visibly jump; null
+/// when those are not found there.
+Future<bool?> marks(
+  Fixed fixed,
+  File photo,
+  Anchors points,
+  FindLandmarks find,
+) async {
+  final at = anchorsFor(fixed, await find(photo, face: fixed == Fixed.face));
+  if (at == null) return null;
+  final most = math.min(0.05, (at.$1 - at.$2).distance * 0.15);
+  return (at.$1 - points.$1).distance <= most &&
+      (at.$2 - points.$2).distance <= most;
+}
+
 const landmarksChannel = MethodChannel('dev.gzclp.tracker/landmarks');
 
-/// [FindLandmarks] on iOS, by Vision (`Landmarks.swift`); a photo it cannot
-/// read shows no one.
+/// [FindLandmarks] on iOS, by Vision (`Landmarks.swift`).
 Future<Map<String, Landmark>> visionLandmarks(
   File photo, {
   required bool face,
 }) async {
-  try {
-    final found = await landmarksChannel.invokeMapMethod<String, Object?>(
-      'find',
-      {'path': photo.path, 'face': face},
-    );
-    return {
-      for (final MapEntry(:key, :value) in (found ?? const {}).entries)
-        if (value case [final double x, final double y, final double sure])
-          key: (Offset(x, y), sure),
-    };
-  } on PlatformException catch (e) {
-    debugPrint('Landmarks not read: ${e.code} ${e.message}');
-    return const {};
-  }
+  final found = await landmarksChannel.invokeMapMethod<String, Object?>(
+    'find',
+    {'path': photo.path, 'face': face},
+  );
+  return {
+    for (final MapEntry(:key, :value) in (found ?? const {}).entries)
+      if (value case [final double x, final double y, final double sure])
+        key: (Offset(x, y), sure),
+  };
 }
