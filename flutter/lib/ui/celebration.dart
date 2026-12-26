@@ -259,7 +259,7 @@ List<Color> confettiColors(Palette p) => [
   p.accent,
   p.kinds.cardio,
   p.kinds.stretch,
-  p.kinds.lift,
+  p.year.all.last,
   p.red,
   p.fg,
 ];
