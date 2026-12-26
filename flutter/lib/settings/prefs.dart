@@ -191,12 +191,10 @@ final class Prefs {
   bool get restAsked => _get(_p, 'rest_asked', false);
   set restAsked(bool v) => _set(_p, 'rest_asked', v);
 
-  /// The rows [key] holds for [workout], kept for one workout at a time. A
-  /// stored value that cannot be read counts as none.
-  List<Object?> _rows(String key, String workout) {
+  /// The list stored under [key]; a value that cannot be read counts as empty.
+  List<Object?> _list(String key) {
     try {
-      if (jsonDecode(_get(_p, key, '[]')) case [final String id, ...final rows]
-          when id == workout) {
+      if (jsonDecode(_get(_p, key, '[]')) case final List<Object?> rows) {
         return rows;
       }
     } on FormatException {
@@ -204,6 +202,12 @@ final class Prefs {
     }
     return const [];
   }
+
+  /// The rows [key] holds for [workout], kept for one workout at a time.
+  List<Object?> _rows(String key, String workout) => switch (_list(key)) {
+    [final String id, ...final rows] when id == workout => rows,
+    _ => const [],
+  };
 
   static final _tiers = Tier.values.asNameMap();
 
@@ -250,8 +254,7 @@ final class Prefs {
 
   /// The sets of the open workout logged from its notification, each named by
   /// `noticeMark`.
-  List<String> get noticeSets =>
-      (jsonDecode(_get(_p, 'notice_sets', '[]')) as List).cast();
+  List<String> get noticeSets => [..._list('notice_sets').whereType<String>()];
   set noticeSets(List<String> v) => _set(_p, 'notice_sets', jsonEncode(v));
 
   bool get warmups => _get(_p, 'warmups', true);

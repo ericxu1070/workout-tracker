@@ -1,10 +1,12 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/app/app_model.dart';
 import 'package:repsilon/app/log_file.dart';
-import 'package:repsilon/app/notice_log.dart' show noticeMark;
+import 'package:repsilon/app/notice_log.dart'
+    show noticeLog, noticeMark, noticeUndo;
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/log/app_state.dart';
@@ -14,6 +16,8 @@ import 'package:repsilon/log/time.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/platform/alarms.dart';
 import 'package:repsilon/platform/fake_alarms.dart';
+import 'package:repsilon/settings/prefs.dart';
+import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/workout/flow.dart';
 import 'package:repsilon/workout/format.dart';
 
@@ -333,6 +337,56 @@ void main() {
     expect(alarms().rest, isNull);
     Directory(file.path).deleteSync();
     file.writeAsBytesSync(bytes);
+  });
+
+  for (final broken in ['["s1', '{}', '[7,null]']) {
+    test(
+      'with $broken stored for the sets logged from the notice, Log writes '
+      'its set once, tells the page, starts the rest and offers Undo',
+      () async {
+        final store = MemoryStore();
+        await store.put('notice_sets', broken);
+        final file = Directory('${dir.path}/other')..createSync();
+        final model = await openModel(file, clock, prefs: Prefs(store));
+        await model.apply(
+          Commands.setup({for (final l in Lift.values) l: 135}, Programs.gzclp),
+        );
+        await model.apply(Commands.start(model.state, clock.now));
+        wait(60);
+        final alarms = model.alarms as FakeAlarms;
+        final ex = model.prefs.plates.prescribe(
+          model.state.sessionExercises().first,
+        );
+        var told = 0;
+        model.addListener(() => told++);
+        final tap = alarms.log!.tap;
+        await model.noticeTap(tap);
+        expect(model.state.active!.sets, hasLength(1));
+        expect(told, greaterThan(0));
+        expect(alarms.rest?.label, restLabel(ex, 1));
+        expect(alarms.next, startsWith('${ex.name} set 2'));
+        wait(60);
+        await model.noticeTap(tap);
+        expect(model.state.active!.sets, hasLength(1));
+        await model.noticeTap(alarms.undo!.tap);
+        expect(model.state.active!.sets, isEmpty);
+      },
+    );
+  }
+
+  test('a bad row beside a set logged from the notice leaves that set logged, '
+      'with its Undo', () async {
+    await model.noticeTap(alarms().log!.tap);
+    final [mark] = model.prefs.noticeSets;
+    final store = MemoryStore();
+    await store.put('notice_sets', jsonEncode([7, mark, null]));
+    final again = await openModel(dir, clock, prefs: Prefs(store));
+    expect(again.state.active!.sets, hasLength(1));
+    expect(noticeUndo(again.state, again.prefs)?.button.tap, 'undo|$mark');
+    expect(noticeLog(again.state, again.prefs)?.i, 2);
+    await store.put('notice_sets', '[7]');
+    expect(noticeUndo(again.state, again.prefs), isNull);
+    expect(noticeLog(again.state, again.prefs)?.i, 2);
   });
 
   testWidgets('a tap reaches the app over the channel, and the open workout '

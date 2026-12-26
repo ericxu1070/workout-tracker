@@ -174,6 +174,20 @@ void main() {
     expect(p.efforts('s1'), {('bench', Tier.t2, 1): 140});
   });
 
+  test('sets logged from the notification that cannot be read count as none, '
+      'and the good ones stay', () async {
+    final store = MemoryStore();
+    final p = Prefs(store);
+    p.noticeSets = ['s1|a', 's1|b'];
+    expect(p.noticeSets, ['s1|a', 's1|b']);
+    for (final broken in ['', '["s1|a","s1', '{}', 'null', '7', 7]) {
+      await store.put('notice_sets', broken);
+      expect(p.noticeSets, isEmpty, reason: '$broken');
+    }
+    await store.put('notice_sets', '["s1|a",7,null,["s1|c"],"s1|b"]');
+    expect(p.noticeSets, ['s1|a', 's1|b']);
+  });
+
   final carries = _cases
       .where((c) => (c['in'] as Json)['kind'] == 'carry')
       .toList();

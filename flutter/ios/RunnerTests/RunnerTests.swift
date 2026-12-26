@@ -1,4 +1,5 @@
 import Flutter
+import Photos
 import UserNotifications
 import XCTest
 
@@ -113,6 +114,45 @@ final class RunnerTests: XCTestCase {
     try Data("{}\n".utf8).write(to: log)
     XCTAssertEqual(try Data(contentsOf: log), Data("{}\n".utf8))
     try FileManager.default.removeItem(at: log)
+  }
+
+  /// Needs a photo and `simctl privacy <device> grant photos <bundle id>`.
+  func testACopyTheDiskCutsShortLeavesNoFile() throws {
+    try XCTSkipUnless(PhotoLibrary.shared.allowed, "no access to Photos")
+    let photo = try XCTUnwrap(PHAsset.fetchAssets(with: .image, options: nil).firstObject)
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    addTeardownBlock { try FileManager.default.removeItem(at: dir) }
+    let out = dir.appendingPathComponent("a.jpg.copy.part")
+    func copy() -> Any? {
+      let done = expectation(description: "linkCopy")
+      var answer: Any?
+      let call = FlutterMethodCall(
+        methodName: "linkCopy", arguments: ["uri": "ph://\(photo.localIdentifier)", "out": out.path])
+      XCTAssertTrue(
+        PhotoLibrary.shared.handle(call) {
+          answer = $0
+          done.fulfill()
+        })
+      wait(for: [done], timeout: 30)
+      return answer
+    }
+
+    var limit = rlimit()
+    XCTAssertEqual(getrlimit(RLIMIT_FSIZE, &limit), 0)
+    let before = limit
+    let handler = signal(SIGXFSZ, SIG_IGN)
+    limit.rlim_cur = 50_000
+    XCTAssertEqual(setrlimit(RLIMIT_FSIZE, &limit), 0)
+    let failed = copy()
+    limit = before
+    XCTAssertEqual(setrlimit(RLIMIT_FSIZE, &limit), 0)
+    signal(SIGXFSZ, handler)
+    XCTAssertTrue(failed is FlutterError)
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: dir.path), [])
+
+    XCTAssertEqual(copy() as? String, out.path)
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: dir.path), ["a.jpg.copy.part"])
   }
 
   @available(iOS 26.0, *)
