@@ -30,9 +30,12 @@ final class ShellNav {
 /// The tab a notification's action lands on, or null when it opens its page
 /// over the tab already shown.
 Tab? noticeTab(NoticeAction action) => switch (action) {
-  NoticeAction.logWeight || NoticeAction.logFood => Tab.home,
+  NoticeAction.logWeight ||
+  NoticeAction.logFood ||
+  NoticeAction.scanFood => Tab.home,
   NoticeAction.openPass => Tab.account,
   NoticeAction.logWater ||
   NoticeAction.stopCardio ||
-  NoticeAction.openWorkout => null,
+  NoticeAction.openWorkout ||
+  NoticeAction.startWorkout => null,
 };

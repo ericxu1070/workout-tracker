@@ -8,6 +8,7 @@ import 'package:repsilon/account/gym_pass_ui.dart';
 import 'package:repsilon/app/pages.dart';
 import 'package:repsilon/app/workout_bar.dart';
 import 'package:repsilon/cardio/cardio_screen.dart';
+import 'package:repsilon/food/scanner.dart';
 import 'package:repsilon/food_ui/food_camera.dart';
 import 'package:repsilon/food_ui/food_screen.dart';
 import 'package:repsilon/engine/programs.dart';
@@ -451,6 +452,137 @@ void main() {
       await tester.pump(const Duration(seconds: 9));
     });
   }
+
+  group('the icon menu:', () {
+    int starts(Rig rig) =>
+        rig.lines.where((l) => l.contains('session_start')).length;
+    final notice = find.text('Before you scan');
+
+    testWidgets('Start workout that starts the app begins the next workout, '
+        'once', (tester) async {
+      final rig = Rig(log: started());
+      final day = rig.model.state.nextDay;
+      rig.alarms.action = NoticeAction.startWorkout;
+      await launch(tester, rig);
+      expect(rig.model.state.active?.day.id, day.id);
+      expect(workouts, findsOneWidget);
+      expect(starts(rig), 1);
+      await resume(tester);
+      await tapped(tester, rig, NoticeAction.startWorkout);
+      expect(workouts, findsOneWidget);
+      expect(starts(rig), 1);
+      await tester.pump(const Duration(seconds: 9));
+    });
+
+    testWidgets('Start workout with one open shows it and writes nothing', (
+      tester,
+    ) async {
+      final rig = Rig(log: started());
+      await launch(tester, rig);
+      await begin(rig);
+      final lines = rig.lines.length;
+      await tapText(tester, 'Exercises');
+      await tapped(tester, rig, NoticeAction.startWorkout);
+      expect(find.byType(WorkoutFlow).hitTestable(), findsOneWidget);
+      expect(rig.lines, hasLength(lines));
+    });
+
+    for (final end in ['Later', 'Start first workout']) {
+      testWidgets('Start workout during setup does nothing, then $end', (
+        tester,
+      ) async {
+        final rig = lastStep();
+        await launch(tester, rig);
+        await tapped(tester, rig, NoticeAction.startWorkout);
+        expect(rig.lines, isEmpty);
+        await tapText(tester, end);
+        await settle(tester);
+        expect(starts(rig), end == 'Later' ? 0 : 1);
+        await tester.pump(const Duration(seconds: 9));
+      });
+    }
+
+    testWidgets('Start workout after Later starts as Home does', (
+      tester,
+    ) async {
+      final rig = lastStep();
+      await launch(tester, rig);
+      await tapText(tester, 'Later');
+      await settle(tester);
+      await tapped(tester, rig, NoticeAction.startWorkout);
+      expect(starts(rig), 1);
+      expect(workouts, findsOneWidget);
+      await tester.pump(const Duration(seconds: 9));
+    });
+
+    testWidgets('Scan barcode that starts the app asks its question over '
+        'Food, and the scanner opens after it', (tester) async {
+      var scans = 0;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        Scanner.channel,
+        (_) async {
+          scans++;
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          Scanner.channel,
+          null,
+        ),
+      );
+      final kit = Kit();
+      final rig = Rig(log: started())..alarms.action = NoticeAction.scanFood;
+      await launch(tester, rig, foods: withCamera(kit));
+      expect(notice.hitTestable(), findsOneWidget);
+      expect(camera, findsNothing);
+      expect(scans, 0);
+      await tapText(tester, 'Scan barcode');
+      expect(scans, 1);
+      await tapped(tester, rig, NoticeAction.scanFood);
+      expect(scans, 2);
+      expect(notice, findsNothing);
+      await resume(tester);
+      expect(scans, 2);
+
+      await tapText(tester, 'Water intake');
+      await tapped(tester, rig, NoticeAction.scanFood);
+      expect(scans, 3);
+      expect(find.byType(WaterScreen), findsNothing);
+
+      await tapped(tester, rig, NoticeAction.logFood);
+      expect(camera, findsOneWidget);
+      await tapped(tester, rig, NoticeAction.scanFood);
+      expect(camera, findsNothing);
+      expect(scans, 4);
+      expect(find.byType(FoodScreen, skipOffstage: false), findsOneWidget);
+      await back(tester);
+      expect(find.byType(FoodScreen), findsNothing);
+    });
+
+    testWidgets('Scan barcode keeps the photos taken', (tester) async {
+      final kit = Kit();
+      final rig = Rig(log: started());
+      await launch(tester, rig, foods: withCamera(kit));
+      await tapped(tester, rig, NoticeAction.logFood);
+      await tapText(tester, 'Take photo');
+      final shot = kit.camera!.shots.single;
+      await tapped(tester, rig, NoticeAction.scanFood);
+      expect(find.text('Keep this photo?').hitTestable(), findsOneWidget);
+      expect(shot.existsSync(), isTrue);
+    });
+
+    testWidgets('Scan barcode keeps the meal not saved yet', (tester) async {
+      final kit = Kit();
+      final rig = Rig(log: started());
+      await launch(tester, rig, foods: withCamera(kit));
+      final picked = await addMeal(tester, kit);
+      await tapped(tester, rig, NoticeAction.scanFood);
+      expect(find.text('Add meal').hitTestable(), findsOneWidget);
+      expect(notice, findsNothing);
+      expect(picked.existsSync(), isTrue);
+    });
+  });
 
   testWidgets('food widget: a tap while Progress photos waits for its list '
       'opens the camera once, and Meals opens Food after it', (tester) async {

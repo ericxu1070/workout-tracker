@@ -6,15 +6,18 @@ import '../ui/theme.dart';
 
 const alarmsChannel = MethodChannel('dev.gzclp.tracker/alarms');
 
-/// What a tapped notification or home-screen widget asked the app to open:
-/// the weigh-in sheet, the food page, the stop cardio sheet, the workout the
-/// rest belongs to, or the gym pass; [logWater] logs a cup.
+/// What a tapped notification, home-screen widget or entry of the app icon's
+/// menu asked for: the weigh-in sheet, the food page's camera or its barcode
+/// scanner, the stop cardio sheet, the workout the rest belongs to, or the
+/// gym pass; [logWater] logs a cup and [startWorkout] starts the next workout.
 enum NoticeAction {
   logWeight,
   logFood,
+  scanFood,
   logWater,
   stopCardio,
   openWorkout,
+  startWorkout,
   openPass,
 }
 
@@ -71,7 +74,7 @@ abstract interface class Alarms {
   /// Opens the system's notification settings for this app.
   Future<void> openNotificationSettings();
 
-  /// The oldest action a notification or widget tap asked for and the app has
+  /// The oldest action a notification, widget or icon menu tap asked for and the app has
   /// not taken yet; null once all are.
   Future<NoticeAction?> takeAction();
 }
@@ -87,9 +90,11 @@ const _kinds = {
 const _actions = {
   'dev.gzclp.tracker.LOG_WEIGHT': NoticeAction.logWeight,
   'dev.gzclp.tracker.LOG_FOOD': NoticeAction.logFood,
+  'dev.gzclp.tracker.SCAN_FOOD': NoticeAction.scanFood,
   'dev.gzclp.tracker.LOG_WATER': NoticeAction.logWater,
   'dev.gzclp.tracker.STOP_CARDIO': NoticeAction.stopCardio,
   'dev.gzclp.tracker.OPEN_WORKOUT': NoticeAction.openWorkout,
+  'dev.gzclp.tracker.START_WORKOUT': NoticeAction.startWorkout,
   'dev.gzclp.tracker.OPEN_PASS': NoticeAction.openPass,
 };
 
