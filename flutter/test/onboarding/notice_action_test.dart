@@ -646,6 +646,18 @@ void main() {
       await tester.pump(const Duration(seconds: 9));
     });
 
+    testWidgets('weigh-in over Home, which still follows what is logged', (
+      tester,
+    ) async {
+      final rig = Rig(log: started());
+      await launch(tester, rig);
+      await tapped(tester, rig, NoticeAction.logWeight);
+      expect(logWeight.hitTestable(), findsOneWidget);
+      await begin(rig);
+      await settle(tester);
+      expect(find.text('Resume workout'), findsOneWidget);
+    });
+
     testWidgets("over a workout's question, which is still there after; a "
         'workout ended above it leaves both', (tester) async {
       final kit = Kit();

@@ -121,10 +121,10 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
     if (_weighIn == null) openWeighIn();
     if (weighInOnTop) return;
     if (_weighInRoute case final old? when old.isActive) nav.removeRoute(old);
-    final route = PageRouteBuilder<void>(
-      opaque: false,
+    final route = RawDialogRoute<void>(
+      barrierDismissible: false,
+      barrierColor: null,
       transitionDuration: Duration.zero,
-      reverseTransitionDuration: Duration.zero,
       pageBuilder: (context, _, _) => Stack(children: [weighInLayer(context)]),
     );
     _weighInRoute = route;
