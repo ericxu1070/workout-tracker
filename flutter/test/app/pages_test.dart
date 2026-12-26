@@ -24,7 +24,8 @@ import 'package:repsilon/workout/flow.dart';
 import 'package:repsilon/workout/format.dart';
 
 import '../stretch_ui/harness.dart' show FakeCoach;
-import '../workout/harness.dart' show guard, lines, tapLabel, tapText, tapWrite;
+import '../workout/harness.dart'
+    show answer, guard, lines, tapLabel, tapText, tapWrite;
 
 final now = Stamp(Day(2030, 3, 13), 18 * 3600, -8 * 3600);
 
@@ -130,9 +131,9 @@ void main() {
     expect(sets(model.state), sets(want.state));
     expect(sets(model.state), hasLength(1));
     expect(find.text('How was that set?'), findsOneWidget);
-    await tapText(tester, 'Good');
+    await answer(tester, 'Good');
     expect(find.text('Get a buzz when rest is over'), findsOneWidget);
-    await tapText(tester, 'Not now');
+    await answer(tester, 'Not now');
 
     await back(tester);
     expect(find.byType(WorkoutFlow), findsNothing);

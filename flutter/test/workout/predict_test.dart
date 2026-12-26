@@ -144,7 +144,7 @@ void main() {
     );
     await tapWrite(tester, 'Log $name set 1');
     expect(h.batches.last, want);
-    await tapText(tester, 'Good');
+    await answer(tester, 'Good');
     await type(tester, '$name set 2 reps', '8');
     h.wait(60);
     await tapWrite(tester, 'Log $name set 2');
