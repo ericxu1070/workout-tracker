@@ -541,12 +541,15 @@ double trackRoom(Rect c, double line, Iterable<Rect> under) {
 /// back into it once the finger leaves them and the room between. Closing
 /// drops the bubbles back into the button, Workout first. [open] is the
 /// menu's state, which the shell also closes on Back, on a tab change and
-/// on a tap outside.
+/// on a tap outside. From the press on the button until the bubbles are back in
+/// it, the page behind is one picture and its scrolls are held where they were,
+/// so the blur never lies over a page that has moved on.
 class TrackMenu extends StatefulWidget {
   const TrackMenu({
     super.key,
     required this.open,
     required this.options,
+    required this.tab,
     required this.builder,
     this.lift = 0,
   });
@@ -556,6 +559,9 @@ class TrackMenu extends StatefulWidget {
   /// How much higher the bubbles rest, to clear an undo bar.
   final double lift;
   final List<TrackOption> options;
+
+  /// The tab behind the menu: a new one shows at once, live.
+  final Tab tab;
   final Widget Function(BuildContext context, TrackHold hold) builder;
 
   @override
@@ -582,6 +588,9 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   final _stage = GlobalKey();
   final _program = GlobalKey();
   final _blurred = ValueNotifier<ui.Image?>(null);
+  final _frozen = SnapshotController();
+  final _moving = <BuildContext>{};
+  final _holds = <ScrollHoldController>{};
   List<_Spot> _spots = const [];
   Offset _plus = Offset.zero;
   var _held = false;
@@ -605,7 +614,8 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     MediaQuery.sizeOf(context);
-    if (_shown.value) _snapNext();
+    RepsilonTheme.of(context);
+    _refreeze();
   }
 
   @override
@@ -615,7 +625,11 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
       old.open.removeListener(_moved);
       widget.open.addListener(_moved);
     }
-    if (old.lift != widget.lift && _shown.value) _snapNext();
+    if (old.tab != widget.tab) {
+      _unfreeze();
+    } else if (old.lift != widget.lift) {
+      _refreeze();
+    }
   }
 
   @override
@@ -631,6 +645,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     _shown.dispose();
     _blurred.value?.dispose();
     _blurred.dispose();
+    _frozen.dispose();
     super.dispose();
   }
 
@@ -646,7 +661,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
       _sub.rest(0);
       _restAll();
       _bloomed.value = false;
-      if (_blurred.value == null) _snapNext();
+      _freeze();
       _shown.value = true;
       if (on) {
         _t.forward(from: 0);
@@ -689,9 +704,63 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     _motion._kept = null;
     _sub.rest(0);
     _restAll();
+    _unfreeze();
+    for (final h in _holds.toList()) {
+      h.cancel();
+    }
+  }
+
+  /// Stops the page's scrolls where they are and shows it as one picture, the
+  /// one the blur is made from.
+  void _freeze() {
+    if (_frozen.allowSnapshotting) return;
+    for (final c in _moving.toList()) {
+      if (!c.mounted) continue;
+      late final ScrollHoldController h;
+      h = Scrollable.of(c).position.hold(() => _holds.remove(h));
+      _holds.add(h);
+    }
+    _moving.clear();
+    _frozen.allowSnapshotting = true;
+    _snapNext();
+  }
+
+  void _refreeze() {
+    if (!_frozen.allowSnapshotting) return;
+    _frozen.clear();
+    _snapNext();
+  }
+
+  void _unfreeze() {
+    _frozen.allowSnapshotting = false;
     _blurred.value?.dispose();
     _blurred.value = null;
   }
+
+  bool _scrolled(ScrollNotification n) {
+    if (n.context case final c?) {
+      if (n is ScrollStartNotification) _moving.add(c);
+      if (n is ScrollEndNotification) _moving.remove(c);
+    }
+    return false;
+  }
+
+  Widget _framed(Widget page) => RepaintBoundary(
+    key: _page,
+    child: SnapshotWidget(
+      controller: _frozen,
+      mode: SnapshotMode.permissive,
+      child: ColoredBox(
+        color: RepsilonTheme.of(context).bg,
+        child: Listener(
+          onPointerDown: (_) {
+            if (!widget.open.value) _unfreeze();
+          },
+          child: NotificationListener(onNotification: _scrolled, child: page),
+        ),
+      ),
+    ),
+  );
 
   void _restAll() {
     for (var i = 0; i < _all.length; i++) {
@@ -713,7 +782,8 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
 
   void _snap() {
     final page = _page.currentContext?.findRenderObject();
-    if (!mounted || page is! RenderRepaintBoundary) return;
+    if (!mounted || !_frozen.allowSnapshotting) return;
+    if (page is! RenderRepaintBoundary) return;
     final scale = MediaQuery.devicePixelRatioOf(context) / 4;
     final sharp = page.toImageSync(pixelRatio: scale);
     final r = ui.PictureRecorder();
@@ -873,7 +943,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   void _pointer(PointerEvent e) {
     if (e is PointerDownEvent && !_shown.value) {
       _shown.value = true;
-      _snapNext();
+      _freeze();
     }
     if (e is PointerUpEvent || e is PointerCancelEvent) {
       SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -1063,7 +1133,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
     onHold: _hold,
     onPointer: _pointer,
     open: widget.open,
-    page: _page,
+    page: _framed,
     layer: Builder(builder: _layer),
   ));
 }
