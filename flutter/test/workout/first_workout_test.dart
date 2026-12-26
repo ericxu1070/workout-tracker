@@ -295,6 +295,8 @@ void main() {
             find.widgetWithText(PillButton, 'Log set 2 of 5'),
           );
           final log = Offset(bar.right - 40, bar.center.dy);
+          final behind = find.semantics.byLabel('Log Squat set 2');
+          expect(behind, findsWidgets);
           final writes = h.batches.length;
           h.wait(stillLiftingAfterSec + 60);
           await tester.pump(const Duration(seconds: 1));
@@ -309,9 +311,11 @@ void main() {
           expect(h.state.active!.sets, hasLength(1));
           expect(h.stillLifting(), isNotNull);
           expect(finish().hasAction(SemanticsAction.tap), isFalse);
+          expect(behind, findsNothing);
           await tester.pump(Duration(milliseconds: 1000 - ms));
           await tester.pump();
           expect(finish().hasAction(SemanticsAction.tap), isTrue);
+          expect(behind, findsNothing);
           final button = find.ancestor(
             of: sheetText('Finish workout'),
             matching: find.byType(PillButton),
