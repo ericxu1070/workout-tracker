@@ -191,12 +191,12 @@ final class Prefs {
   bool get restAsked => _get(_p, 'rest_asked', false);
   set restAsked(bool v) => _set(_p, 'rest_asked', v);
 
-  /// The effort check's answers in [workout]; only the newest workout's are
+  /// The answers given in [workout]; only the newest workout's are
   /// kept.
   Efforts efforts(String workout) => switch (_efforts) {
     [final String id, ...final rows] when id == workout => {
       for (final [ex as String, tier, set as int, weight as int] in rows)
-        (ex, Tier.values.byName(tier as String)): (set, weight),
+        (ex, Tier.values.byName(tier as String), set): weight,
     },
     _ => const {},
   };
@@ -205,7 +205,7 @@ final class Prefs {
     'efforts',
     jsonEncode([
       workout,
-      for (final MapEntry(key: (ex, tier), value: (set, weight)) in v.entries)
+      for (final MapEntry(key: (ex, tier, set), value: weight) in v.entries)
         [ex, tier.name, set, weight],
     ]),
   );
