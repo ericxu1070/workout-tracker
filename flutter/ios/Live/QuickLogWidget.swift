@@ -118,7 +118,7 @@ private struct QuickLogView: View {
               .frame(height: 32)
               .accessibilityHidden(true)
             Text(quick.title)
-              .font(.subheadline.weight(.semibold))
+              .font(.footnote.weight(.semibold))
               .foregroundColor(shade.fg)
               .lineLimit(1)
               .minimumScaleFactor(0.6)

@@ -231,6 +231,22 @@ void main() {
     expect(rig.model.state.water, isEmpty);
   });
 
+  testWidgets('quick log water: an open Track menu closes, so Undo is not '
+      'under it', (tester) async {
+    final rig = Rig(log: started());
+    await launch(tester, rig);
+    await tester.tap(find.bySemanticsLabel('Track').last);
+    await settle(tester);
+    expect(find.text('Cardio').hitTestable(), findsOneWidget);
+    rig.alarms.cups = 1;
+    await resume(tester);
+    expect(find.text('Cardio').hitTestable(), findsNothing);
+    expect(cups(rig), hasLength(1));
+    await tester.tap(undoCup());
+    await settle(tester);
+    expect(rig.model.state.water, isEmpty);
+  });
+
   testWidgets('quick log water: a tap during setup waits and is logged once '
       'setup ends', (tester) async {
     final rig = Rig();

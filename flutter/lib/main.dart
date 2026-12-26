@@ -599,6 +599,7 @@ class _RepsilonState extends State<Repsilon>
     if (nav == null || onboarding.step != null) return;
     final cups = [..._cups];
     _cups.clear();
+    if (cups.isNotEmpty) _track.value = false;
     for (final at in cups) {
       unawaited(_logCup(at));
     }
@@ -1010,7 +1011,7 @@ class _RepsilonState extends State<Repsilon>
                             left: 0,
                             right: 0,
                             bottom: Space.sm + TabFrame.space(context),
-                            child: undoBar(),
+                            child: Semantics(container: true, child: undoBar()),
                           ),
                         Positioned.fill(
                           child: CelebrationOverlay(
