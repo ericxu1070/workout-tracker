@@ -4,7 +4,7 @@ Repsilon is an Android app for lifting, cardio, stretching, body weight, food an
 
 ## Install
 
-Android 12 or later. Download the APK from the [latest release](https://github.com/ericxu1070/workout-tracker/releases/latest) and open it. For updates, add `https://github.com/ericxu1070/workout-tracker` in [Obtainium](https://github.com/ImranR98/Obtainium/releases). An app installed as GZCLP or Plateline updates in place, with its log intact.
+Android 12 or later, on a 64-bit ARM phone. Download the APK from the [latest release](https://github.com/ericxu1070/workout-tracker/releases/latest) and open it. For updates, add `https://github.com/ericxu1070/workout-tracker` in [Obtainium](https://github.com/ImranR98/Obtainium/releases). An app installed as GZCLP or Plateline updates in place, with its log intact.
 
 What changed in each version is on the [releases page](https://github.com/ericxu1070/workout-tracker/releases).
 

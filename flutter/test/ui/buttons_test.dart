@@ -1,8 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/sheets.dart';
 import 'package:repsilon/ui/theme.dart';
+
+const _phones = TargetPlatformVariant({
+  TargetPlatform.android,
+  TargetPlatform.iOS,
+});
 
 void main() {
   Future<void> show(WidgetTester tester, Widget child, {double text = 1}) =>
@@ -27,9 +33,8 @@ void main() {
       )
       .height;
 
-  testWidgets('the main button is 52, any other 44, a small one 36', (
-    tester,
-  ) async {
+  testWidgets('the main button is 52, any other 48 on Android and 44 on '
+      'iPhone, a small one 36', (tester) async {
     await show(
       tester,
       Column(
@@ -42,10 +47,11 @@ void main() {
       ),
     );
     expect(painted(tester, 'Start'), 52);
-    expect(painted(tester, 'End'), 44);
+    final android = defaultTargetPlatform == TargetPlatform.android;
+    expect(painted(tester, 'End'), android ? 48 : 44);
     expect(painted(tester, 'Swap'), 36);
     expect(tester.getSize(find.byType(SmallPill)).height, 44);
-  });
+  }, variant: _phones);
 
   testWidgets('two buttons side by side are as high as the taller', (
     tester,
