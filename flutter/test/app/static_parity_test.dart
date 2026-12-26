@@ -113,7 +113,7 @@ void main() {
       expect(colors, contains('"launcher_bg$end">#${hex(p.accent)}<'));
       expect(colors, contains('"launcher_mark$end">#${hex(p.bg)}<'));
     }
-    mark('ic_launcher_monochrome', '#FFFFFFFF');
+    mark('ic_launcher_monochrome', '@color/launcher_plain');
     expect(paths, hasLength(1));
     expect(paths.single, startsWith('M 3.0795036 -16.951804 C'));
     expect(manifest, contains('android:icon="@mipmap/ic_launcher"'));

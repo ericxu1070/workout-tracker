@@ -25,15 +25,7 @@ object AppIcon {
     fun handle(activity: Activity, call: MethodCall, result: MethodChannel.Result) {
         if (call.method != "set" || call.arguments !in ENTRIES) return result.notImplemented()
         try {
-            val tint = call.arguments as String
-            set(activity, tint)
-            activity.splashScreen.setSplashScreenTheme(
-                when (tint) {
-                    "graphite" -> R.style.LaunchTheme_Blue
-                    "pine" -> R.style.LaunchTheme_Teal
-                    else -> R.style.LaunchTheme
-                },
-            )
+            set(activity, call.arguments as String)
             activity.setTaskDescription(TaskDescription())
             result.success(null)
         } catch (e: Exception) {
@@ -52,7 +44,8 @@ object AppIcon {
         }
         val size = context.getSystemService(ActivityManager::class.java).launcherLargeIconSize
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        context.getDrawable(icon)!!.apply { setBounds(0, 0, size, size) }.draw(Canvas(bitmap))
+        // Recents sets a bitmap into an icon shape of its own, so this fills the square and draws the epsilon larger.
+        context.getDrawable(icon)!!.apply { setBounds(-size / 4, -size / 4, size + size / 4, size + size / 4) }.draw(Canvas(bitmap))
         return TaskDescription(now.label, bitmap, context.getColor(page))
     }
 
