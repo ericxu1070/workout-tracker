@@ -117,6 +117,45 @@ class SwapFade extends StatelessWidget {
   );
 }
 
+/// The screens of a guide: the next slides in over the one before, from the
+/// right when [forward]. Give each screen its own key. [child] keeps its state,
+/// such as an open sheet, when Remove animations is switched under it.
+class StepSlide extends StatelessWidget {
+  const StepSlide({super.key, required this.forward, required this.child});
+
+  final bool forward;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = Motion.on(context);
+    final sign = forward ? 1.0 : -1.0;
+    return AnimatedSwitcher(
+      duration: Motion.of(context, const Duration(milliseconds: 300)),
+      // A screen that came in with motion on would still slide out.
+      layoutBuilder: (now, before) => Stack(
+        alignment: Alignment.center,
+        children: [if (on) ...before, ?now],
+      ),
+      transitionBuilder: (screen, animation) => SlideTransition(
+        position:
+            Tween(
+              begin: Offset(screen.key == child.key ? sign : -sign / 3, 0),
+              end: Offset.zero,
+            ).animate(
+              CurvedAnimation(
+                parent: animation,
+                curve: Motion.sheetEase,
+                reverseCurve: Motion.sheetEase.flipped,
+              ),
+            ),
+        child: screen,
+      ),
+      child: child,
+    );
+  }
+}
+
 /// One view swapping for another in place, with a blur: the new one fades
 /// in and sharpens over [Motion.blurIn], and the old one fades out over
 /// [Motion.blurOut] while it blurs at the new one's pace.

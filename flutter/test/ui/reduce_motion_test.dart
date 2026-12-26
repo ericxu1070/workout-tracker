@@ -103,6 +103,30 @@ void main() {
     });
   }
 
+  testWidgets('a guide screen keeps its state when Reduce Motion comes on, and '
+      'the next one replaces it at once', (t) async {
+    Widget guide(String at) => MaterialApp(
+      home: StepSlide(
+        forward: true,
+        child: Material(
+          key: ValueKey('page $at'),
+          child: TextField(key: Key(at)),
+        ),
+      ),
+    );
+    await t.pumpWidget(guide('one'));
+    await t.pumpWidget(guide('two'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'typed');
+    _set(t, const FakeAccessibilityFeatures(reduceMotion: true));
+    await t.pump();
+    expect(find.text('typed'), findsOneWidget);
+
+    await t.pumpWidget(guide('three'));
+    expect(find.byKey(const Key('two')), findsNothing);
+    expect(t.getTopLeft(find.byKey(const Key('three'))).dx, 0);
+  });
+
   for (final still in [false, true]) {
     testWidgets('the edge drag back, still: $still', (t) async {
       await _open(t, _routes['pushed']!);

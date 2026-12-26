@@ -283,7 +283,6 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
     listenable: widget.nav.model,
     builder: (context, _) {
       final p = RepsilonTheme.of(context);
-      final sign = _forward ? 1.0 : -1.0;
       final screens = _screens;
       final page = KeyedSubtree(
         key: ValueKey(_at),
@@ -337,33 +336,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
                     child: MediaQuery.removePadding(
                       context: context,
                       removeTop: true,
-                      child: !Motion.on(context)
-                          ? page
-                          : AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 300),
-                              transitionBuilder: (child, animation) {
-                                final shown = child.key == ValueKey(_at);
-                                return SlideTransition(
-                                  position:
-                                      Tween(
-                                        begin: Offset(
-                                          shown ? sign : -sign / 3,
-                                          0,
-                                        ),
-                                        end: Offset.zero,
-                                      ).animate(
-                                        CurvedAnimation(
-                                          parent: animation,
-                                          curve: Motion.sheetEase,
-                                          reverseCurve:
-                                              Motion.sheetEase.flipped,
-                                        ),
-                                      ),
-                                  child: child,
-                                );
-                              },
-                              child: page,
-                            ),
+                      child: StepSlide(forward: _forward, child: page),
                     ),
                   ),
                 ),
