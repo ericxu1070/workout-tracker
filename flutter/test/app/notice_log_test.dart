@@ -19,7 +19,7 @@ import 'package:repsilon/workout/format.dart';
 
 import '../onboarding/harness.dart'
     show Rig, guard, launch, settle, tapLabel, tapText;
-import '../workout/harness.dart' show lines, shownNumber;
+import '../workout/harness.dart' show answer, lines, shownNumber;
 import 'fakes.dart';
 import 'workout_bar_content_test.dart' show lifting;
 import '../looks.dart' show darkTheme;
@@ -377,7 +377,7 @@ void main() {
       await launch(tester, rig);
       await tapText(tester, 'Start workout');
       await write('Log Squat set 1');
-      await tapText(tester, 'Easy');
+      await answer(tester, 'Easy');
       expect(shownNumber(tester, 'Squat set 2 weight'), '55');
       await write('Clear Squat set 1');
       expect(model.state.active!.sets, isEmpty);

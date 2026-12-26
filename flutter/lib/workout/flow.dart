@@ -348,6 +348,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   String? _undo;
   VoidCallback? _undoRun;
   Timer? _undoTimer;
+  Timer? _justAsked;
   Timer? _tick;
   Stamp? _endAt;
   Stamp? _lastIdle;
@@ -411,11 +412,20 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   void dispose() {
     _tick?.cancel();
     _undoTimer?.cancel();
+    _justAsked?.cancel();
     _keep(false);
     super.dispose();
   }
 
-  void _open(_Ask s) => setState(() => _sheet = _last = s);
+  /// Shows [s]. A question that comes by itself takes no tap for its first
+  /// second, so a second tap meant for Log cannot answer it.
+  void _open(_Ask s) {
+    _justAsked?.cancel();
+    _justAsked = s is _Effort || s is _Warm
+        ? Timer(const Duration(seconds: 1), () => setState(() {}))
+        : null;
+    setState(() => _sheet = _last = s);
+  }
 
   void _close() => setState(() {
     _sheet = null;
@@ -904,10 +914,13 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       child: Stack(
         children: [
           Positioned.fill(child: _page()),
-          Sheet(
-            visible: _sheet != null,
-            onDismiss: _dismiss,
-            children: _content(_sheet ?? _last),
+          AbsorbPointer(
+            absorbing: _sheet != null && (_justAsked?.isActive ?? false),
+            child: Sheet(
+              visible: _sheet != null,
+              onDismiss: _dismiss,
+              children: _content(_sheet ?? _last),
+            ),
           ),
           Sheet(
             visible: idle != null && _sheet == null,
