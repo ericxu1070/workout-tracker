@@ -902,6 +902,9 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
       }
       _dragging = false;
     } else if (!_dragging) {
+      if (_caught(_local(e.position)) != _caught(_local(down.position))) {
+        _resting?.cancel();
+      }
       final slop = computeHitSlop(
         e.kind,
         MediaQuery.gestureSettingsOf(context),

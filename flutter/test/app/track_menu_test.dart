@@ -946,6 +946,33 @@ void main() {
     });
   }
 
+  for (final (name, from, by, steps) in const [
+    ('one quick slide', Offset.zero, Offset(30, -90), 1),
+    ('a slide from its edge', Offset(24, -32), Offset(1.6, -4), 10),
+    ('a slide shorter than a drag', Offset(24, -32), Offset(5, -10), 1),
+  ]) {
+    testWidgets('Track: a finger pressed on Food that leaves it in $name logs '
+        'nothing', (tester) async {
+      final rig = weighed();
+      await launch(tester, rig);
+      await tapTrack(tester);
+      await settle(tester);
+      final g = await tester.startGesture(
+        bubbleRect(tester, 'Food').center + from,
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+      for (var i = 0; i < steps; i++) {
+        await g.moveBy(by);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pump(const Duration(seconds: 1));
+      expect(rig.model.state.water, isEmpty);
+      await g.up();
+      await settle(tester);
+      expect(rig.model.state.water, isEmpty);
+    });
+  }
+
   testWidgets('Track: a screen reader logs the usual cup from Food by name', (
     tester,
   ) async {
