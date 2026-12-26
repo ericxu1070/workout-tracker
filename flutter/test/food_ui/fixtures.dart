@@ -120,9 +120,10 @@ final class FakeCamera implements Lens {
   Future<void> flash(bool on) async {}
 
   @override
-  Future<void> open({required bool front}) async {
+  Future<bool> open({required bool front}) async {
     if (fail) throw StateError('No camera');
     opened++;
+    return true;
   }
 
   @override

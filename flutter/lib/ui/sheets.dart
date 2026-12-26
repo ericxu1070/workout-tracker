@@ -57,7 +57,7 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
     reverseDuration: Motion.scrimOut,
   )..addListener(_redraw);
   final _pane = GlobalKey();
-  final _portal = OverlayPortalController()..show();
+  final _portal = OverlayPortalController();
   double? _pulled;
   bool _leaving = false;
 
@@ -90,7 +90,6 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
   void _open() {
     if (!mounted) return;
     _leaving = false;
-    _portal.show();
     final on = Motion.on(context);
     if (!on) {
       _down.value = 0;
@@ -170,6 +169,9 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
     if (gone || frame != null && !TickerMode.valuesOf(context).enabled) {
       return const SizedBox.shrink();
     }
+    // A portal that left the tree, as when the tab goes out of sight, forgets
+    // that it was shown.
+    if (!_portal.isShowing) _portal.show();
     final pos = _position;
     final media = frame ?? MediaQuery.of(context);
     final sheet = PopScope(

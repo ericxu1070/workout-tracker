@@ -19,7 +19,8 @@ import 'film.dart';
 abstract interface class Lens {
   /// Opens the front camera when [front], else the back one; throws when
   /// the phone has none or the camera is not allowed. The flash is off.
-  Future<void> open({required bool front});
+  /// False when a later [open] or [close] came first: this one opened nothing.
+  Future<bool> open({required bool front});
 
   /// Whether the open camera has a flash [flash] can turn on.
   bool get hasFlash;
@@ -48,6 +49,12 @@ final class PluginLens implements Lens {
   /// another page's must be closed before this one opens, never after.
   static PluginLens? _last;
 
+  /// The cameras still closing, of any lens: the next one opens after them.
+  static Future<void> _closing = Future.value();
+
+  /// Counts each [open] and [close], so an [open] under way sees a later one.
+  var _turn = 0;
+
   CameraController? _camera;
   Future<XFile>? _shot;
 
@@ -55,31 +62,41 @@ final class PluginLens implements Lens {
   var hasFlash = false;
 
   @override
-  Future<void> open({required bool front}) async {
+  Future<bool> open({required bool front}) async {
+    final turn = ++_turn;
     final before = _last;
     _last = this;
-    if (before != this) await before?.close();
-    await close();
-    final want = front ? CameraLensDirection.front : CameraLensDirection.back;
-    final all = await availableCameras();
-    if (_last != this) throw StateError('Another page opened the camera');
-    final camera = CameraController(
-      all.firstWhere((c) => c.lensDirection == want, orElse: () => all.first),
-      ResolutionPreset.veryHigh,
-      enableAudio: false,
-      imageFormatGroup: ImageFormatGroup.jpeg,
-    );
-    _camera = camera;
-    await camera.initialize();
-    // The plugin starts a camera that has a flash on auto. On iOS it refuses
-    // any flash mode, off too, for a camera without one.
     try {
-      await camera.setFlashMode(FlashMode.off);
+      if (before != this) await before?.close();
+      await _shut();
+      final want = front ? CameraLensDirection.front : CameraLensDirection.back;
+      final all = await availableCameras();
+      if (turn != _turn) return false;
+      final camera = CameraController(
+        all.firstWhere((c) => c.lensDirection == want, orElse: () => all.first),
+        ResolutionPreset.veryHigh,
+        enableAudio: false,
+        imageFormatGroup: ImageFormatGroup.jpeg,
+      );
+      _camera = camera;
+      await camera.initialize();
+      if (turn != _turn) return false;
+      // The plugin starts a camera that has a flash on auto. On iOS it refuses
+      // any flash mode, off too, for a camera without one.
       // shortcut: the plugin cannot say on Android, so only the back camera
       // counts; ask CameraCharacteristics if a phone without one turns up.
-      hasFlash = !Platform.isAndroid || !front;
-    } on CameraException {
-      hasFlash = false;
+      var flash = !Platform.isAndroid || !front;
+      try {
+        await camera.setFlashMode(FlashMode.off);
+      } on CameraException {
+        flash = false;
+      }
+      if (turn != _turn) return false;
+      hasFlash = flash;
+      return true;
+    } on Object {
+      if (turn != _turn) return false;
+      rethrow;
     }
   }
 
@@ -118,13 +135,23 @@ final class PluginLens implements Lens {
   }
 
   @override
-  Future<void> close() async {
-    final c = _camera;
+  Future<void> close() {
+    _turn++;
+    return _shut();
+  }
+
+  /// Closes the open camera once a photo being taken is done.
+  Future<void> _shut() {
+    final (c, shot) = (_camera, _shot);
     _camera = null;
-    await _shot
-        ?.then<void>((_) {}, onError: (_) {})
-        .timeout(const Duration(seconds: 3), onTimeout: () {});
-    await c?.dispose();
+    final done = _closing.then((_) async {
+      await shot
+          ?.then<void>((_) {}, onError: (_) {})
+          .timeout(const Duration(seconds: 3), onTimeout: () {});
+      await c?.dispose();
+    });
+    _closing = done.then((_) {}, onError: (_) {});
+    return done;
   }
 }
 
@@ -316,9 +343,8 @@ class _CameraViewState extends State<CameraView> {
       _failed = false;
     });
     try {
-      await widget.lens.open(front: _front);
-      if (!mounted) return await widget.lens.close();
-      setState(() => _ready = true);
+      final open = await widget.lens.open(front: _front);
+      if (mounted && open) setState(() => _ready = true);
     } on Object {
       if (mounted) setState(() => _failed = true);
     }
