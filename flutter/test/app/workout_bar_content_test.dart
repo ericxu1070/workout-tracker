@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/app/notice_log.dart' show noticeNext;
 import 'package:repsilon/app/workout_bar.dart';
 import 'package:repsilon/demo/demo_log.dart';
 import 'package:repsilon/log/app_state.dart' show Exercise;
@@ -401,7 +402,7 @@ void main() {
     await rig.model.apply(Commands.startTop(rig.model.state, now));
     expect(rig.model.state.active?.clock, isFalse);
     expect(rig.alarms.workout, isNull);
-    expect(noticeNext(rig.model.state, rig.prefs, now), isNull);
+    expect(noticeNext(rig.model.state, rig.prefs), isNull);
     await rig.model.apply(Commands.endTop(rig.model.state, now, 0));
     for (var m = Commands.missingWeight(rig.model.state); m != null;) {
       await rig.model.apply(Commands.startingWeight(rig.model.state, m, 60));
@@ -417,7 +418,10 @@ void main() {
     await rig.model.resumed();
     final a = rig.model.state.active!;
     final ex = rig.model.state.sessionExercises().first;
-    expect(rig.alarms.next, '${ex.name} · ${setDetail(ex, 2, hold: false)}');
+    expect(
+      rig.alarms.next,
+      '${ex.name} set 2 · ${setDetail(ex, 2, hold: false)}',
+    );
     await rig.model.apply(
       Commands.logSet(
         rig.model.state,
@@ -430,6 +434,9 @@ void main() {
       ),
     );
     expect(rig.alarms.workout?.id, a.id);
-    expect(rig.alarms.next, '${ex.name} · ${setDetail(ex, 3, hold: false)}');
+    expect(
+      rig.alarms.next,
+      '${ex.name} set 3 · ${setDetail(ex, 3, hold: false)}',
+    );
   });
 }
