@@ -529,7 +529,7 @@ class _WeekStrip extends StatelessWidget {
                           height: dot,
                           alignment: Alignment.center,
                           decoration: ShapeDecoration(
-                            color: on ? p.kinds.lift : Shades.clear,
+                            color: on ? p.trained : Shades.clear,
                             shape: CircleBorder(
                               side: isToday
                                   ? BorderSide(
@@ -542,11 +542,7 @@ class _WeekStrip extends StatelessWidget {
                           child: Txt(
                             '${d.day}',
                             TextStyles.tabularOf(TextStyles.footnote),
-                            color: on
-                                ? p.kinds.on
-                                : d.isAfter(today)
-                                ? p.fg3
-                                : p.fg,
+                            color: !on && d.isAfter(today) ? p.fg3 : p.fg,
                             maxLines: 1,
                           ),
                         ),

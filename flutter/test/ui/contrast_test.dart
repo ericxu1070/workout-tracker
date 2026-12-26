@@ -38,9 +38,10 @@ void main() {
   });
 
   test('history.week.kind-colors: each kind mark clears 3:1 on page and '
-      'card, and its day number 4.5:1', () {
+      'card, and lifting is the accent', () {
     for (final p in themes) {
       final k = p.kinds;
+      expect(k.lift, p.accent, reason: p.id);
       for (final (name, c) in [
         ('lift', k.lift),
         ('cardio', k.cardio),
@@ -48,7 +49,6 @@ void main() {
       ]) {
         check(p, '$name on page', c, p.bg, 3);
         check(p, '$name on card', c, p.elevated, 3);
-        check(p, 'day number on $name', k.on, c, 4.5);
       }
     }
   });
@@ -131,6 +131,17 @@ void main() {
     }
   });
 
+  test('a trained day reads on its tint, inside today\'s ring', () {
+    for (final p in themes) {
+      expect(alphaOf(p.trained), greaterThan(alphaOf(p.stepPill)));
+      final day = over(p.trained, p.elevated);
+      check(p, 'day number on a trained day', p.fg, day, 4.5);
+      check(p, 'ring of today on a trained day', p.accent, day, 3);
+      check(p, 'ring of today on the card', p.accent, p.elevated, 3);
+      check(p, 'step number on its disc', p.onAccent, p.accent, 4.5);
+    }
+  });
+
   test('control states and chart marks clear 3:1', () {
     for (final p in themes) {
       for (final s in [p.bg, p.elevated]) {
@@ -206,7 +217,11 @@ void main() {
     for (final p in themes) {
       final k = p.kinds;
       final hues = [k.lift, k.cardio, k.stretch];
-      expect(hues.toSet(), hasLength(3), reason: p.id);
+      for (final (i, a) in hues.indexed) {
+        for (final b in hues.skip(i + 1)) {
+          expect(oklabDistance(a, b), greaterThan(0.18), reason: p.id);
+        }
+      }
       for (final c in hues) {
         for (final s in [p.bg, p.elevated]) {
           check(p, 'kind mark on surface', c, s, 3);
