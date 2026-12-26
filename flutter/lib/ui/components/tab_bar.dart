@@ -571,7 +571,7 @@ class RenderSheetGate extends RenderProxyBox {
     if (_open.isEmpty) return;
     config
       ..isSemanticBoundary = true
-      ..traversalParentIdentifier = _open.last.portal.currentState;
+      ..traversalParentIdentifier = _open.last.portal;
   }
 
   @override
@@ -580,21 +580,18 @@ class RenderSheetGate extends RenderProxyBox {
   }
 }
 
-/// Tells the [SheetGate] above it that the [Sheet] in [portal] is [open].
+/// The child of a [Sheet]'s [OverlayPortal]: tells the [SheetGate] above it
+/// that the sheet is [open].
 class SheetPlace extends SingleChildRenderObjectWidget {
-  const SheetPlace({
-    super.key,
-    required this.open,
-    required this.portal,
-    required super.child,
-  });
+  const SheetPlace({super.key, required this.open});
 
   final bool open;
-  final GlobalKey portal;
 
   @override
-  RenderSheetPlace createRenderObject(BuildContext context) =>
-      RenderSheetPlace(open, portal);
+  RenderSheetPlace createRenderObject(BuildContext context) => RenderSheetPlace(
+    open,
+    context.findAncestorStateOfType<State<OverlayPortal>>()!,
+  );
 
   @override
   void updateRenderObject(
@@ -606,7 +603,7 @@ class SheetPlace extends SingleChildRenderObjectWidget {
 class RenderSheetPlace extends RenderProxyBox {
   RenderSheetPlace(this._open, this.portal);
 
-  final GlobalKey portal;
+  final State<OverlayPortal> portal;
   RenderSheetGate? _gate;
   bool _open;
   set open(bool open) {

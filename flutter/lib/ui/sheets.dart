@@ -51,7 +51,6 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
   )..addListener(_redraw);
   final _pane = GlobalKey();
   final _portal = OverlayPortalController()..show();
-  final _portalKey = GlobalKey();
   double? _pulled;
   bool _leaving = false;
 
@@ -259,14 +258,10 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
     );
     return frame == null
         ? BlockSemantics(blocking: widget.visible, child: sheet)
-        : SheetPlace(
-            open: widget.visible,
-            portal: _portalKey,
-            child: OverlayPortal(
-              key: _portalKey,
-              controller: _portal,
-              overlayChildBuilder: (_) => MediaQuery(data: frame, child: sheet),
-            ),
+        : OverlayPortal(
+            controller: _portal,
+            overlayChildBuilder: (_) => MediaQuery(data: frame, child: sheet),
+            child: SheetPlace(open: widget.visible),
           );
   }
 }
