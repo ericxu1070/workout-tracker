@@ -89,6 +89,47 @@ final class RunnerTests: XCTestCase {
   }
 
   @available(iOS 16.1, *)
+  func testANoticeFromAnOlderVersionKeepsWorkingWithoutColors() async throws {
+    struct Old: Codable {
+      let title: String
+      let start: Date
+      var next: String?
+      var rest: LiveAttributes.Rest?
+      var log: LiveAttributes.SetButton?
+      var undo: LiveAttributes.SetButton?
+      var lost: Bool?
+    }
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+    let log = LiveAttributes.SetButton(label: "Log 5", tap: "log|1")
+    let old = try JSONEncoder().encode(Old(title: "Workout A", start: start, next: "Squat", log: log))
+    let state = try JSONDecoder().decode(LiveAttributes.ContentState.self, from: old)
+    XCTAssertEqual(
+      state, LiveAttributes.ContentState(title: "Workout A", start: start, next: "Squat", log: log))
+    XCTAssertNil(state.colors)
+  }
+
+  @available(iOS 16.1, *)
+  func testTheNoticeKeepsItsColorsThroughARestAndALostTap() async {
+    let sent = ["bg": 0, "fg": 0xF5F5F7, "fg2": 0xA1A1A6, "accent": 0x2A94FF]
+    let colors = Notices.colors(sent)
+    XCTAssertEqual(
+      colors, LiveAttributes.Colors(bg: 0, fg: 0xF5F5F7, fg2: 0xA1A1A6, accent: 0x2A94FF))
+    XCTAssertNil(Notices.colors(["accent": 0x2A94FF]))
+    XCTAssertNil(Notices.colors(nil))
+    var shown: [LiveAttributes.ContentState?] = []
+    let notices = LiveNotices(onScreen: { nil }, show: { _, state in shown.append(state) })
+    await MainActor.run {
+      notices.syncWorkout(title: "Workout A", start: Date(), next: nil, colors: colors)
+      notices.startRest(end: Date().addingTimeInterval(60), label: "Squat set 1")
+      notices.syncCardio(name: "Run", start: Date(), colors: colors)
+    }
+    await notices.tap("log|1", on: nil, within: 60)
+    XCTAssertEqual(shown.map { $0?.colors }, [colors, colors, colors, colors])
+    XCTAssertNotNil(shown[1]?.rest)
+    XCTAssertEqual(shown.last??.lost, true)
+  }
+
+  @available(iOS 16.1, *)
   func testATapGoesToTheAppAndEndsWithNoAnswer() async {
     let app = Messenger()
     let channel = FlutterMethodChannel(name: "test", binaryMessenger: app)

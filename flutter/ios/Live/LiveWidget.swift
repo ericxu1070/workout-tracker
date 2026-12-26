@@ -20,11 +20,19 @@ struct LiveWidgets: WidgetBundle {
   }
 }
 
-private enum Shade {
-  static let bg = Color(red: 0x18 / 255, green: 0x18 / 255, blue: 0x19 / 255)
-  static let fg = Color(red: 0xDE / 255, green: 0xDE / 255, blue: 0xE0 / 255)
-  static let fg2 = Color(red: 0xB1 / 255, green: 0xB1 / 255, blue: 0xB3 / 255)
-  static let accent = Color(red: 0xB3 / 255, green: 0x9F / 255, blue: 0xFF / 255)
+@available(iOS 16.1, *)
+private struct Shade {
+  let bg: Color
+  let fg: Color
+  let fg2: Color
+  let accent: Color
+
+  init(_ colors: LiveAttributes.Colors) {
+    bg = WidgetShade.rgb(colors.bg)
+    fg = WidgetShade.rgb(colors.fg)
+    fg2 = WidgetShade.rgb(colors.fg2)
+    accent = WidgetShade.rgb(colors.accent)
+  }
 }
 
 @available(iOS 16.1, *)
@@ -41,8 +49,8 @@ struct LiveWidget: Widget {
         SetButtons(context)
       }
       .padding(16)
-      .activityBackgroundTint(Shade.bg)
-      .activitySystemActionForegroundColor(Shade.fg)
+      .activityBackgroundTint(context.shade.bg)
+      .activitySystemActionForegroundColor(context.shade.fg)
       .widgetURL(context.link)
     } dynamicIsland: { context in
       DynamicIsland {
@@ -71,6 +79,8 @@ struct LiveWidget: Widget {
 extension ActivityViewContext<LiveAttributes> {
   fileprivate var link: URL { AppLink.url(attributes.kind.rawValue) }
 
+  fileprivate var shade: Shade { Shade(state.colors ?? .iris) }
+
   fileprivate var over: Bool {
     guard #available(iOS 16.2, *) else { return false }
     return state.rest != nil && isStale
@@ -85,7 +95,7 @@ private struct Mark: View {
 
   var body: some View {
     Image(systemName: context.attributes.kind == .workout ? "dumbbell.fill" : "figure.run")
-      .foregroundColor(Shade.accent)
+      .foregroundColor(context.shade.accent)
       .accessibilityLabel(context.state.title)
   }
 }
@@ -97,7 +107,7 @@ private struct Title: View {
   init(_ context: ActivityViewContext<LiveAttributes>) { self.context = context }
 
   var body: some View {
-    Text(context.state.title).font(.headline).foregroundColor(Shade.fg).lineLimit(1)
+    Text(context.state.title).font(.headline).foregroundColor(context.shade.fg).lineLimit(1)
   }
 }
 
@@ -111,7 +121,7 @@ private struct Elapsed: View {
     Text(context.state.start, style: .timer)
       .font(context.attributes.kind == .workout ? .subheadline : .title2.weight(.semibold))
       .monospacedDigit()
-      .foregroundColor(context.attributes.kind == .workout ? Shade.fg2 : Shade.accent)
+      .foregroundColor(context.attributes.kind == .workout ? context.shade.fg2 : context.shade.accent)
       .multilineTextAlignment(.trailing)
       .lineLimit(1)
       .minimumScaleFactor(0.5)
@@ -128,15 +138,16 @@ private struct Next: View {
   var body: some View {
     if context.attributes.kind == .workout {
       HStack(alignment: .firstTextBaseline) {
-        Text(context.state.next ?? "").font(.subheadline).foregroundColor(Shade.fg)
+        Text(context.state.next ?? "").font(.subheadline).foregroundColor(context.shade.fg)
           .lineLimit(2).minimumScaleFactor(0.7)
         Spacer()
         if context.over {
-          Text("Rest over").font(.title3.weight(.semibold)).foregroundColor(Shade.accent)
+          Text("Rest over").font(.title3.weight(.semibold)).foregroundColor(context.shade.accent)
         } else if let rest = context.state.rest {
           HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text("Rest").font(.subheadline).foregroundColor(Shade.fg2)
-            Countdown(rest).font(.title2.weight(.semibold)).frame(width: 72, alignment: .trailing)
+            Text("Rest").font(.subheadline).foregroundColor(context.shade.fg2)
+            Countdown(rest, context.shade.accent).font(.title2.weight(.semibold))
+              .frame(width: 72, alignment: .trailing)
           }
         }
       }
@@ -152,14 +163,14 @@ private struct SetButtons: View {
 
   var body: some View {
     if context.state.lost == true {
-      Link(destination: context.link) { label("Not saved: open workout", Shade.accent) }
+      Link(destination: context.link) { label("Not saved: open workout", context.shade.accent) }
     } else if #available(iOS 17.0, *), context.state.log != nil || context.state.undo != nil {
       HStack(spacing: 8) {
         if let log = context.state.log {
-          Button(intent: TapSet(log.tap)) { label(log.label, Shade.accent) }
+          Button(intent: TapSet(log.tap)) { label(log.label, context.shade.accent) }
         }
         if let undo = context.state.undo {
-          Button(intent: TapSet(undo.tap)) { label(undo.label, Shade.fg) }
+          Button(intent: TapSet(undo.tap)) { label(undo.label, context.shade.fg) }
             .frame(maxWidth: context.state.log == nil ? .infinity : 104)
         }
       }
@@ -172,7 +183,7 @@ private struct SetButtons: View {
       .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
       .padding(.horizontal, 8)
       .frame(maxWidth: .infinity, minHeight: 44)
-      .background(Shade.fg.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+      .background(context.shade.fg.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
   }
 }
 
@@ -184,15 +195,15 @@ private struct Clock: View {
 
   var body: some View {
     if context.over {
-      Text("Rest over").font(.caption2.weight(.semibold)).foregroundColor(Shade.accent)
+      Text("Rest over").font(.caption2.weight(.semibold)).foregroundColor(context.shade.accent)
         .lineLimit(1).minimumScaleFactor(0.5)
     } else if let rest = context.state.rest {
-      Countdown(rest)
+      Countdown(rest, context.shade.accent)
     } else {
       Text(context.state.start, style: .timer)
         .monospacedDigit()
         .multilineTextAlignment(.trailing)
-        .foregroundColor(Shade.fg)
+        .foregroundColor(context.shade.fg)
     }
   }
 }
@@ -200,13 +211,17 @@ private struct Clock: View {
 @available(iOS 16.1, *)
 private struct Countdown: View {
   let rest: LiveAttributes.Rest
+  let color: Color
 
-  init(_ rest: LiveAttributes.Rest) { self.rest = rest }
+  init(_ rest: LiveAttributes.Rest, _ color: Color) {
+    self.rest = rest
+    self.color = color
+  }
 
   var body: some View {
     Text(timerInterval: rest.start...rest.end, countsDown: true)
       .monospacedDigit()
       .multilineTextAlignment(.trailing)
-      .foregroundColor(Shade.accent)
+      .foregroundColor(color)
   }
 }

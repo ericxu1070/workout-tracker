@@ -85,7 +85,7 @@ struct WidgetShade {
     accent = dark ? WidgetShade.rgb(0xB39FFF) : WidgetShade.rgb(0x6647C0)
   }
 
-  private static func rgb(_ hex: Int) -> Color {
+  static func rgb(_ hex: Int) -> Color {
     Color(
       red: Double(hex >> 16) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
   }
