@@ -63,7 +63,7 @@ class ExercisesScreen extends StatefulWidget {
 }
 
 /// What the Exercises tab searches for and filters by, kept while the app
-/// runs, as `MainActivity.kt` keeps `exercisesQuery` and `exercisesFilter`.
+/// runs, as `AppActivity.kt` keeps `exercisesQuery` and `exercisesFilter`.
 abstract final class ExercisesFind {
   static var query = '';
   static var filter = const LibraryFilter();

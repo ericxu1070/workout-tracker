@@ -12,6 +12,7 @@ import '../log/water.dart';
 import '../log/commands.dart';
 import '../log/picks.dart';
 import '../log/time.dart';
+import '../platform/app_icon.dart';
 import '../platform/features.dart';
 import '../remind/habit.dart';
 import '../settings/prefs.dart' hide Mode, Tint, Theme;
@@ -623,7 +624,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const GroupHeader('Theme'),
       ThemeControls(
         theme: theme,
-        onTheme: (a) => _set((p) => saveAppearance(p, a)),
+        onTheme: (a) {
+          _set((p) => saveAppearance(p, a));
+          if (a.tint != theme.tint) showAppIcon(a.tint);
+        },
       ),
       const GroupHeader('Gender'),
       Group(

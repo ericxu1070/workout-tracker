@@ -39,7 +39,7 @@ class CardioNoticeTest {
         val stop = n.notification.actions.single()
         assertEquals("Stop", stop.title)
         assertEquals(CardioNotice.ACTION_STOP, shadowOf(stop.actionIntent).savedIntent.action)
-        assertEquals(MainActivity::class.java.name, shadowOf(stop.actionIntent).savedIntent.component!!.className)
+        assertEquals(AppActivity::class.java.name, shadowOf(stop.actionIntent).savedIntent.component!!.className)
     }
 
     @Test fun theStopActionReachesTheAppOnce() {

@@ -12,7 +12,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMethodCodec
 
-class MainActivity : FlutterActivity() {
+class AppActivity : FlutterActivity() {
     private val permissionReplies = mutableListOf<MethodChannel.Result>()
     private val folderReplies = mutableListOf<MethodChannel.Result>()
     private val galleryReplies = mutableListOf<MethodChannel.Result>()
@@ -57,6 +57,7 @@ class MainActivity : FlutterActivity() {
         MethodChannel(messenger, Share.CHANNEL).setMethodCallHandler { call, result -> Share.handle(this, call, result) }
         MethodChannel(messenger, Links.CHANNEL).setMethodCallHandler { call, result -> Links.handle(this, call, result) }
         MethodChannel(messenger, PassWidgets.CHANNEL).setMethodCallHandler { call, result -> PassWidgets.handle(applicationContext, call, result) }
+        MethodChannel(messenger, AppIcon.CHANNEL).setMethodCallHandler { call, result -> AppIcon.handle(applicationContext, call, result) }
         MethodChannel(messenger, Screen.CHANNEL).setMethodCallHandler { call, result -> Screen.handle(window, call, result) }
         MethodChannel(messenger, Files.CHANNEL, StandardMethodCodec.INSTANCE, messenger.makeBackgroundTaskQueue()).setMethodCallHandler { call, result ->
             when (call.method) {

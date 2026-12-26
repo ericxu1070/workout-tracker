@@ -153,6 +153,19 @@ final class Channels {
     FlutterMethodChannel(name: "dev.gzclp.tracker/screen", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in Screen.shared.handle(call, result) }
 
+    FlutterMethodChannel(name: "dev.gzclp.tracker/app_icon", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in
+        let icons: [String: String?] = ["iris": nil, "graphite": "AppIconGraphite", "pine": "AppIconPine"]
+        guard call.method == "set", let tint = call.arguments as? String, let icon = icons[tint] else {
+          return result(FlutterMethodNotImplemented)
+        }
+        guard UIApplication.shared.alternateIconName != icon else { return result(nil) }
+        UIApplication.shared.setAlternateIconName(icon) { error in
+          let failed = error.map { FlutterError(code: "icon", message: $0.localizedDescription, details: nil) }
+          DispatchQueue.main.async { result(failed) }
+        }
+      }
+
     FlutterMethodChannel(name: "dev.gzclp.tracker/widgets", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in
         guard call.method == "passes", let list = call.arguments as? [[String: Any]] else {
