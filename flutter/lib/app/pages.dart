@@ -459,6 +459,7 @@ final class Pages {
   Future<void> _pushPhotos(
     BuildContext context,
     WidgetBuilder page, {
+    String? name,
     Offset? from,
   }) async {
     if (_waiting) return;
@@ -468,7 +469,7 @@ final class Pages {
       _waiting = false;
       if (!context.mounted) return;
     }
-    return _push(context, page, from: from);
+    return _push(context, page, name: name, from: from);
   }
 
   Future<void> _push(
@@ -648,10 +649,17 @@ final class Pages {
     );
   });
 
+  /// The food page's route name.
+  static const foodName = 'food';
+
+  /// True asks the food page for its camera, once: the page open now or the
+  /// next to open sets it back to false.
+  final shootFood = ValueNotifier(false);
+
   /// Home's Meals and Track's Food: the day's water, packaged food and
   /// meals.
   Future<void> food(BuildContext context, {Offset? from}) =>
-      _pushPhotos(context, from: from, (context) {
+      _pushPhotos(context, name: foodName, from: from, (context) {
         final prefs = model.prefs;
         final kit = foods;
         final cup = this.cup();
@@ -667,6 +675,7 @@ final class Pages {
           pickTime: (at) => pickTime(context, at),
           lookup: kit.lookup,
           lens: kit.lens,
+          shoot: shootFood,
           learn: kit.learn,
           forget: kit.forget,
           scanNoticeSeen: prefs.scanNoticeSeen,
