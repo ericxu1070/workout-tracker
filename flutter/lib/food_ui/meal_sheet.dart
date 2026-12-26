@@ -46,12 +46,17 @@ String kcalText(int low, int high) =>
   );
 }
 
-/// The sum of [meals]' confirmed calories, or null when none is confirmed.
+/// The sum of [meals]' confirmed calories and those of the foods logged
+/// [again] with no photo, or null when none is confirmed.
 (int, int)? groupKcal(
   Iterable<Meal> meals,
-  Map<String, FoodEstimate> confirmed,
-) {
-  final all = [for (final m in meals) ?mealKcal(m, confirmed)];
+  Map<String, FoodEstimate> confirmed, [
+  Iterable<FoodEstimate> again = const [],
+]) {
+  final all = [
+    for (final m in meals) ?mealKcal(m, confirmed),
+    for (final e in again) (e.kcalLow, e.kcalHigh),
+  ];
   if (all.isEmpty) return null;
   return (all.fold(0, (s, k) => s + k.$1), all.fold(0, (s, k) => s + k.$2));
 }

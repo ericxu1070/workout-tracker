@@ -1,3 +1,4 @@
+import '../log/app_state.dart';
 import '../log/events.dart';
 import '../log/kotlin.dart';
 import '../log/streak.dart';
@@ -61,6 +62,53 @@ FoodEstimate again(Usual usual, String photo) => FoodEstimate(
   kcalHigh: usual.last.kcalHigh,
   confirmed: true,
 );
+
+/// The scan name for a food eaten at [at] with no photo: a second later while
+/// another food holds that second, removed ones included, so none ever
+/// replaces another.
+String freeScanName(AppState state, Stamp at) {
+  var t = Stamp(at.date, at.secondOfDay, at.offset);
+  while (state.foodEstimates.containsKey(FoodLog.scanName(t))) {
+    t = t.plusSeconds(1);
+  }
+  return FoodLog.scanName(t);
+}
+
+/// [usual] eaten again at [at] with no photo, as last time.
+FoodEstimate againAt(AppState state, Usual usual, Stamp at) => FoodEstimate(
+  meal: freeScanName(state, at),
+  label: usual.last.label,
+  kcalLow: usual.last.kcalLow,
+  kcalHigh: usual.last.kcalHigh,
+  confirmed: true,
+  barcode: usual.last.barcode,
+  brand: usual.last.brand,
+  servings: usual.last.servings,
+);
+
+/// The usual foods at [now]'s time of day, and whether each was eaten since
+/// it began. Today's do not change which they are, so the list holds still
+/// as they are logged.
+List<({Usual usual, bool eaten})> usualNow(
+  Iterable<FoodEstimate> all,
+  Stamp now,
+) {
+  final group = MealGroup.of(now);
+  final today = foodDay(now);
+  final before = <FoodEstimate>[];
+  final had = <String>{};
+  for (final (:at, :est) in eaten(all)) {
+    if (foodDay(at).isBefore(today)) {
+      before.add(est);
+    } else if (foodDay(at) == today && MealGroup.of(at) == group) {
+      had.add(_key(est.label));
+    }
+  }
+  return [
+    for (final u in usualFoods(before, group))
+      (usual: u, eaten: had.contains(_key(u.last.label))),
+  ];
+}
 
 int _middle(List<int> xs) {
   final s = [...xs]..sort();

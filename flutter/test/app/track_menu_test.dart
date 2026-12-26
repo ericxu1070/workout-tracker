@@ -11,6 +11,7 @@ import 'package:repsilon/exercises/weigh_in.dart';
 import 'package:repsilon/food_ui/food_screen.dart';
 import 'package:repsilon/home/home_screen.dart';
 import 'package:repsilon/log/commands.dart';
+import 'package:repsilon/log/water.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/stretch_ui/stretch_screen.dart';
 import 'package:repsilon/ui/components.dart';
@@ -636,12 +637,13 @@ void main() {
     await launch(tester, weighed());
     final g = await hold(tester);
     final m = motion(tester);
-    final food = bubbleRect(tester, 'Food').center;
+    final stretch = bubbleRect(tester, 'Stretch').center;
     final out =
-        (food - trackCenter(tester)) / (food - trackCenter(tester)).distance;
+        (stretch - trackCenter(tester)) /
+        (stretch - trackCenter(tester)).distance;
     const edge = Sizes.bubble / 2 + 16;
     Future<void> to(double d) async {
-      await g.moveTo(food + out * d);
+      await g.moveTo(stretch + out * d);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
     }
@@ -649,18 +651,18 @@ void main() {
     int ticks() => calls.where((c) => c == tickHaptic).length;
     await to(edge + 30);
     expect(ticks(), 0);
-    expect(scaleOf(tester, 'Food'), lessThan(1.3));
-    expect(m.pull(at('Food')).distance, greaterThan(1));
+    expect(scaleOf(tester, 'Stretch'), lessThan(1.3));
+    expect(m.pull(at('Stretch')).distance, greaterThan(1));
 
     await to(edge - 2);
     expect(ticks(), 1);
-    expect(scaleOf(tester, 'Food'), closeTo(1.45, 0.001));
-    expect(m.pull(at('Food')).distance, closeTo(0, 0.01));
-    final round = bubbleRect(tester, 'Food');
+    expect(scaleOf(tester, 'Stretch'), closeTo(1.45, 0.001));
+    expect(m.pull(at('Stretch')).distance, closeTo(0, 0.01));
+    final round = bubbleRect(tester, 'Stretch');
     expect(round.width, closeTo(round.height, 0.01));
     expect(round.width, closeTo(Sizes.bubble * 1.45, 0.01));
-    final finger = food + out * (edge - 2);
-    for (final l in labels.where((l) => l != 'Food')) {
+    final finger = stretch + out * (edge - 2);
+    for (final l in labels.where((l) => l != 'Stretch')) {
       expect(scaleOf(tester, l), 1, reason: l);
       final p = m.pull(at(l));
       final want = finger - bubbleRect(tester, l).center;
@@ -676,17 +678,17 @@ void main() {
     );
 
     await to(edge + 10);
-    expect(scaleOf(tester, 'Food'), closeTo(1.45, 0.001));
+    expect(scaleOf(tester, 'Stretch'), closeTo(1.45, 0.001));
     expect(ticks(), 1);
     await to(edge + 14);
-    expect(scaleOf(tester, 'Food'), lessThan(1.3));
+    expect(scaleOf(tester, 'Stretch'), lessThan(1.3));
     await to(edge + 4);
-    expect(scaleOf(tester, 'Food'), lessThan(1.3));
+    expect(scaleOf(tester, 'Stretch'), lessThan(1.3));
     expect(ticks(), 1);
     await g.up();
     await settle(tester);
     expect(trackScrim, findsNothing);
-    expect(find.byType(FoodScreen), findsNothing);
+    expect(find.byType(StretchScreen), findsNothing);
   });
 
   testWidgets('Track: Workout\'s three stay while the finger is on Workout, '
@@ -782,8 +784,8 @@ void main() {
       await g.moveTo(Offset.lerp(const Offset(60, 160), food, k / 12)!);
       await tester.pump(const Duration(milliseconds: 16));
     }
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(scaleOf(tester, 'Food'), closeTo(1.45, 0.001));
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(scaleOf(tester, 'Food'), closeTo(1.45, 0.01));
     await g.up();
     await settle(tester);
     expect(find.byType(FoodScreen), findsOneWidget);
@@ -904,6 +906,89 @@ void main() {
     await g.moveTo(const Offset(180, 100));
     await g.up();
     await settle(tester);
+  });
+
+  for (final held in [true, false]) {
+    testWidgets('Track: a finger resting on Food, '
+        '${held ? 'held from the +' : 'pressed after a tap'}, logs one usual '
+        'cup, closes the menu and offers Undo; lifting then opens nothing', (
+      tester,
+    ) async {
+      final rig = weighed();
+      await launch(tester, rig);
+      final calls = platformCalls(tester);
+      TestGesture g;
+      if (held) {
+        g = await hold(tester);
+        await g.moveTo(bubbleRect(tester, 'Food').center);
+      } else {
+        await tapTrack(tester);
+        await settle(tester);
+        g = await tester.startGesture(bubbleRect(tester, 'Food').center);
+      }
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 480));
+      expect(rig.model.state.water, isEmpty);
+      await tester.pump(const Duration(milliseconds: 40));
+      await tester.pump(const Duration(seconds: 2));
+      expect(rig.model.state.water.values.single.ml, WaterLog.defaultCupMl);
+      expect(haptics(calls).last, releaseHaptic);
+      expect(trackScrim, findsNothing);
+      await g.moveBy(const Offset(0, -60));
+      await g.up();
+      await settle(tester);
+      expect(rig.model.state.water, hasLength(1));
+      expect(nav(tester).canPop(), isFalse);
+      expect(find.text('Logged 250 ml'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(rig.model.state.water, isEmpty);
+    });
+  }
+
+  for (final (name, from, by, steps) in const [
+    ('one quick slide', Offset.zero, Offset(30, -90), 1),
+    ('a slide from its edge', Offset(24, -32), Offset(1.6, -4), 10),
+    ('a slide shorter than a drag', Offset(24, -32), Offset(5, -10), 1),
+  ]) {
+    testWidgets('Track: a finger pressed on Food that leaves it in $name logs '
+        'nothing', (tester) async {
+      final rig = weighed();
+      await launch(tester, rig);
+      await tapTrack(tester);
+      await settle(tester);
+      final g = await tester.startGesture(
+        bubbleRect(tester, 'Food').center + from,
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+      for (var i = 0; i < steps; i++) {
+        await g.moveBy(by);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pump(const Duration(seconds: 1));
+      expect(rig.model.state.water, isEmpty);
+      await g.up();
+      await settle(tester);
+      expect(rig.model.state.water, isEmpty);
+    });
+  }
+
+  testWidgets('Track: a screen reader logs the usual cup from Food by name', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final rig = weighed();
+    await launch(tester, rig);
+    await tapTrack(tester);
+    await settle(tester);
+    tester.semantics.customAction(
+      find.semantics.byLabel('Food').last,
+      const CustomSemanticsAction(label: 'Log your usual cup of water'),
+    );
+    await settle(tester);
+    expect(rig.model.state.water, hasLength(1));
+    expect(trackScrim, findsNothing);
+    semantics.dispose();
   });
 
   testWidgets('Track: a finger lifted on Quick log opens Quick log over the '
