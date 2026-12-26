@@ -109,14 +109,9 @@ void main() {
         expect(icon, contains(layer));
       }
       mark('ic_launcher${end}_foreground', '@color/launcher_mark$end');
-      for (final (values, bg, mark) in [
-        ('values', p.accent, p.bg),
-        ('values-night', p.bg, p.accent),
-      ]) {
-        final colors = read('$values/colors.xml');
-        expect(colors, contains('"launcher_bg$end">#${hex(bg)}<'));
-        expect(colors, contains('"launcher_mark$end">#${hex(mark)}<'));
-      }
+      final colors = read('values/colors.xml');
+      expect(colors, contains('"launcher_bg$end">#${hex(p.accent)}<'));
+      expect(colors, contains('"launcher_mark$end">#${hex(p.bg)}<'));
     }
     mark('ic_launcher_monochrome', '#FFFFFFFF');
     expect(paths, hasLength(1));

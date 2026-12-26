@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="launcher_bg">#181819</color>
-    <color name="launcher_mark">#B39FFF</color>
-    <color name="launcher_bg_blue">#000000</color>
-    <color name="launcher_mark_blue">#2A94FF</color>
-    <color name="launcher_bg_teal">#1B1813</color>
-    <color name="launcher_mark_teal">#49D9B9</color>
-</resources>
