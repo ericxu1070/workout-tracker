@@ -93,7 +93,7 @@ void main() {
       expect(find.textContaining('1 photo'), findsNothing);
       await tapText(tester, 'Progress photos');
       expect(find.byType(ProgressScreen), findsOneWidget);
-      expect(find.text('No progress photos yet'), findsOneWidget);
+      await tapText(tester, 'Whole body');
       shelf.source.picks.add([
         shelf.shot(today, 60).renameSync('${shelf.dir.path}/pick.jpg'),
       ]);
@@ -106,6 +106,8 @@ void main() {
         await tester.pump();
       }
       await settle(tester);
+      await tapLabel(tester, 'Back');
+      expect(find.text('Add group'), findsOneWidget);
       await tapLabel(tester, 'Back');
       expect(find.byType(ProgressScreen), findsNothing);
       expect(find.text('1 photo'), findsOneWidget);

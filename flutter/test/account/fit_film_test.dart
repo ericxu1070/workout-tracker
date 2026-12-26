@@ -20,12 +20,25 @@ Widget _film(Shelf shelf) => Overlay.wrap(
   ),
 );
 
+const _arms = 'Arms, 3 photos';
+
 void main() {
-  for (final (name, way, shown) in [
-    ('Progress photos', <String>[], ['Share', 'Edit', 'Add photo']),
-    ('The progress camera', ['Add photo'], ['Library', 'Take photo']),
-    ('All photos', ['Edit', 'All photos'], <String>[]),
-    ('Share', ['Share'], ['Save video', 'Send']),
+  final empty = Shelf.new;
+  Shelf photos() => Shelf().seeded('Arms');
+  Shelf loose() => Shelf().seeded();
+  for (final (name, shelf, way, shown) in [
+    ('Progress photos, empty', empty, <String>[], <String>[]),
+    ('Progress photos', photos, <String>[], ['Edit']),
+    ('No group', loose, ['No group, 3 photos'], ['Edit', 'Move']),
+    ('A group', photos, [_arms], ['Share', 'Edit', 'Add photo']),
+    (
+      'The progress camera',
+      photos,
+      [_arms, 'Add photo'],
+      ['Library', 'Take photo'],
+    ),
+    ('All photos', photos, [_arms, 'Edit', 'All photos'], <String>[]),
+    ('Share', photos, [_arms, 'Share'], ['Save video', 'Send']),
   ]) {
     Future<void> open(WidgetTester tester) async {
       await settle(tester);
@@ -39,7 +52,7 @@ void main() {
     }
 
     testWidgets('$name fits every width and text size', (tester) async {
-      await sweep(tester, _film(Shelf().seeded()), prepare: () => open(tester));
+      await sweep(tester, _film(shelf()), prepare: () => open(tester));
     });
 
     testWidgets('$name fits a phone on its side, its buttons in reach', (
@@ -47,7 +60,7 @@ void main() {
     ) async {
       addTearDown(tester.view.reset);
       tester.view.devicePixelRatio = 2;
-      final film = _film(Shelf().seeded());
+      final film = _film(shelf());
       var first = true;
       for (var height = 320; height <= 440; height += 8) {
         for (final scale in scales) {
@@ -73,6 +86,41 @@ void main() {
               reason: '$label at $at',
             );
           }
+        }
+      }
+    });
+  }
+
+  for (final (name, shelf, way) in [
+    ('No group', loose, 'No group, 3 photos'),
+    ('A group', photos, _arms),
+  ]) {
+    testWidgets('$name sets Compare and Play in one size, both whole', (
+      tester,
+    ) async {
+      addTearDown(tester.view.reset);
+      tester.view.devicePixelRatio = 2;
+      final film = _film(shelf());
+      var first = true;
+      for (var width = 320; width <= 440; width += 4) {
+        for (final scale in scales) {
+          final at = '$width dp, ${scale}x text';
+          tester.view.physicalSize = Size(width * 2, 1600);
+          await tester.pumpWidget(
+            app(film, width: width.toDouble(), scale: scale),
+          );
+          if (first) {
+            await settle(tester);
+            await tester.tap(find.bySemanticsLabel(way).last);
+            await settle(tester);
+          }
+          first = false;
+          await tester.pump();
+          await tester.pump();
+          double size(String text) =>
+              tester.widget<Text>(find.text(text)).style!.fontSize!;
+          expect(size('Compare'), size('Play'), reason: at);
+          expectWhole(at, width.toDouble());
         }
       }
     });

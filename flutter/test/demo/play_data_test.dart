@@ -88,6 +88,7 @@ void main() {
         ),
       );
       await keep.settle(tester);
+      await keep.openGroup(tester);
       await tester.tap(find.bySemanticsLabel('Edit'));
       await keep.settle(tester);
       expect(
