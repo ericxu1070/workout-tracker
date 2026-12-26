@@ -1034,6 +1034,27 @@ abstract final class Commands {
     return out;
   }
 
+  /// Whether a set of [exercise] in [a] missed its reps and a later one was
+  /// done at a lower weight; never for a hold, or an assisted move, where a
+  /// lower weight is harder.
+  static bool _wentLighter(
+    AppState state,
+    ActiveSession a,
+    String exercise,
+    String tier,
+  ) {
+    if (state.step(exercise) <= 0) return false;
+    final sets = [
+      for (final MapEntry(:key, value: s) in a.sets.entries)
+        if (key.exercise == exercise && key.tier.id == tier) s.event,
+    ];
+    return sets.any(
+      (m) =>
+          m.count < m.targetReps &&
+          sets.any((s) => s.setIndex > m.setIndex && s.weight < m.weight),
+    );
+  }
+
   static List<Event> end(AppState state, Stamp now, int? newFiveRm) {
     final a = state.active;
     if (a == null) return const [];
@@ -1048,6 +1069,10 @@ abstract final class Commands {
         newFiveRm,
         (ex) => reps(state, ex),
         now.date,
+      ).where(
+        (e) =>
+            e.kindId != ChangeKind.weightIncrease.id ||
+            !_wentLighter(state, a, e.exercise, e.tier),
       ),
       SessionEnd(
         sessionId: a.id,
