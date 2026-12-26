@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/widgets.dart';
 
 import '../engine/plates.dart';
@@ -186,8 +187,6 @@ class SessionScreen extends StatelessWidget {
   /// Set until the next set's weight has shown once that a drag turns it.
   final VoidCallback? onWheelHint;
 
-  /// The effort check's weight for the sets after the set it rated, by
-  /// exercise and tier: that set's index and the weight.
   final Efforts efforts;
 
   /// The lower weight to offer for the sets left after a missed one, and
@@ -210,8 +209,6 @@ class SessionScreen extends StatelessWidget {
     };
     final model = state.strengthModel();
     final r = rest;
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final offer = up == null || keyboard > 0 ? null : lighter?.call(up.ex);
     final end = PillButton('End workout', onEnd);
     final page = WorkoutPage(
       overlay: undo,
@@ -220,34 +217,14 @@ class SessionScreen extends StatelessWidget {
           SwapFade(
             child: up == null
                 ? _EndInBar(end, key: const ValueKey('end'))
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SwapFade(
-                        child: offer == null
-                            ? const SizedBox(width: double.infinity)
-                            : Container(
-                                key: const ValueKey('lighter'),
-                                width: double.infinity,
-                                padding: const EdgeInsets.only(
-                                  bottom: Space.md,
-                                ),
-                                child: Suggestion(
-                                  offer,
-                                  () => onLighter?.call(up.ex, offer),
-                                  text: 'Go lighter from here?',
-                                ),
-                              ),
-                      ),
-                      _SetBar(
-                        sets: up.ex.scheme.sets,
-                        rest: r != null && r.remainingSec > 0 ? r : null,
-                        onSkipRest: onSkipRest,
-                        onWheelHint: onWheelHint,
-                        keyboard: keyboard,
-                      ),
-                    ],
+                : _SetBar(
+                    sets: up.ex.scheme.sets,
+                    rest: r != null && r.remainingSec > 0 ? r : null,
+                    onSkipRest: onSkipRest,
+                    onWheelHint: onWheelHint,
+                    keyboard: MediaQuery.viewInsetsOf(context).bottom,
+                    lighter: lighter?.call(up.ex),
+                    onLighter: (w) => onLighter?.call(up.ex, w),
                   ),
           ),
         ],
@@ -289,7 +266,7 @@ class SessionScreen extends StatelessWidget {
                   start: startWeights[(ex.id, ex.tier)],
                   formOnce: formOnce == ex.id && next?.tier == ex.tier,
                   onFormSeen: () => onFormSeen?.call(ex.id),
-                  effort: efforts[(ex.id, ex.tier)],
+                  efforts: efforts,
                 ),
               ],
             ],
@@ -438,7 +415,7 @@ class ExerciseBlock extends StatefulWidget {
     this.start,
     this.formOnce = false,
     this.onFormSeen,
-    this.effort,
+    this.efforts = const {},
   });
 
   final AppState state;
@@ -462,9 +439,7 @@ class ExerciseBlock extends StatefulWidget {
   final bool formOnce;
   final VoidCallback? onFormSeen;
 
-  /// The set the effort check rated and the weight the sets after it start
-  /// at, until another set is logged.
-  final (int, int)? effort;
+  final Efforts efforts;
 
   @override
   State<ExerciseBlock> createState() => _ExerciseBlockState();
@@ -478,7 +453,7 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
   double? _lastRpe;
   List<SetLogged> _held = const [];
   final _typed = <int, int>{};
-  (AppState, int?, (int, int)?, Map<int, Guess>)? _guesses;
+  (AppState, int?, Efforts, Map<int, Guess>)? _guesses;
 
   /// Set [i]'s gray weight and reps: [predictSet], which for an exercise
   /// with no weight falls back to the nearest weight typed above it, else
@@ -486,12 +461,12 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
   Guess _guess(int i) {
     final state = widget.state;
     final start = widget.start;
-    final effort = widget.effort;
+    final efforts = widget.efforts;
     if (_guesses case (final s, final w, final e, _)
-        when !identical(s, state) || w != start || e != effort) {
+        when !identical(s, state) || w != start || !mapEquals(e, efforts)) {
       _guesses = null;
     }
-    final cache = (_guesses ??= (state, start, effort, {})).$4;
+    final cache = (_guesses ??= (state, start, efforts, {})).$4;
     return cache[i] ??= predictSet(
       state,
       widget.ex,
@@ -502,7 +477,7 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
         }
         return start;
       }(),
-      efforts: {(widget.ex.id, widget.ex.tier): ?effort},
+      efforts: efforts,
     );
   }
 

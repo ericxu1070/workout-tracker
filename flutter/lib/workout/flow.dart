@@ -100,7 +100,8 @@ int effortWeight(
 }
 
 /// The weight to offer for the sets left after [ex]'s last logged set missed
-/// its target: one step down, null when there is no lower one.
+/// its target: one step down, or the next lower weight the plates make on a
+/// barbell lift; null when there is none.
 int? lighterWeight(
   AppState state,
   Exercise ex,
@@ -109,7 +110,12 @@ int? lighterWeight(
 ) {
   final missed = missedSet(state, ex, efforts);
   if (missed == null) return null;
-  final w = effortWeight(state, ex, missed.weight, Effort.hard, plates);
+  var w = effortWeight(state, ex, missed.weight, Effort.hard, plates);
+  if (state.builtins.barbell(ex.id)) {
+    while (w > plates.bar && plates.perSide(w) == null) {
+      w--;
+    }
+  }
   return w < missed.weight ? w : null;
 }
 
@@ -356,9 +362,12 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     if (_state.active case final a?) {
       _prefs.setEfforts(a.id, {
         ..._prefs.efforts(a.id),
-        (s.ex.id, s.ex.tier): (
-          s.setIndex,
-          effortWeight(_state, s.ex, s.weight, effort, _prefs.plates),
+        (s.ex.id, s.ex.tier, s.setIndex): effortWeight(
+          _state,
+          s.ex,
+          s.weight,
+          effort,
+          _prefs.plates,
         ),
       });
       _syncNotice();
@@ -373,7 +382,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     setState(
       () => _prefs.setEfforts(a.id, {
         ..._prefs.efforts(a.id),
-        (ex.id, ex.tier): (missed.setIndex, w),
+        (ex.id, ex.tier, missed.setIndex): w,
       }),
     );
     _syncNotice();
@@ -384,12 +393,13 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   void _forgetEffort(AppState before, Exercise ex, int i, int w, int reps) {
     final a = before.active!;
     final answers = _prefs.efforts(a.id);
-    if (answers[(ex.id, ex.tier)]?.$1 != i) return;
+    final key = (ex.id, ex.tier, i);
+    if (!answers.containsKey(key)) return;
     final old = a.at(ex, i)?.event;
     final made =
         old != null && old.count < ex.scheme.reps && reps >= ex.scheme.reps;
     if (!made && (old?.weight ?? _rated[(a.id, ex.id)]) == w) return;
-    _prefs.setEfforts(a.id, {...answers}..remove((ex.id, ex.tier)));
+    _prefs.setEfforts(a.id, {...answers}..remove(key));
   }
 
   void _afterEffort(_Effort s) => s.warm ? _open(const _Warm()) : _close();

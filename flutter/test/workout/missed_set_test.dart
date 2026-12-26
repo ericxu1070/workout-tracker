@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/engine/plates.dart';
 import 'package:repsilon/log/commands.dart';
+import 'package:repsilon/workout/flow.dart';
 import 'package:repsilon/workout/session.dart';
 
 import 'harness.dart';
@@ -80,6 +82,66 @@ void main() {
     await tapWrite(t, 'Log Squat set 2');
     await t.pumpAndSettle();
     expect(weight(t, 3), '190');
+    await close(t);
+  });
+
+  testWidgets('no offer while the next set has a weight of its own', (t) async {
+    final h = squats([1]);
+    await open(t, h);
+    expect(offer, findsOneWidget);
+    await turn(t, 'Squat set 2 weight', -2);
+    await t.pumpAndSettle();
+    expect(weight(t, 2), isNot('190'));
+    expect(offer, findsNothing);
+    await close(t);
+  });
+
+  testWidgets('no offer while a set before the missed one is open', (t) async {
+    final h = squats([]);
+    final ex = h.state.sessionExercises().first;
+    h.seed(Commands.logSet(h.state, ex, 3, 1, 190, h.clock, h.restTargets));
+    await open(t, h);
+    expect(offer, findsNothing);
+    await close(t);
+  });
+
+  testWidgets('a barbell lift is offered only a weight its plates make', (
+    t,
+  ) async {
+    final h = squats([1]);
+    h.prefs.plates = Plates(pairs: {...Plates.defaults, 2.5: 0});
+    final step = h.state.step('squat');
+    expect(h.prefs.plates.perSide(190 - step), isNull);
+    final offered = lighterWeight(
+      h.state,
+      h.state.sessionExercises().first,
+      const {},
+      h.prefs.plates,
+    )!;
+    expect(offered, lessThan(190 - step));
+    expect(h.prefs.plates.perSide(offered), isNotNull);
+    await open(t, h);
+    expect(find.text('Use $offered lb', findRichText: true), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('clearing a second missed set goes back to the weight taken '
+      'after the first', (t) async {
+    final h = squats([1]);
+    await open(t, h);
+    final lower = 190 - h.state.step('squat');
+    final lowest = lower - h.state.step('squat');
+    await tapText(t, 'Use $lower lb');
+    await t.pumpAndSettle();
+    final ex = h.state.sessionExercises().first;
+    h.write(Commands.logSet(h.state, ex, 2, 1, lower, h.clock, h.restTargets));
+    await t.pumpAndSettle();
+    await tapText(t, 'Use $lowest lb');
+    await t.pumpAndSettle();
+    expect(weight(t, 3), '$lowest');
+    await tapWrite(t, 'Clear Squat set 2');
+    await t.pumpAndSettle();
+    expect([weight(t, 2), weight(t, 3)], ['$lower', '$lower']);
     await close(t);
   });
 
