@@ -57,12 +57,12 @@ void main() {
       await tapLabel(tester, 'Settings');
       await tapText(tester, 'Appearance');
       await tapText(tester, 'Light');
-      await tapLabel(tester, 'Graphite');
+      await tapLabel(tester, 'Azure');
       final light = lightLook;
-      expect(text('Light · Graphite').hitTestable(), findsNothing);
+      expect(text('Light · Azure').hitTestable(), findsNothing);
       await tester.binding.handlePopRoute();
       await settle(tester);
-      expect(text('Light · Graphite'), findsOneWidget);
+      expect(text('Light · Azure'), findsOneWidget);
       expect(paletteAt(tester, HomeScreen), light);
 
       await tester.pumpWidget(const SizedBox());

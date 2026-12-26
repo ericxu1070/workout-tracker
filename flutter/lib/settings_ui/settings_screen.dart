@@ -12,6 +12,7 @@ import '../log/water.dart';
 import '../log/commands.dart';
 import '../log/picks.dart';
 import '../log/time.dart';
+import '../platform/app_icon.dart';
 import '../platform/features.dart';
 import '../remind/habit.dart';
 import '../settings/prefs.dart' hide Mode, Tint, Theme;
@@ -623,7 +624,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       const GroupHeader('Theme'),
       ThemeControls(
         theme: theme,
-        onTheme: (a) => _set((p) => saveAppearance(p, a)),
+        onMode: (mode) =>
+            _set((p) => saveAppearance(p, Appearance(mode, theme.tint))),
+        onTint: (tint) {
+          _set((p) => saveAppearance(p, Appearance(theme.mode, tint)));
+          showAppIcon(tint);
+        },
       ),
       const GroupHeader('Gender'),
       Group(
@@ -1040,10 +1046,16 @@ class ReminderRows extends StatelessWidget {
 /// Light, Dark or System, and under it a named swatch for each tint, the
 /// current one ringed.
 class ThemeControls extends StatelessWidget {
-  const ThemeControls({super.key, required this.theme, required this.onTheme});
+  const ThemeControls({
+    super.key,
+    required this.theme,
+    required this.onMode,
+    required this.onTint,
+  });
 
   final Appearance theme;
-  final ValueChanged<Appearance> onTheme;
+  final ValueChanged<Mode> onMode;
+  final ValueChanged<Tint> onTint;
 
   @override
   Widget build(BuildContext context) {
@@ -1056,7 +1068,7 @@ class ThemeControls extends StatelessWidget {
         Segmented(
           [for (final m in Mode.values) m.label],
           theme.mode.index,
-          (i) => onTheme(Appearance(Mode.values[i], theme.tint)),
+          (i) => onMode(Mode.values[i]),
           glyphs: [
             for (final m in Mode.values)
               switch (m) {
@@ -1084,7 +1096,7 @@ class ThemeControls extends StatelessWidget {
                           systemDark: systemDark,
                         ),
                         ring: p.fg,
-                        () => onTheme(Appearance(theme.mode, tint)),
+                        () => onTint(tint),
                       ),
                     ),
                 ],
@@ -1114,7 +1126,6 @@ class _SwatchButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final swatch = swatchOf(tint, palette);
     return Pressable(
       onTap: onTap,
       shape: const RoundedRectangleBorder(
@@ -1143,7 +1154,7 @@ class _SwatchButton extends StatelessWidget {
                 height: 26,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: swatch.page,
+                  color: palette.bg,
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: RepsilonTheme.of(context).separator,
@@ -1154,7 +1165,7 @@ class _SwatchButton extends StatelessWidget {
                   width: 10,
                   height: 10,
                   decoration: BoxDecoration(
-                    color: swatch.dot,
+                    color: palette.accent,
                     shape: BoxShape.circle,
                   ),
                 ),
