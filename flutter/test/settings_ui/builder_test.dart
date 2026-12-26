@@ -527,6 +527,36 @@ void main() {
     expect(host.written(), isEmpty);
   });
 
+  for (final still in const [
+    FakeAccessibilityFeatures(reduceMotion: true),
+    FakeAccessibilityFeatures(disableAnimations: true),
+  ]) {
+    testWidgets('the question before leaving stays open when animations go off '
+        'or on under it: $still', (tester) async {
+      final host = Host(build: fixture(split: false));
+      final done = await builder(tester, host, (c, nav) => nav.buildProgram(c));
+      await next(tester);
+      await next(tester);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      for (final now in [still, const FakeAccessibilityFeatures()]) {
+        await tapLabel(tester, 'Leave without saving');
+        tester.platformDispatcher.accessibilityFeaturesTestValue = now;
+        await settle(tester);
+        expect(text('Discard this program?'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+        expect(text('Discard this program?'), findsNothing);
+        expect(text('What do you want to train with?'), findsOneWidget);
+      }
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(text('What equipment can you use?'), findsOneWidget);
+      expect(done, isEmpty);
+    });
+  }
+
   testWidgets('system Back with a sheet open closes only the sheet', (
     tester,
   ) async {

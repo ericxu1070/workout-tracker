@@ -260,6 +260,7 @@ class _CameraViewState extends State<CameraView> {
   int? _count;
   Timer? _tick;
   ui.Image? _edges;
+  var _covered = false;
   late final AppLifecycleListener _life;
 
   @override
@@ -285,8 +286,19 @@ class _CameraViewState extends State<CameraView> {
         setState(() => _ready = false);
         widget.lens.close();
       },
-      onShow: _open,
+      onShow: () {
+        if (!_covered) _open();
+      },
     );
+  }
+
+  /// A page over this one may have taken the camera, so it opens again.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final covered = !(ModalRoute.isCurrentOf(context) ?? true);
+    if (_covered && !covered) _open();
+    _covered = covered;
   }
 
   @override
