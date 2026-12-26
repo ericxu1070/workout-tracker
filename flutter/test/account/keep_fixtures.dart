@@ -242,11 +242,18 @@ final class FakeLens implements Lens {
   @override
   var hasFlash = true;
 
-  /// Whether the flash is on, as the last [open] or [flash] left it.
+  @override
   var lit = false;
 
+  /// Holds a flash change back until it completes.
+  Completer<void>? flashStall;
+
   @override
-  Future<void> flash(bool on) async => lit = on;
+  Future<void> flash(bool on) async {
+    final camera = opened.length;
+    await flashStall?.future;
+    if (camera == opened.length) lit = on;
+  }
 
   /// Holds the shot back until it completes.
   Completer<void>? stall;

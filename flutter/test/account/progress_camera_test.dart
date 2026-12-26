@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' show SemanticsRole, Tristate;
 
@@ -132,6 +133,7 @@ void main() {
     final lens = FakeLens(shelf);
     await tester.pumpWidget(_page(shelf, lens));
     await settle(tester);
+    await openGroup(tester, 'Face');
     await _openCamera(tester);
     expect(lens.lit, isFalse);
     await tester.tap(find.text('Flash off'));
@@ -147,6 +149,27 @@ void main() {
     await settle(tester);
     expect(find.textContaining('Flash'), findsNothing);
     expect(_shutter, findsOneWidget);
+  });
+
+  testWidgets('a flash change that ends after a flip does not light the chip', (
+    tester,
+  ) async {
+    await screen(tester);
+    final shelf = Shelf();
+    final stall = Completer<void>();
+    final lens = FakeLens(shelf)..flashStall = stall;
+    await tester.pumpWidget(_page(shelf, lens));
+    await settle(tester);
+    await openGroup(tester, 'Face');
+    await _openCamera(tester);
+    await tester.tap(find.text('Flash off'));
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Use the front camera'));
+    await settle(tester);
+    stall.complete();
+    await settle(tester);
+    expect(lens.lit, isFalse);
+    expect(find.text('Flash off'), findsOneWidget);
   });
 
   testWidgets('a phone without a front and a back camera shows no flip', (

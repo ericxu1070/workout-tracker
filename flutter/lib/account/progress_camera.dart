@@ -27,6 +27,9 @@ abstract interface class Lens {
   /// Fires the flash with each photo when [on], until the next [open].
   Future<void> flash(bool on);
 
+  /// Whether the open camera's flash is on.
+  bool get lit;
+
   /// Whether the phone has both a front and a back camera to flip between.
   Future<bool> canFlip();
 
@@ -75,6 +78,9 @@ final class PluginLens implements Lens {
   @override
   Future<void> flash(bool on) =>
       _camera!.setFlashMode(on ? FlashMode.always : FlashMode.off);
+
+  @override
+  bool get lit => _camera?.value.flashMode == FlashMode.always;
 
   @override
   Future<bool> canFlip() async {
@@ -242,7 +248,6 @@ class _CameraViewState extends State<CameraView> {
   var _flips = false;
   var _ready = false;
   var _failed = false;
-  var _flash = false;
   var _timer = 0;
   int? _count;
   Timer? _tick;
@@ -289,7 +294,6 @@ class _CameraViewState extends State<CameraView> {
     setState(() {
       _ready = false;
       _failed = false;
-      _flash = false;
     });
     try {
       await widget.lens.open(front: _front);
@@ -309,7 +313,7 @@ class _CameraViewState extends State<CameraView> {
   Future<void> _flashTo(bool on) async {
     try {
       await widget.lens.flash(on);
-      if (mounted) setState(() => _flash = on);
+      if (mounted) setState(() {});
     } on Object {
       debugPrint('Flash not changed');
     }
@@ -430,9 +434,9 @@ class _CameraViewState extends State<CameraView> {
         children: [
           if (_ready && widget.lens.hasFlash)
             FilterChip(
-              _flash ? 'Flash on' : 'Flash off',
-              _flash,
-              () => _flashTo(!_flash),
+              widget.lens.lit ? 'Flash on' : 'Flash off',
+              widget.lens.lit,
+              () => _flashTo(!widget.lens.lit),
             ),
           Dropdown(
             label: 'Self-timer',

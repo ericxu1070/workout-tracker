@@ -252,9 +252,9 @@ class FilmControls extends StatelessWidget {
     final p = RepsilonTheme.of(context);
     return Row(
       children: [
-        Expanded(flex: 2, child: start ?? const SizedBox.shrink()),
+        Expanded(child: start ?? const SizedBox.shrink()),
         if (middle case final m?)
-          Expanded(flex: 3, child: m)
+          Expanded(flex: 2, child: m)
         else
           Pressable(
             onTap: onShutter,
@@ -284,7 +284,7 @@ class FilmControls extends StatelessWidget {
               ),
             ),
           ),
-        Expanded(flex: 2, child: end ?? const SizedBox.shrink()),
+        Expanded(child: end ?? const SizedBox.shrink()),
       ],
     );
   }
