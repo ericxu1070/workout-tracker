@@ -617,7 +617,7 @@ final class Pages {
 
   /// The cup set by hand, else the one the user logs most, and whether it
   /// is that learned one.
-  ({int ml, bool usual}) _cup() {
+  ({int ml, bool usual}) cup() {
     final usual = WaterLog.usualCupMl(model.state, model.now().date);
     return switch (model.prefs.waterCupSetMl) {
       final ml? => (ml: ml, usual: false),
@@ -629,7 +629,7 @@ final class Pages {
   Future<void> water(BuildContext context) => _push(context, (context) {
     final today = model.now().date;
     final prefs = model.prefs;
-    final cup = _cup();
+    final cup = this.cup();
     final pace = _pace(today);
     return WaterScreen(
       state: model.state,
@@ -654,7 +654,7 @@ final class Pages {
       _pushPhotos(context, from: from, (context) {
         final prefs = model.prefs;
         final kit = foods;
-        final cup = _cup();
+        final cup = this.cup();
         final pace = _pace(model.now().date);
         return FoodScreen(
           state: model.state,

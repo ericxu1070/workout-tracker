@@ -254,6 +254,12 @@ class _FoodScreenState extends State<FoodScreen> {
     }
   }
 
+  Future<void> _logAgain(Usual usual) async {
+    final e = againAt(widget.state, usual, widget.now());
+    if ((await widget.apply([e])).isEmpty || !mounted) return;
+    _showUndo('Logged ${e.label}', () => widget.apply([unconfirmed(e)]));
+  }
+
   void _refresh(String? error) {
     setState(() {
       _meals = widget.food.meals();
@@ -558,6 +564,11 @@ class _FoodScreenState extends State<FoodScreen> {
             onDay: (d) => setState(() => _day = d.isBefore(_today) ? d : null),
             onWater: () => setState(() => _water = true),
             onCup: _logCup,
+            usual: day == foodDay(widget.now())
+                ? usualNow(widget.state.foodEstimates.values, widget.now())
+                : const [],
+            part: MealGroup.of(widget.now()),
+            onAgain: _logAgain,
             onScan: () => _scanBarcode(day),
             onOpenScan: (e) => _open(_Scanned(e)),
             onOpen: (m) => _open(_MealOpen(m, _today)),
@@ -729,6 +740,9 @@ class FoodPage extends StatelessWidget {
     required this.onDay,
     required this.onWater,
     required this.onCup,
+    required this.usual,
+    required this.part,
+    required this.onAgain,
     required this.onScan,
     required this.onOpenScan,
     required this.onOpen,
@@ -751,6 +765,11 @@ class FoodPage extends StatelessWidget {
   final ValueChanged<Day> onDay;
   final VoidCallback onWater;
   final VoidCallback onCup;
+
+  /// The foods to log again, usual at the [part] of the day it is now.
+  final List<({Usual usual, bool eaten})> usual;
+  final MealGroup part;
+  final ValueChanged<Usual> onAgain;
   final VoidCallback onScan;
   final ValueChanged<FoodEstimate> onOpenScan;
   final ValueChanged<Meal> onOpen;
@@ -775,6 +794,14 @@ class FoodPage extends StatelessWidget {
       for (final m in meals)
         if (foodDay(m.at) == day) m,
     ];
+    final eaten = [
+      for (final s in scans(state.foodEstimates.values))
+        if (foodDay(s.$1) == day) s,
+    ];
+    final scanned = [
+      for (final s in eaten)
+        if (s.$2.barcode != null) s,
+    ];
     final groups = [
       for (final g in MealGroup.values)
         (
@@ -783,12 +810,12 @@ class FoodPage extends StatelessWidget {
             for (final m in shown)
               if (MealGroup.of(m.at) == g) m,
           ],
+          [
+            for (final s in eaten)
+              if (s.$2.barcode == null && MealGroup.of(s.$1) == g) s,
+          ],
         ),
-    ].where((g) => g.$2.isNotEmpty);
-    final scanned = [
-      for (final s in scans(state.foodEstimates.values))
-        if (foodDay(s.$1) == day) s,
-    ];
+    ].where((g) => g.$2.isNotEmpty || g.$3.isNotEmpty);
     final intake = WaterLog.totalMlForDay(state, day);
     final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
     final pill = SmallPill(
@@ -798,6 +825,30 @@ class FoodPage extends StatelessWidget {
       writes: true,
     );
     final footnote = TextStyles.tabularOf(TextStyles.footnote);
+    Widget foodRow(bool first, Stamp t, FoodEstimate e) => GroupRow(
+      first: first,
+      onTap: () => onOpenScan(e),
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Txt(e.label, TextStyles.body),
+              Txt(
+                [
+                  Fmt.time(t),
+                  ?e.brand,
+                  kcalText(e.kcalLow, e.kcalHigh),
+                ].join(' · '),
+                footnote,
+                color: p.fg2,
+              ),
+            ],
+          ),
+        ),
+        GlyphIcon(Glyph.chevronRight, color: p.fg3, size: 20),
+      ],
+    );
     return PageFrame(
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -913,34 +964,24 @@ class FoodPage extends StatelessWidget {
             ),
           ],
         ),
+        if (usual.isNotEmpty) ...[
+          GroupHeader('Your usual ${part.label.toLowerCase()}'),
+          Group(
+            children: [
+              for (final (i, u) in usual.indexed)
+                _UsualRow(
+                  u.usual.last,
+                  u.eaten,
+                  () => onAgain(u.usual),
+                  i == 0,
+                ),
+            ],
+          ),
+        ],
         const GroupHeader('Packaged food'),
         Group(
           children: [
-            for (final (i, (t, e)) in scanned.indexed)
-              GroupRow(
-                first: i == 0,
-                onTap: () => onOpenScan(e),
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Txt(e.label, TextStyles.body),
-                        Txt(
-                          [
-                            Fmt.time(t),
-                            ?e.brand,
-                            '${e.kcalLow} kcal',
-                          ].join(' · '),
-                          footnote,
-                          color: p.fg2,
-                        ),
-                      ],
-                    ),
-                  ),
-                  GlyphIcon(Glyph.chevronRight, color: p.fg3, size: 20),
-                ],
-              ),
+            for (final (i, (t, e)) in scanned.indexed) foodRow(i == 0, t, e),
             AddRow(
               'Scan barcode',
               onScan,
@@ -953,25 +994,26 @@ class FoodPage extends StatelessWidget {
           GroupHeader(
             hidden == 1 ? '1 meal needs access' : '$hidden meals need access',
           )
-        else if (shown.isEmpty)
+        else if (groups.isEmpty)
           GroupHeader(day == today ? 'No meals yet today' : 'No meals logged'),
         if (access case final a?)
           Padding(
             padding: const EdgeInsets.only(top: Space.lg),
             child: a,
           ),
-        for (final (g, ms) in groups) ...[
+        for (final (g, ms, again) in groups) ...[
           GroupHeader(
             [
               g.label,
-              if (groupKcal(ms, confirmed) case (final low, final high))
+              if (groupKcal(ms, confirmed, [for (final (_, e) in again) e])
+                  case (final low, final high))
                 kcalText(low, high),
             ].join(' · '),
           ),
           for (final (i, m) in ms.indexed)
             GroupSlice(
               i,
-              ms.length,
+              ms.length + again.length,
               child: GroupRow(
                 first: i == 0,
                 onTap: () => onOpen(m),
@@ -1002,8 +1044,77 @@ class FoodPage extends StatelessWidget {
                 ],
               ),
             ),
+          for (final (i, (t, e)) in again.indexed)
+            GroupSlice(
+              ms.length + i,
+              ms.length + again.length,
+              child: foodRow(ms.isEmpty && i == 0, t, e),
+            ),
         ],
       ],
+    );
+  }
+}
+
+/// A usual food with Again, which logs it now, or a check once it is eaten, in
+/// the same space so that no row moves under the finger.
+class _UsualRow extends StatelessWidget {
+  const _UsualRow(this.est, this.eaten, this.onAgain, this.first);
+
+  final FoodEstimate est;
+  final bool eaten;
+  final VoidCallback onAgain;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final mark = Stack(
+      alignment: stacked ? Alignment.centerLeft : Alignment.centerRight,
+      children: [
+        Visibility(
+          visible: !eaten,
+          maintainState: true,
+          maintainAnimation: true,
+          maintainSize: true,
+          child: SmallPill(
+            key: ValueKey(eaten),
+            'Again',
+            onAgain,
+            label: 'Log ${est.label} again',
+            writes: true,
+          ),
+        ),
+        if (eaten)
+          Semantics(
+            label: 'Logged',
+            child: GlyphIcon(Glyph.check, color: p.accent, size: 20),
+          ),
+      ],
+    );
+    return Semantics(
+      container: true,
+      child: GroupRow(
+        first: first,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Txt(est.label, TextStyles.body),
+                Txt(
+                  kcalText(est.kcalLow, est.kcalHigh),
+                  TextStyles.tabularOf(TextStyles.footnote),
+                  color: p.fg2,
+                ),
+                if (stacked) ...[const SizedBox(height: Space.sm), mark],
+              ],
+            ),
+          ),
+          if (!stacked) mark,
+        ],
+      ),
     );
   }
 }

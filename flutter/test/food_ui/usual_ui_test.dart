@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/food/food_log.dart';
 import 'package:repsilon/food/open_food_facts.dart';
 import 'package:repsilon/food/scanner.dart';
+import 'package:repsilon/food_ui/meal_sheet.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/water/water_screen.dart';
@@ -18,9 +19,10 @@ Future<Recorder> _open(
   List<Event>? seed,
   int cupMl = 250,
   bool cupUsual = false,
+  int hour = 15,
 }) async {
   surface(tester, 360, 1600);
-  kit.clock = at(today, 15, 7);
+  kit.clock = at(today, hour, 7);
   final r = Recorder(() => kit.clock, seed ?? usualSeed);
   await tester.pumpWidget(app(food(kit, r, cupMl: cupMl, cupUsual: cupUsual)));
   await tester.pumpAndSettle();
@@ -42,8 +44,10 @@ void main() {
       final log = await _open(tester, kit);
       await _tap(tester, 'Meal');
       expect(find.text('Your usual'), findsOneWidget);
-      expect(find.text('Chicken salad'), findsOneWidget);
-      expect(find.text('450–620 kcal'), findsOneWidget);
+      Finder onSheet(String s) =>
+          find.descendant(of: find.byType(MealSheet), matching: find.text(s));
+      expect(onSheet('Chicken salad'), findsOneWidget);
+      expect(onSheet('450–620 kcal'), findsOneWidget);
       expect(find.text('Salmon and rice'), findsNothing);
       final usualY = tester.getTopLeft(find.text('Your usual')).dy;
       final topY = tester.getTopLeft(find.text('Top estimates')).dy;
@@ -97,6 +101,62 @@ void main() {
       await _tap(tester, 'Meal');
       expect(find.text('Your usual'), findsNothing);
       expect(find.text('Top estimates'), findsOneWidget);
+    });
+  });
+
+  group('Again', () {
+    testWidgets('the usual lunch logs once at one tap, with no photo, under '
+        'Lunch, and Undo takes it back', (tester) async {
+      final kit = Kit();
+      final log = await _open(tester, kit);
+      expect(find.text('Your usual lunch'), findsOneWidget);
+      expect(find.text('Oatmeal'), findsNothing);
+      final below = tester.getTopLeft(find.text('Packaged food'));
+      await _tap(tester, 'Again');
+      expect(tester.getTopLeft(find.text('Packaged food')), below);
+      expect(find.text('Again').hitTestable(), findsNothing);
+      expect(find.bySemanticsLabel('Log Chicken salad again'), findsNothing);
+      expect(find.text('Lunch · 450–620 kcal'), findsOneWidget);
+      expect(
+        log.lines(),
+        asLines([
+          FoodEstimate(
+            meal: FoodLog.scanName(kit.clock),
+            label: 'Chicken salad',
+            kcalLow: 450,
+            kcalHigh: 620,
+            confirmed: true,
+          ),
+        ], kit.clock),
+      );
+      await _tap(tester, 'Undo');
+      expect(find.text('Again').hitTestable(), findsOneWidget);
+      expect(find.text('Lunch · 450–620 kcal'), findsNothing);
+      await _tap(tester, 'Again');
+      final names = [
+        for (final e in log.state.foodEstimates.values)
+          if (e.confirmed && e.label == 'Chicken salad') e.meal,
+      ];
+      expect(names, hasLength(13));
+      expect(names.last, FoodLog.scanName(kit.clock.plusSeconds(1)));
+    });
+
+    testWidgets('a usual scan keeps its barcode and servings under Packaged '
+        'food; one already eaten shows a check; past days offer none', (
+      tester,
+    ) async {
+      final kit = Kit();
+      final log = await _open(tester, kit, hour: 10);
+      expect(find.text('Your usual breakfast'), findsOneWidget);
+      expect(find.text('Again').hitTestable(), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Logged\$')), findsOneWidget);
+      await _tap(tester, 'Again');
+      final e = log.state.foodEstimates[FoodLog.scanName(kit.clock)]!;
+      expect((e.barcode, e.servings, e.kcalLow), (yogurt.barcode, 1.5, 225));
+      expect(find.text('Again').hitTestable(), findsNothing);
+      await tester.tap(find.bySemanticsLabel('Day before'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your usual breakfast'), findsNothing);
     });
   });
 

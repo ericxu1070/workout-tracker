@@ -6,6 +6,7 @@ import 'package:repsilon/food/open_food_facts.dart';
 import 'package:repsilon/food/photos_shelf.dart';
 import 'package:repsilon/food/scanner.dart';
 import 'package:repsilon/food_ui/photos.dart';
+import 'package:repsilon/log/events.dart';
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/theme.dart';
 
@@ -13,11 +14,27 @@ import '../photos/photos_shelf_test.dart' as photos;
 import '../stretch_ui/harness.dart' show app;
 import '../stretch_ui/sweep.dart';
 import 'fixtures.dart';
+import 'usual_fixtures.dart';
 
 void main() {
   testWidgets('the Food tab fits every width and text size', (tester) async {
     final kit = Kit().seeded();
     await sweep(tester, food(kit, Recorder(() => now, foodSeed)));
+  });
+
+  testWidgets('the Food tab with usual meals and one logged again fits every '
+      'width and text size', (tester) async {
+    final log = Recorder(() => at(today, 10, 20), [
+      ...usualSeed,
+      FoodEstimate(
+        meal: FoodLog.scanName(at(today, 9, 30)),
+        label: 'Eggs',
+        kcalLow: 200,
+        kcalHigh: 300,
+        confirmed: true,
+      ),
+    ]);
+    await sweep(tester, food(Kit()..clock = at(today, 10, 20), log));
   });
 
   testWidgets('the Food tab after Photos is refused fits every width and text '

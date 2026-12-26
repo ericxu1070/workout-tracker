@@ -17,7 +17,9 @@ import '../ui/theme.dart';
 /// given the bubble's center on screen for the page to grow from. The middle
 /// bubble's [more] bloom over it as smaller bubbles; with none it opens at
 /// once. A bubble that opens a sheet rather than a [grows] page lets the
-/// menu close as a tap outside does.
+/// menu close as a tap outside does. A finger resting on a bubble with a
+/// [rest] runs that instead and closes the menu, and a screen reader offers
+/// it by its label.
 final class TrackOption {
   const TrackOption(
     this.label,
@@ -25,6 +27,7 @@ final class TrackOption {
     this.open, {
     this.more = const [],
     this.grows = true,
+    this.rest,
   });
 
   final String label;
@@ -32,6 +35,7 @@ final class TrackOption {
   final ValueChanged<Offset> open;
   final List<TrackOption> more;
   final bool grows;
+  final ({String label, VoidCallback run})? rest;
 }
 
 typedef _Span = ({int at, int ms});
@@ -69,6 +73,10 @@ const _arc = [
 const _subs = [Offset(-88, -222), Offset(0, -256), Offset(88, -222)];
 const _middle = 2;
 const _dwell = Duration(milliseconds: 180);
+
+/// How long a finger rests on a bubble to run its [TrackOption.rest]: as long
+/// as any long press, since it writes, so a slow lift still opens the page.
+const _writeDwell = kLongPressTimeout;
 const _swell = 0.3;
 const _spread = 50.0;
 const _capture = 1.45;
@@ -824,21 +832,32 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
       _aimAt(i, mag, pull, on);
     }
     if (!changed) {
-      if (caught == _middle && (local - _restAt).distance > _still) {
-        _rest(local);
+      if (caught != null && (local - _restAt).distance > _still) {
+        _rest(caught, local);
       }
       return;
     }
     _resting?.cancel();
     if (caught != null && !lift) Haptics.lightImpact();
-    if (caught != _middle) return;
-    _sub.value > 0 ? _bloomSubs() : _rest(local);
+    if (caught == null) return;
+    caught == _middle && _sub.value > 0 ? _bloomSubs() : _rest(caught, local);
   }
 
-  void _rest(Offset local) {
+  void _rest(int i, Offset local) {
     _restAt = local;
     _resting?.cancel();
-    _resting = Timer(_dwell, () => _bloomSubs(tick: true));
+    if (i == _middle) {
+      _resting = Timer(_dwell, () => _bloomSubs(tick: true));
+    } else if (_option(i).rest != null) {
+      _resting = Timer(_writeDwell, () => _runRest(i));
+    }
+  }
+
+  void _runRest(int i) {
+    if (!widget.open.value) return;
+    Haptics.heavyClick();
+    _close();
+    _option(i).rest?.run();
   }
 
   void _hold() {
@@ -867,16 +886,25 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
   void _onStage(PointerEvent e) {
     if (_held) return;
     if (e is PointerDownEvent) {
-      _press ??= e;
+      if (_press != null) return;
+      _press = e;
+      final at = _local(e.position);
+      if (_caught(at) case final i? when i != _middle) _rest(i, at);
       return;
     }
     final down = _press;
     if (down == null || e.pointer != down.pointer) return;
     if (e is PointerUpEvent || e is PointerCancelEvent) {
       _press = null;
-      if (!_dragging) return;
+      if (!_dragging) {
+        _resting?.cancel();
+        return;
+      }
       _dragging = false;
     } else if (!_dragging) {
+      if (_caught(_local(e.position)) != _caught(_local(down.position))) {
+        _resting?.cancel();
+      }
       final slop = computeHitSlop(
         e.kind,
         MediaQuery.gestureSettingsOf(context),
@@ -962,6 +990,7 @@ class _TrackMenuState extends State<TrackMenu> with TickerProviderStateMixin {
         primary: i == _middle || i == _arc.length + 1,
         focus: i == _arc.length + 1 ? _program : null,
         onTap: () => _tapped(i),
+        onRest: () => _runRest(i),
       );
       return Positioned(
         left: s.at.dx - slot / 2,
@@ -1279,6 +1308,7 @@ class _Bubble extends StatelessWidget {
     required this.primary,
     required this.focus,
     required this.onTap,
+    required this.onRest,
   });
 
   final TrackMotion motion;
@@ -1291,6 +1321,7 @@ class _Bubble extends StatelessWidget {
   final bool primary;
   final GlobalKey? focus;
   final VoidCallback onTap;
+  final VoidCallback onRest;
 
   @override
   Widget build(BuildContext context) {
@@ -1327,6 +1358,10 @@ class _Bubble extends StatelessWidget {
                   fill: fill,
                   pressedFill: primary ? Shades.pressedTint : p.fillPressed,
                   label: option.label,
+                  actions: {
+                    if (option.rest case final r?)
+                      CustomSemanticsAction(label: r.label): onRest,
+                  },
                   scale: Motion.smallPressScale,
                   child: SizedBox.square(
                     dimension: d,
