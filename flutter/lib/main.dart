@@ -59,7 +59,7 @@ import 'ui/sheets.dart';
 import 'ui/theme.dart';
 import 'water/water_screen.dart' show Apply;
 import 'workout/top_sets.dart' show TopSetsSheet;
-import 'workout/pickers.dart' show QuickLogSheet, quickLogged;
+import 'workout/pickers.dart' show QuickLogSheet;
 
 final _phone = Platform.isAndroid || Platform.isIOS;
 
@@ -507,22 +507,17 @@ class _RepsilonState extends State<Repsilon>
     int reps,
     int? weight,
     int? right,
-  ) async {
-    final before = model.state;
-    final written = await model.apply(
-      Commands.quickLog(
-        before,
-        name,
-        sets,
-        reps,
-        weight,
-        model.now(),
-        right: right,
-      ),
-    );
-    if (!mounted) return;
-    if (quickLogged(before, written) case final saved?) showUndo(saved);
-  }
+  ) => quickLog(
+    (state) => Commands.quickLog(
+      state,
+      name,
+      sets,
+      reps,
+      weight,
+      model.now(),
+      right: right,
+    ),
+  );
 
   Widget _logLayer() => Positioned.fill(
     child: Sheet(
@@ -676,6 +671,15 @@ class _RepsilonState extends State<Repsilon>
     final room => room + Glass.scrollEdge,
   };
 
+  /// [page], which a screen reader does not reach while the Track menu shows a
+  /// still picture of it.
+  Widget _behindTrack(Widget page) => ValueListenableBuilder(
+    valueListenable: _track,
+    builder: (context, open, child) =>
+        ExcludeSemantics(excluding: open, child: child),
+    child: page,
+  );
+
   /// [screen] with the workout bar's and the undo bar's room added under it
   /// while they show.
   Widget _aboveUndo(BuildContext context, Widget screen) {
@@ -817,11 +821,13 @@ class _RepsilonState extends State<Repsilon>
             open: _track,
             lift: _barRoom(context) + _undoRoom,
             options: _trackOptions(context),
+            tab: _tab,
             builder: (context, hold) => TabFrame(
               tab: _tab,
               onSelect: _select,
               onTrack: () => _go(_place.toggleTrack()),
               hold: hold,
+              onSettings: () => pages.settings.open(context),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -840,13 +846,15 @@ class _RepsilonState extends State<Repsilon>
                                 enabled: t == _tab,
                                 child: ExcludeFocus(
                                   excluding: t != _tab,
-                                  child: _aboveUndo(
-                                    context,
-                                    _Kept(
-                                      awake: t == _tab || t == Tab.exercises,
-                                      inputs: () => _inputs(t),
-                                      build: (context) =>
-                                          _screen(context, t, model.now()),
+                                  child: _behindTrack(
+                                    _aboveUndo(
+                                      context,
+                                      _Kept(
+                                        awake: t == _tab || t == Tab.exercises,
+                                        inputs: () => _inputs(t),
+                                        build: (context) =>
+                                            _screen(context, t, model.now()),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -859,37 +867,39 @@ class _RepsilonState extends State<Repsilon>
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    child: SwapFade(
-                      child: _barRoom(context) == 0
-                          ? const SizedBox.shrink(key: ValueKey('no bar'))
-                          : Column(
-                              key: const ValueKey('bar'),
-                              children: [
-                                SizedBox(
-                                  height: Glass.scrollEdge,
-                                  width: double.infinity,
-                                  child: ScrollEdge.fade(
-                                    RepsilonTheme.of(context),
-                                    up: true,
-                                  ),
-                                ),
-                                ColoredBox(
-                                  color: RepsilonTheme.of(context).bg,
-                                  child: Padding(
-                                    padding: EdgeInsets.only(
-                                      bottom:
-                                          Space.sm + TabFrame.space(context),
-                                    ),
-                                    child: WorkoutBar(
-                                      state: model.state,
-                                      prefs: model.prefs,
-                                      now: model.now,
-                                      onOpen: () => _workout(context),
+                    child: _behindTrack(
+                      SwapFade(
+                        child: _barRoom(context) == 0
+                            ? const SizedBox.shrink(key: ValueKey('no bar'))
+                            : Column(
+                                key: const ValueKey('bar'),
+                                children: [
+                                  SizedBox(
+                                    height: Glass.scrollEdge,
+                                    width: double.infinity,
+                                    child: ScrollEdge.fade(
+                                      RepsilonTheme.of(context),
+                                      up: true,
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
+                                  ColoredBox(
+                                    color: RepsilonTheme.of(context).bg,
+                                    child: Padding(
+                                      padding: EdgeInsets.only(
+                                        bottom:
+                                            Space.sm + TabFrame.space(context),
+                                      ),
+                                      child: WorkoutBar(
+                                        state: model.state,
+                                        prefs: model.prefs,
+                                        now: model.now,
+                                        onOpen: () => _workout(context),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
                     ),
                   ),
                   Positioned(

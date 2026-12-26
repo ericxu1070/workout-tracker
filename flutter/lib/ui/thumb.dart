@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/widgets.dart';
 
 import 'theme.dart';
@@ -117,6 +118,10 @@ class ThumbMotion {
   }
 }
 
+/// What holding segment [at] for [Motion.longPress] does, and the name a
+/// screen reader offers it by.
+typedef SegmentHold = ({int at, String label, VoidCallback onHold});
+
 /// [count] equal segments on a [frame] with one [thumb] pill sliding under
 /// them: tap a segment, or drag the thumb and let go over one. Given the
 /// [pager] that shows the segments' pages, the thumb follows a swipe of the
@@ -125,7 +130,7 @@ class ThumbMotion {
 /// thumb drags it; held, the bar swells and the thumb lifts. [segment] draws
 /// segment i on the bar, and again on the thumb when its second argument is
 /// true. Each segment is a selectable tab named by [labels]; one with an
-/// empty label is a gap with no tab.
+/// empty label is a gap with no tab. A held segment that has a [hold] runs it.
 class ThumbRow extends StatefulWidget {
   const ThumbRow({
     super.key,
@@ -141,6 +146,7 @@ class ThumbRow extends StatefulWidget {
     this.ring,
     this.pager,
     this.corner,
+    this.hold,
   });
 
   final int count;
@@ -155,6 +161,7 @@ class ThumbRow extends StatefulWidget {
   final Color? ring;
   final PageController? pager;
   final double? corner;
+  final SegmentHold? hold;
 
   @override
   State<ThumbRow> createState() => _ThumbRowState();
@@ -191,6 +198,13 @@ class _ThumbRowState extends State<ThumbRow> with TickerProviderStateMixin {
         ..onUpdate = _dragUpdate
         ..onEnd = _dragEnd
         ..onCancel = _dragCancel,
+    ),
+    _HoldRecognizer: GestureRecognizerFactoryWithHandlers<_HoldRecognizer>(
+      () => _HoldRecognizer(
+        (at) => widget.hold != null && _index(at.dx) == widget.hold!.at,
+        this,
+      ),
+      (r) => r.onLongPress = () => widget.hold?.onHold(),
     ),
   };
 
@@ -446,6 +460,14 @@ class _ThumbRowState extends State<ThumbRow> with TickerProviderStateMixin {
                                     selected: i == on,
                                     label: widget.labels[i],
                                     onTap: () => _pick(i),
+                                    customSemanticsActions: switch (widget
+                                        .hold) {
+                                      final h? when h.at == i => {
+                                        CustomSemanticsAction(label: h.label):
+                                            h.onHold,
+                                      },
+                                      _ => null,
+                                    },
                                     child: const SizedBox.expand(),
                                   ),
                           ),
@@ -474,6 +496,17 @@ class _GrabRecognizer extends HorizontalDragGestureRecognizer {
   @override
   bool isPointerAllowed(PointerEvent event) =>
       grabs(event.localPosition) && super.isPointerAllowed(event);
+}
+
+class _HoldRecognizer extends LongPressGestureRecognizer {
+  _HoldRecognizer(this.holds, Object owner)
+    : super(debugOwner: owner, duration: Motion.longPress);
+
+  final bool Function(Offset at) holds;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) =>
+      holds(event.localPosition) && super.isPointerAllowed(event);
 }
 
 class _PillClip extends CustomClipper<Path> {
