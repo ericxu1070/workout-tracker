@@ -3,15 +3,23 @@ part of '../components.dart';
 /// A "[text] · Undo" bar that rises while [text] is set and keeps its last
 /// text while it leaves. It takes its own height as it rises, so laid in a
 /// column above a screen's bottom controls it never covers them. Above 130%
-/// text its buttons go under the text, so the text keeps its words. A tap
-/// anywhere on it stays on it. Swiping it down or its close button calls
+/// text, or with [onAgain], which adds Again to repeat what was done, its
+/// buttons go under the text, so the text keeps its words. A tap anywhere on
+/// it stays on it. Swiping it down or its close button calls
 /// [onDismiss], which hides it and keeps what was done.
 class UndoBar extends StatefulWidget {
-  const UndoBar(this.text, this.onUndo, {super.key, required this.onDismiss});
+  const UndoBar(
+    this.text,
+    this.onUndo, {
+    super.key,
+    required this.onDismiss,
+    this.onAgain,
+  });
 
   final String? text;
   final VoidCallback onUndo;
   final VoidCallback onDismiss;
+  final VoidCallback? onAgain;
 
   @override
   State<UndoBar> createState() => _UndoBarState();
@@ -26,6 +34,7 @@ class _UndoBarState extends State<UndoBar> with TickerProviderStateMixin {
   );
   late final _drag = AnimationController.unbounded(vsync: this, value: 0);
   late String _last = widget.text ?? '';
+  late VoidCallback? _again = widget.onAgain;
   final _bar = GlobalKey();
 
   double get _height =>
@@ -34,7 +43,10 @@ class _UndoBarState extends State<UndoBar> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(UndoBar old) {
     super.didUpdateWidget(old);
-    if (widget.text case final t?) _last = t;
+    if (widget.text case final t?) {
+      _last = t;
+      _again = widget.onAgain;
+    }
     if ((old.text == null) == (widget.text == null)) return;
     if (!Motion.on(context)) {
       _c.value = widget.text == null ? 0 : 1;
@@ -79,7 +91,8 @@ class _UndoBarState extends State<UndoBar> with TickerProviderStateMixin {
       curve: Motion.sheetEase,
       reverseCurve: Motion.sheetEase.flipped,
     );
-    final stack = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final stack =
+        _again != null || MediaQuery.textScalerOf(context).scale(10) > 13;
     final text = Padding(
       padding: const EdgeInsets.symmetric(vertical: Space.xs),
       child: Txt(
@@ -88,16 +101,19 @@ class _UndoBarState extends State<UndoBar> with TickerProviderStateMixin {
         maxLines: stack ? 3 : 2,
       ),
     );
-    final undo = Pressable(
-      onTap: widget.onUndo,
-      label: 'Undo',
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.md),
-        child: ExcludeSemantics(
-          child: Txt('Undo', TextStyles.headline, color: p.accent),
-        ),
-      ),
-    );
+    Widget action(String label, VoidCallback onTap, {bool writes = false}) =>
+        Pressable(
+          onTap: onTap,
+          writes: writes,
+          label: label,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.md),
+            child: ExcludeSemantics(
+              child: Txt(label, TextStyles.headline, color: p.accent),
+            ),
+          ),
+        );
+    final undo = action('Undo', widget.onUndo);
     final close = Pressable(
       onTap: widget.onDismiss,
       shape: _circle,
@@ -175,16 +191,19 @@ class _UndoBarState extends State<UndoBar> with TickerProviderStateMixin {
                             ? Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  Padding(
-                                    padding: const EdgeInsetsDirectional.only(
-                                      top: Space.sm,
-                                      end: Space.md,
-                                    ),
-                                    child: text,
+                                  Row(
+                                    children: [
+                                      Expanded(child: text),
+                                      close,
+                                    ],
                                   ),
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [undo, close],
+                                    children: [
+                                      if (_again case final again?)
+                                        action('Again', again, writes: true),
+                                      undo,
+                                    ],
                                   ),
                                 ],
                               )
