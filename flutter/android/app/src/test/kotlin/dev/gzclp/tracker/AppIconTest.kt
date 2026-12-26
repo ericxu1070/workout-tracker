@@ -105,6 +105,6 @@ class AppIconTest {
         val tasks = listOf(task(AppActivity::class.java, app.get().taskId), task(AppActivity::class.java, 8), task(PassActivity::class.java, 9))
         shadowOf(context.getSystemService(ActivityManager::class.java)).setAppTasks(tasks)
         runCatching { app.create() }
-        assertEquals(listOf(false, true, false), tasks.map { shadowOf(it).hasFinishedAndRemoved() })
+        assertEquals(listOf(false, true, false), tasks.map { shadowOf(it).isFinishedAndRemoved })
     }
 }
