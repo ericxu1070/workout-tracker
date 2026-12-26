@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 
@@ -764,14 +765,16 @@ abstract final class Radii {
 abstract final class Sizes {
   static const tapTarget = 44.0;
 
-  /// Android's least touch target, for controls a first run meets.
+  /// Android's least touch target, for controls a first run meets and a
+  /// [plainPill] there.
   static const touchTarget = 48.0;
   static const row = 52.0;
 
   /// The three button heights: the main action, any other, and one in place,
   /// which still takes a [tapTarget].
   static const pill = 52.0;
-  static const plainPill = 44.0;
+  static double get plainPill =>
+      defaultTargetPlatform == TargetPlatform.android ? touchTarget : tapTarget;
   static const smallPill = 36.0;
   static const iconButton = 44.0;
   static const stepperButton = 64.0;
