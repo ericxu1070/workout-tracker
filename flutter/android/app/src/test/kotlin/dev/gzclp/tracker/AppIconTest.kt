@@ -10,6 +10,9 @@ import android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS
 import android.os.Build
 import dev.gzclp.tracker.pass.PassActivity
 import dev.gzclp.tracker.quicklog.QuickLog
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodChannel
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -68,7 +71,7 @@ class AppIconTest {
         val icon = Robolectric.buildActivity(IconActivity::class.java, tapped).create().get()
         val opened = shadowOf(icon).nextStartedActivity
         assertEquals(ComponentName(context, AppActivity::class.java), opened.component)
-        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, opened.flags)
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK, opened.flags)
         assertTrue(icon.isFinishing)
     }
 
@@ -86,12 +89,27 @@ class AppIconTest {
         val pass = task(PassActivity::class.java)
         val app = task(AppActivity::class.java)
         shadowOf(context.getSystemService(ActivityManager::class.java)).setAppTasks(listOf(pass, app))
+        Alarms.dart = MethodChannel(ReflectionHelpers.createNullProxy(BinaryMessenger::class.java), Alarms.CHANNEL)
         val icon = Robolectric.buildActivity(IconActivity::class.java, Intent(launcher)).create().get()
         assertTrue(shadowOf(app).hasMovedToFront())
         assertFalse(shadowOf(pass).hasMovedToFront())
         assertNull(shadowOf(icon).nextStartedActivity)
         assertTrue(icon.isFinishing)
     }
+
+    @Test
+    fun `once Android stopped the app, the icon starts it in place of a photo picker left on its card`() {
+        val card = task(AppActivity::class.java)
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setAppTasks(listOf(card))
+        val icon = Robolectric.buildActivity(IconActivity::class.java, Intent(launcher)).create().get()
+        assertFalse(shadowOf(card).hasMovedToFront())
+        val opened = shadowOf(icon).nextStartedActivity
+        assertEquals(ComponentName(context, AppActivity::class.java), opened.component)
+        assertTrue(opened.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK != 0)
+        assertTrue(icon.isFinishing)
+    }
+
+    @After fun closeTheApp() { Alarms.dart = null }
 
     @Test
     fun `Android never opens the app a second time`() = assertEquals(

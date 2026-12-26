@@ -140,7 +140,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       final step = flow.step;
       if (step == null) return const SizedBox.expand();
       final p = RepsilonTheme.of(context);
-      final sign = flow.forward ? 1.0 : -1.0;
       final at = PageStorageKey((step, flow.sub));
       final page = KeyedSubtree(key: at, child: _step(context, step));
       final first = step == Onboarding.steps.first && flow.sub == 0;
@@ -202,33 +201,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       child: MediaQuery.removePadding(
                         context: context,
                         removeTop: true,
-                        child: !Motion.on(context)
-                            ? page
-                            : AnimatedSwitcher(
-                                duration: _slide,
-                                transitionBuilder: (child, animation) {
-                                  final shown = child.key == at;
-                                  return SlideTransition(
-                                    position:
-                                        Tween(
-                                          begin: Offset(
-                                            shown ? sign : -sign / 3,
-                                            0,
-                                          ),
-                                          end: Offset.zero,
-                                        ).animate(
-                                          CurvedAnimation(
-                                            parent: animation,
-                                            curve: Motion.sheetEase,
-                                            reverseCurve:
-                                                Motion.sheetEase.flipped,
-                                          ),
-                                        ),
-                                    child: child,
-                                  );
-                                },
-                                child: page,
-                              ),
+                        child: StepSlide(forward: flow.forward, child: page),
                       ),
                     ),
                   ),
@@ -240,8 +213,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
     },
   );
-
-  static const _slide = Duration(milliseconds: 300);
 
   Widget _step(BuildContext context, OnboardingStep step) {
     final prefs = model.prefs;
