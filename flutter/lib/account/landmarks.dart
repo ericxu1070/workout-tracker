@@ -16,7 +16,7 @@ typedef FindLandmarks = Future<Map<String, Landmark>> Function(
   required bool face,
 });
 
-/// What the timelapse holds still, and the pair of landmarks whose middle
+/// What a group of this name holds still, and the pair of landmarks whose middle
 /// each point takes.
 enum Fixed {
   face('Face', ('leftEye', 'leftEye'), ('rightEye', 'rightEye')),
@@ -30,6 +30,11 @@ enum Fixed {
   final String label;
   final (String, String) first;
   final (String, String) second;
+
+  /// The one a group called [name] is for, or null for a name of the user's.
+  static Fixed? named(String name) => values
+      .where((f) => f.label.toLowerCase() == name.trim().toLowerCase())
+      .firstOrNull;
 
   static const _ears = ('leftEar', 'rightEar');
   static const _shoulders = ('leftShoulder', 'rightShoulder');
@@ -61,6 +66,26 @@ Anchors? anchorsFor(Fixed fixed, Map<String, Landmark> found) {
   if (first == null || second == null) return null;
   if ((first - second).distance < farEnough) return null;
   return (first, second);
+}
+
+/// The part whose points on [photo] lie nearest to [points], found earlier;
+/// [named] when none do.
+Future<Fixed> partOf(
+  File photo,
+  Anchors points,
+  Fixed named,
+  FindLandmarks find,
+) async {
+  final body = await find(photo, face: false);
+  final eyes = await find(photo, face: true);
+  var (part, nearest) = (named, double.infinity);
+  for (final f in Fixed.values) {
+    final at = anchorsFor(f, f == Fixed.face ? eyes : body);
+    if (at == null) continue;
+    final off = (at.$1 - points.$1).distance + (at.$2 - points.$2).distance;
+    if (off < nearest) (part, nearest) = (f, off);
+  }
+  return part;
 }
 
 const landmarksChannel = MethodChannel('dev.gzclp.tracker/landmarks');
