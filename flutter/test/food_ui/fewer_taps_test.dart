@@ -189,6 +189,21 @@ void main() {
     expect((e.label, e.confirmed), ('Granola', true));
   });
 
+  testWidgets('a screen reader reads the sheet, not the page behind it', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final page = find.semantics.byLabel('Day before');
+    await _open(tester, Kit().withCamera());
+    expect(page, findsOne);
+    await _shoot(tester);
+    expect(page, findsNothing);
+    expect(find.semantics.byLabel('Your usual'), findsOne);
+    await _tap(tester, _onSheet('Chicken salad'));
+    expect(page, findsOne);
+    handle.dispose();
+  });
+
   testWidgets('Undo after the meal was deleted writes nothing', (tester) async {
     final kit = usualKit();
     final log = await _open(tester, kit);

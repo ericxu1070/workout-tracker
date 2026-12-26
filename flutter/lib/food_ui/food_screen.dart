@@ -571,58 +571,62 @@ class _FoodScreenState extends State<FoodScreen> {
     return Stack(
       children: [
         Positioned.fill(
-          child: FoodPage(
-            state: widget.state,
-            meals: _meals,
-            day: day,
-            today: _today,
-            error: _error,
-            hidden: _hidden(day),
-            access: switch (widget.gallery) {
-              final g? when _waiting || _missing(day) => GalleryAccessNote(
-                g,
-                hidden: widget.food.shelf.unseen.length,
-                waiting: _waiting,
-                onChanged: widget.food.load,
-              ),
-              _? when _refused => Txt(
-                allowInSettings,
-                TextStyles.footnote,
-                color: RepsilonTheme.of(context).fg2,
-              ),
-              _ => null,
-            },
-            goalMl: WaterLog.goalMl(
-              widget.state,
-              day,
-              widget.waterGoalOverrideMl,
-            ),
-            cupMl: widget.cupMl,
-            onDay: (d) => setState(() => _day = d.isBefore(_today) ? d : null),
-            onWater: () => setState(() => _water = true),
-            onCup: _logCup,
-            usual: day == foodDay(widget.now())
-                ? usualNow(widget.state.foodEstimates.values, widget.now())
-                : const [],
-            part: MealGroup.of(widget.now()),
-            onAgain: _logAgain,
-            onScan: () => _scanBarcode(day),
-            onOpenScan: (e) => _open(_Scanned(e)),
-            onOpen: (m) => _open(_MealOpen(m, _today)),
-            onSnap: () => _addPhoto(true),
-            onUpload: () => _addPhoto(false),
-            onBack: widget.onBack,
-            undo: UndoBar(
-              _undo?.$1,
-              () {
-                _undo?.$2();
-                _undoTimer?.cancel();
-                setState(() => _undo = null);
+          child: ExcludeSemantics(
+            excluding: _sheet != null,
+            child: FoodPage(
+              state: widget.state,
+              meals: _meals,
+              day: day,
+              today: _today,
+              error: _error,
+              hidden: _hidden(day),
+              access: switch (widget.gallery) {
+                final g? when _waiting || _missing(day) => GalleryAccessNote(
+                  g,
+                  hidden: widget.food.shelf.unseen.length,
+                  waiting: _waiting,
+                  onChanged: widget.food.load,
+                ),
+                _? when _refused => Txt(
+                  allowInSettings,
+                  TextStyles.footnote,
+                  color: RepsilonTheme.of(context).fg2,
+                ),
+                _ => null,
               },
-              onDismiss: () {
-                _undoTimer?.cancel();
-                setState(() => _undo = null);
-              },
+              goalMl: WaterLog.goalMl(
+                widget.state,
+                day,
+                widget.waterGoalOverrideMl,
+              ),
+              cupMl: widget.cupMl,
+              onDay: (d) =>
+                  setState(() => _day = d.isBefore(_today) ? d : null),
+              onWater: () => setState(() => _water = true),
+              onCup: _logCup,
+              usual: day == foodDay(widget.now())
+                  ? usualNow(widget.state.foodEstimates.values, widget.now())
+                  : const [],
+              part: MealGroup.of(widget.now()),
+              onAgain: _logAgain,
+              onScan: () => _scanBarcode(day),
+              onOpenScan: (e) => _open(_Scanned(e)),
+              onOpen: (m) => _open(_MealOpen(m, _today)),
+              onSnap: () => _addPhoto(true),
+              onUpload: () => _addPhoto(false),
+              onBack: widget.onBack,
+              undo: UndoBar(
+                _undo?.$1,
+                () {
+                  _undo?.$2();
+                  _undoTimer?.cancel();
+                  setState(() => _undo = null);
+                },
+                onDismiss: () {
+                  _undoTimer?.cancel();
+                  setState(() => _undo = null);
+                },
+              ),
             ),
           ),
         ),
