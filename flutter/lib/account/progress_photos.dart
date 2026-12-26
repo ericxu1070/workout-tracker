@@ -46,13 +46,15 @@ const thumbnailName = 'thumbnail.jpg';
 
 typedef PhotoGroup = ({int id, String name});
 
-/// Whether a group other than [id] is already named [name], case and the
-/// spaces around [name] ignored.
+/// Whether a group other than [id] already keeps its photos in the folder
+/// that [name] would get.
 bool groupNameTaken(List<PhotoGroup> groups, int? id, String name) =>
+    name.trim().isNotEmpty &&
     groups.any(
       (g) =>
           g.id != id &&
-          g.name.trim().toLowerCase() == name.trim().toLowerCase(),
+          PhotoAlbum._key(folderName(g.name)) ==
+              PhotoAlbum._key(folderName(name)),
     );
 
 /// Whether [name] can be saved for the group [id], or a new one: not blank
@@ -480,8 +482,10 @@ final class PhotoAlbum with ChangeNotifier {
   }
 
   /// Renames [id] and moves its photos and thumbnail into the new name's
-  /// folder; false, with the old name kept, when they could not all move.
+  /// folder; false, with the old name kept, when they could not all move or
+  /// another group has the folder.
   Future<bool> rename(int id, String name) async {
+    if (groupNameTaken(_groups, id, name)) return false;
     if (!await _known) return false;
     final to = folderName(name);
     if (_folder(id) != to && _unseen(id)) return false;
@@ -545,11 +549,17 @@ final class PhotoAlbum with ChangeNotifier {
   }
 
   /// Deletes [id] with its photos and thumbnail; one whose photos could not
-  /// all be deleted stays.
+  /// all be deleted stays. Photos in a folder another group shares, as two
+  /// names could before [groupNameTaken] compared folders, stay with it.
   Future<bool> delete(int id) async {
     if (!await _known || _unseen(id)) return false;
-    final shots = of(id);
-    if (!await photos.deleteAll(shots, also: chosen(id))) return false;
+    final shared = groupNameTaken(_groups, id, _group(id).name);
+    final shots = [
+      for (final s in of(id))
+        if (!shared || _folderOf(s).isEmpty) s,
+    ];
+    final cover = shared ? null : chosen(id);
+    if (!await photos.deleteAll(shots, also: cover)) return false;
     _groups.removeWhere((g) => g.id == id);
     _forget(shots);
     return true;
