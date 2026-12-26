@@ -104,6 +104,7 @@ class FoodScreen extends StatefulWidget {
     required this.lookup,
     this.gallery,
     this.lens,
+    this.shoot,
     this.learn,
     this.forget,
     this.photoTime = takenAt,
@@ -137,6 +138,9 @@ class FoodScreen extends StatefulWidget {
   /// The in-app camera that takes several meal photos in a row; where there
   /// is none, Take photo opens the system camera for one.
   final Lens? lens;
+
+  /// True starts Take photo, once: the page sets it back to false.
+  final ValueNotifier<bool>? shoot;
 
   /// Teaches the food memory what a confirmed photo looks like.
   final void Function(File photo, FoodEstimate est)? learn;
@@ -195,17 +199,34 @@ class _FoodScreenState extends State<FoodScreen> {
     super.initState();
     widget.food.addListener(_changed);
     unawaited(widget.food.load());
+    widget.shoot?.addListener(_shootNow);
+    _startShoot();
   }
 
   @override
   void dispose() {
     widget.food.removeListener(_changed);
+    widget.shoot?.removeListener(_shootNow);
     _undoTimer?.cancel();
     _settling?.cancel();
     super.dispose();
   }
 
   void _changed() => _refresh(_error);
+
+  void _shootNow() {
+    if (!widget.shoot!.value) return;
+    if (ModalRoute.of(context)?.isCurrent ?? true) _startShoot();
+  }
+
+  void _startShoot() {
+    final shoot = widget.shoot;
+    if (shoot == null || !shoot.value) return;
+    shoot.value = false;
+    if (_shooting || _sheet is _AddMeal) return;
+    _water = false;
+    unawaited(_addPhoto(true));
+  }
 
   void _open(_Sheet s) => setState(() => _sheet = s);
 

@@ -33,12 +33,12 @@ final class LiveNotices {
 
   func syncWorkout(
     title: String?, start: Date?, next: String?, log: LiveAttributes.SetButton? = nil,
-    undo: LiveAttributes.SetButton? = nil
+    undo: LiveAttributes.SetButton? = nil, colors: LiveAttributes.Colors? = nil
   ) {
     then { [self] in
       if let title, let start {
         workout = LiveAttributes.ContentState(
-          title: title, start: start, next: next, log: log, undo: undo)
+          title: title, start: start, next: next, log: log, undo: undo, colors: colors)
       } else {
         workout = nil
         rest = nil
@@ -63,9 +63,11 @@ final class LiveNotices {
     }
   }
 
-  func syncCardio(name: String?, start: Date?) {
+  func syncCardio(name: String?, start: Date?, colors: LiveAttributes.Colors? = nil) {
     var cardio: LiveAttributes.ContentState?
-    if let name, let start { cardio = LiveAttributes.ContentState(title: name, start: start) }
+    if let name, let start {
+      cardio = LiveAttributes.ContentState(title: name, start: start, colors: colors)
+    }
     then { [self, cardio] in await show(.cardio, cardio) }
   }
 

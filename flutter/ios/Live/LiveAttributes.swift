@@ -20,6 +20,17 @@ struct LiveAttributes: ActivityAttributes {
     let tap: String
   }
 
+  /// The app's dark palette for the picked color, each 0xRRGGBB (`Palettes` in `theme.dart`).
+  struct Colors: Codable, Hashable {
+    let bg: Int
+    let fg: Int
+    let fg2: Int
+    let accent: Int
+
+    /// For a notice an older version of the app started, whose data has no colors.
+    static let iris = Colors(bg: 0x181819, fg: 0xDEDEE0, fg2: 0xB1B1B3, accent: 0xB39FFF)
+  }
+
   struct ContentState: Codable, Hashable {
     let title: String
     let start: Date
@@ -28,6 +39,7 @@ struct LiveAttributes: ActivityAttributes {
     var log: SetButton?
     var undo: SetButton?
     var lost: Bool?
+    var colors: Colors?
   }
 
   let kind: Kind
