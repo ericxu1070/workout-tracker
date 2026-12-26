@@ -1,6 +1,7 @@
 package dev.gzclp.tracker
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Uri
@@ -25,6 +26,9 @@ class AppActivity : FlutterActivity() {
         if (savedInstanceState != null) Alarms.take(intent)
         super.onCreate(savedInstanceState)
     }
+
+    override fun setTaskDescription(description: ActivityManager.TaskDescription) =
+        super.setTaskDescription(AppIcon.recents(this, description))
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -57,7 +61,7 @@ class AppActivity : FlutterActivity() {
         MethodChannel(messenger, Share.CHANNEL).setMethodCallHandler { call, result -> Share.handle(this, call, result) }
         MethodChannel(messenger, Links.CHANNEL).setMethodCallHandler { call, result -> Links.handle(this, call, result) }
         MethodChannel(messenger, PassWidgets.CHANNEL).setMethodCallHandler { call, result -> PassWidgets.handle(applicationContext, call, result) }
-        MethodChannel(messenger, AppIcon.CHANNEL).setMethodCallHandler { call, result -> AppIcon.handle(applicationContext, call, result) }
+        MethodChannel(messenger, AppIcon.CHANNEL).setMethodCallHandler { call, result -> AppIcon.handle(this, call, result) }
         MethodChannel(messenger, Screen.CHANNEL).setMethodCallHandler { call, result -> Screen.handle(window, call, result) }
         MethodChannel(messenger, Files.CHANNEL, StandardMethodCodec.INSTANCE, messenger.makeBackgroundTaskQueue()).setMethodCallHandler { call, result ->
             when (call.method) {
