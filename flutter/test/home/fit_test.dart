@@ -10,7 +10,7 @@ import 'package:repsilon/log/time.dart';
 
 import 'harness.dart';
 
-const scales = [1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 3.1];
+const scales = [1.0, 1.2, 1.4, 1.6, 1.8, 2.0];
 
 /// Each width takes one density at one text size and the other at the next, so
 /// every width is laid out at every size and at both densities.

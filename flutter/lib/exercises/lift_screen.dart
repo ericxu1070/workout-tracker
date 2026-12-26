@@ -608,6 +608,7 @@ class _LoggedState extends State<_Logged> {
     final bests = recentBests(own);
     final normLift = NormLift.of(log.id);
     final view = widget.view;
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
     final current = rated(log);
     final out = <Widget>[];
     if (hold) out.add(_HoldProgress(log, widget.today));
@@ -646,7 +647,7 @@ class _LoggedState extends State<_Logged> {
         _Tallest(
           hidden: [
             for (var v = 0; v < (normLift == null ? 2 : 3); v++)
-              if (v != view) ?shown(v),
+              if (v != view && !large) ?shown(v),
           ],
           child: w,
         ),
@@ -770,9 +771,16 @@ class _LoggedState extends State<_Logged> {
         ),
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: out,
+    // Large text leaves no room for the hidden views: a page at least a screen
+    // long below the switch keeps the switch in place instead.
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: large ? MediaQuery.sizeOf(context).height : 0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: out,
+      ),
     );
   }
 

@@ -51,26 +51,9 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
   )..addListener(_redraw);
   final _pane = GlobalKey();
   final _portal = OverlayPortalController()..show();
+  final _portalKey = GlobalKey();
   double? _pulled;
   bool _leaving = false;
-  RenderSheetGate? _gate;
-  RenderObject? _place;
-
-  /// Leaves a screen reader this sheet alone in its tab while [open].
-  void _guard(bool open) {
-    if (open == (_gate != null)) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!open) return _release();
-      if (!mounted) return;
-      _gate = context.findAncestorRenderObjectOfType<RenderSheetGate>()
-        ?..open = _place = context.findRenderObject();
-    });
-  }
-
-  void _release() {
-    if (_gate?.open == _place) _gate?.open = null;
-    _gate = null;
-  }
 
   void _redraw() => setState(() {});
 
@@ -166,7 +149,6 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    _release();
     _down.dispose();
     _scrim.dispose();
     super.dispose();
@@ -177,9 +159,7 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
     final p = RepsilonTheme.of(context);
     final gone = !widget.visible && _down.value >= 1 && _scrim.isDismissed;
     final frame = TabFrame.around(context);
-    final away = frame != null && !TickerMode.valuesOf(context).enabled;
-    if (frame != null) _guard(widget.visible && !away);
-    if (gone || away) {
+    if (gone || frame != null && !TickerMode.valuesOf(context).enabled) {
       return const SizedBox.shrink();
     }
     final pos = _position;
@@ -279,9 +259,14 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
     );
     return frame == null
         ? BlockSemantics(blocking: widget.visible, child: sheet)
-        : OverlayPortal(
-            controller: _portal,
-            overlayChildBuilder: (_) => MediaQuery(data: frame, child: sheet),
+        : SheetPlace(
+            open: widget.visible,
+            portal: _portalKey,
+            child: OverlayPortal(
+              key: _portalKey,
+              controller: _portal,
+              overlayChildBuilder: (_) => MediaQuery(data: frame, child: sheet),
+            ),
           );
   }
 }

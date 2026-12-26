@@ -551,9 +551,8 @@ class TabFrame extends StatelessWidget {
   }
 }
 
-/// What a screen reader reaches in a tab: the open [Sheet] alone, else all of
-/// [child]. The sheet hangs in the accessibility tree from its place in the
-/// page, so the page cannot be left out whole.
+/// Hides [child], a tab's page and its bar, from a screen reader while a
+/// [Sheet] is open over it.
 class SheetGate extends SingleChildRenderObjectWidget {
   const SheetGate({super.key, required super.child});
 
@@ -562,21 +561,84 @@ class SheetGate extends SingleChildRenderObjectWidget {
 }
 
 class RenderSheetGate extends RenderProxyBox {
-  /// The place in the page of the open sheet.
-  RenderObject? get open => _open;
-  RenderObject? _open;
-  set open(RenderObject? place) {
-    if (place == _open) return;
-    _open = place;
-    markNeedsSemanticsUpdate();
+  final _open = <RenderSheetPlace>[];
+
+  /// A screen reader finds an overlay's child through its portal's node, which
+  /// is hidden with the page, so the gate stands in for it.
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    if (_open.isEmpty) return;
+    config.traversalParentIdentifier = _open.last.portal.currentState;
   }
 
   @override
-  void visitChildrenForSemantics(RenderObjectVisitor visitor) =>
-      switch (_open) {
-        final place? when place.attached => visitor(place),
-        _ => super.visitChildrenForSemantics(visitor),
-      };
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    if (_open.isEmpty) super.visitChildrenForSemantics(visitor);
+  }
+}
+
+/// Tells the [SheetGate] above it that the [Sheet] in [portal] is [open].
+class SheetPlace extends SingleChildRenderObjectWidget {
+  const SheetPlace({
+    super.key,
+    required this.open,
+    required this.portal,
+    required super.child,
+  });
+
+  final bool open;
+  final GlobalKey portal;
+
+  @override
+  RenderSheetPlace createRenderObject(BuildContext context) =>
+      RenderSheetPlace(open, portal);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderSheetPlace renderObject,
+  ) => renderObject.open = open;
+}
+
+class RenderSheetPlace extends RenderProxyBox {
+  RenderSheetPlace(this._open, this.portal);
+
+  final GlobalKey portal;
+  RenderSheetGate? _gate;
+  bool _open;
+  set open(bool open) {
+    if (open == _open) return;
+    _open = open;
+    _tell(open);
+  }
+
+  void _tell(bool open) {
+    if (open) {
+      _gate?._open.add(this);
+    } else {
+      _gate?._open.remove(this);
+    }
+    _gate?.markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    var up = parent;
+    while (up != null && up is! RenderSheetGate) {
+      up = up.parent;
+    }
+    _gate = up as RenderSheetGate?;
+    if (_open) _tell(true);
+  }
+
+  @override
+  void detach() {
+    if (_open) _tell(false);
+    _gate = null;
+    super.detach();
+  }
 }
 
 class _InTab extends InheritedWidget {

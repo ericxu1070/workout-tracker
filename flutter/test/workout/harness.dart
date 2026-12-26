@@ -323,7 +323,8 @@ void shadows() {
 
 /// Android 14's nonlinear font scaling, from AOSP's FontScaleConverterFactory
 /// tables: what Flutter's SystemTextScaler applies on the phone, and what
-/// Compose applied in Kotlin's SetRowCheckTest.
+/// Compose applied in Kotlin's SetRowCheckTest. Past Android's 200% it scales
+/// every size alike, as iOS does up to its largest, 310%.
 final class AndroidTextScaler extends TextScaler {
   const AndroidTextScaler(this.textScaleFactor);
 
@@ -341,6 +342,7 @@ final class AndroidTextScaler extends TextScaler {
 
   @override
   double scale(double fontSize) {
+    if (textScaleFactor > 2) return fontSize * textScaleFactor;
     final dp = _dp[textScaleFactor];
     if (dp == null) {
       assert(textScaleFactor == 1, 'no Android table for $textScaleFactor');

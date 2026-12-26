@@ -59,8 +59,11 @@ void main() {
     h.seed(Commands.start(h.state, h.clock));
     await tester.pumpWidget(workout.flow(h, width: 390));
     await tester.pump(const Duration(seconds: 1));
+    final end = find.text('End workout').last;
+    await tester.ensureVisible(end);
+    await tester.pump(const Duration(seconds: 1));
     final page = reached(tester);
-    await tester.tap(find.text('End workout').last);
+    await tester.tap(end);
     await tester.pump(const Duration(seconds: 1));
     final sheet = reached(tester);
     expect(sheet, isNotEmpty);

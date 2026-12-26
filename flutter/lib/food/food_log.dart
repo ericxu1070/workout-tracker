@@ -127,13 +127,12 @@ final class DirShelf implements PhotoShelf {
   /// the photos they were made from are still in the gallery.
   void _clearPicked() {
     if (!dir.existsSync()) return;
-    for (final f in dir.listSync().whereType<File>()) {
-      if (!_picked.hasMatch(_name(f))) continue;
-      try {
-        f.deleteSync();
-      } on FileSystemException {
-        continue;
+    try {
+      for (final f in dir.listSync().whereType<File>()) {
+        if (_picked.hasMatch(_name(f))) f.deleteSync();
       }
+    } on FileSystemException {
+      return;
     }
   }
 
