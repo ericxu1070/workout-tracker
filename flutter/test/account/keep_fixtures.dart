@@ -210,6 +210,15 @@ final class FakeLens implements Lens {
   var fail = false;
   var flips = true;
 
+  @override
+  var hasFlash = true;
+
+  /// Whether the flash is on, as the last [open] or [flash] left it.
+  var lit = false;
+
+  @override
+  Future<void> flash(bool on) async => lit = on;
+
   /// Holds the shot back until it completes.
   Completer<void>? stall;
 
@@ -217,6 +226,7 @@ final class FakeLens implements Lens {
   Future<void> open({required bool front}) async {
     if (fail) throw StateError('No camera');
     opened.add(front);
+    lit = false;
   }
 
   @override
