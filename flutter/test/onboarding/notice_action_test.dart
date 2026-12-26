@@ -268,6 +268,18 @@ void main() {
     expect(find.text('Scan barcode').hitTestable(), findsOneWidget);
   });
 
+  testWidgets('quick log: Log food again keeps the camera open', (
+    tester,
+  ) async {
+    final kit = Kit();
+    final rig = Rig(log: started());
+    await launch(tester, rig, foods: withCamera(kit));
+    await tapped(tester, rig, NoticeAction.logFood);
+    await tapped(tester, rig, NoticeAction.logFood);
+    expect(camera.hitTestable(), findsOneWidget);
+    expect(find.text('Before you scan'), findsNothing);
+  });
+
   testWidgets('quick log: Log food again keeps the photos taken', (
     tester,
   ) async {
@@ -278,7 +290,8 @@ void main() {
     await tapText(tester, 'Take photo');
     final shot = kit.camera!.shots.single;
     await tapped(tester, rig, NoticeAction.logFood);
-    expect(camera, findsOneWidget);
+    expect(camera.hitTestable(), findsOneWidget);
+    expect(find.text('Keep this photo?'), findsNothing);
     expect(shot.existsSync(), isTrue);
   });
 

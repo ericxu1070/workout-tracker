@@ -228,10 +228,10 @@ class _FoodScreenState extends State<FoodScreen> {
     widget.shoot!.value = null;
     if (_sheet is _AddMeal) return;
     switch (wanted) {
-      case FoodShoot.photo when !_shooting:
+      case FoodShoot.photo:
+        if (_shooting) return;
         _water = false;
         unawaited(_addPhoto(true));
-      case FoodShoot.photo:
       case FoodShoot.barcode:
         unawaited(_scanNow());
     }
