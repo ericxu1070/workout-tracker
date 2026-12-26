@@ -455,7 +455,7 @@ final class Pages {
   var _waiting = false;
 
   /// [_push] for a page of photos, once they are first listed; taps while it
-  /// waits open it once.
+  /// waits open it once, and the food widget's tap opens Food instead.
   Future<void> _pushPhotos(
     BuildContext context,
     WidgetBuilder page, {
@@ -467,7 +467,11 @@ final class Pages {
       _waiting = true;
       await reading;
       _waiting = false;
-      if (!context.mounted) return;
+      if (!context.mounted) {
+        shootFood.value = false;
+        return;
+      }
+      if (shootFood.value && name != foodName) return food(context);
     }
     return _push(context, page, name: name, from: from);
   }

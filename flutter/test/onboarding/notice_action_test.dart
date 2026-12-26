@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/gym_pass.dart';
@@ -35,6 +37,20 @@ FoodKit withCamera(Kit kit) => (
 );
 
 final camera = find.byType(FoodCamera);
+
+/// Setup at its last step, Your plan.
+Rig lastStep() {
+  final rig = Rig();
+  rig.prefs
+    ..onboarding = 'Program'
+    ..level = 'regular'
+    ..bodyGoal = 'bulk'
+    ..weekTime = 'normal'
+    ..place = 'gym';
+  SetupDraft(rig.prefs)
+      .apply(Commands.chooseProgram(rig.model.state, Programs.gzclp));
+  return rig;
+}
 
 Future<void> back(WidgetTester tester) async {
   await tester.binding.handlePopRoute();
@@ -376,15 +392,7 @@ void main() {
 
   testWidgets('quick log water: a tap during setup waits and is logged once '
       'setup ends', (tester) async {
-    final rig = Rig();
-    rig.prefs
-      ..onboarding = 'Program'
-      ..level = 'regular'
-      ..bodyGoal = 'bulk'
-      ..weekTime = 'normal'
-      ..place = 'gym';
-    SetupDraft(rig.prefs)
-        .apply(Commands.chooseProgram(rig.model.state, Programs.gzclp));
+    final rig = lastStep();
     rig.alarms.cups = 1;
     await launch(tester, rig);
     expect(rig.lines, isEmpty);
@@ -395,6 +403,51 @@ void main() {
     await resume(tester);
     expect(cups(rig), hasLength(1));
     await tester.pump(const Duration(seconds: 9));
+  });
+
+  for (final (end, opened) in [('Later', 1), ('Start first workout', 0)]) {
+    testWidgets('food widget: a tap during setup, then $end', (tester) async {
+      final kit = Kit();
+      final rig = lastStep();
+      await launch(tester, rig, foods: withCamera(kit));
+      await tapped(tester, rig, NoticeAction.logFood);
+      expect(camera, findsNothing);
+      await tapText(tester, end);
+      await settle(tester);
+      expect(rig.model.state.active != null, opened == 0);
+      expect(kit.camera!.opened, opened);
+      expect(camera, findsExactly(opened));
+      await back(tester);
+      expect(camera, findsNothing);
+      expect(find.byType(FoodScreen), findsExactly(opened));
+      await tester.pump(const Duration(seconds: 9));
+    });
+  }
+
+  testWidgets('food widget: a tap while Progress photos waits for its list '
+      'opens the camera once, and Meals opens Food after it', (tester) async {
+    final kit = Kit();
+    final rig = Rig(log: started());
+    await launch(tester, rig, foods: withCamera(kit));
+    final reading = Completer<void>();
+    rig.model.photosRead = reading.future;
+    await tapText(tester, 'Account');
+    await tapText(tester, 'Progress photos');
+    await tapped(tester, rig, NoticeAction.logFood);
+    rig.model.photosRead = null;
+    reading.complete();
+    await settle(tester);
+    expect(camera, findsOneWidget);
+    expect(kit.camera!.opened, 1);
+    await back(tester);
+    expect(find.byType(FoodScreen), findsOneWidget);
+    await back(tester);
+    expect(find.byType(FoodScreen), findsNothing);
+    await tapText(tester, 'Home');
+    await tapText(tester, 'Meals');
+    expect(find.byType(FoodScreen), findsOneWidget);
+    expect(camera, findsNothing);
+    expect(kit.camera!.opened, 1);
   });
 
   testWidgets('pass widget: the pass widget opens the passes full screen and '

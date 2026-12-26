@@ -33,7 +33,7 @@ import 'pictures.dart';
 /// `ui/Onboarding.kt`. Each step writes through the same code its Settings
 /// control does the moment it is answered, so Back finds the answer kept
 /// and leaving keeps every answer given. [onDone] runs once it is finished
-/// or left, then [onStart] when the last step asked to start the first
+/// or left, after [onStart] when the last step asked to start the first
 /// workout.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
@@ -88,7 +88,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _next(OnboardingStep from, {bool skipped = false, String? answer}) {
     if (flow.step != from) return;
     flow.next(from, sub: flow.sub, skipped: skipped, answer: answer);
-    if (flow.step == null) widget.onDone();
+    if (flow.step != null) return;
+    if (answer == 'start') widget.onStart?.call();
+    widget.onDone();
   }
 
   void _leave() => _show?.call((_) => _leaveSheet());
@@ -717,7 +719,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     model.prefs.firstMonth = model.now().date.toString();
     _finishing = false;
     _next(OnboardingStep.program, answer: start ? 'start' : 'later');
-    if (start && flow.step == null) widget.onStart?.call();
   }
 }
 

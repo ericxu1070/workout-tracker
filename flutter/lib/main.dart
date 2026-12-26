@@ -1062,12 +1062,14 @@ class _RepsilonState extends State<Repsilon>
                   setState(() => _tab = Tab.home);
                   _act();
                 },
-                onStart: () =>
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (_nav.currentContext case final c?) {
-                        unawaited(_workout(c, start: true));
-                      }
-                    }),
+                onStart: () {
+                  _action = null;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (_nav.currentContext case final c?) {
+                      unawaited(_workout(c, start: true));
+                    }
+                  });
+                },
               )
             : ExercisesAhead(
                 state: model.state,
