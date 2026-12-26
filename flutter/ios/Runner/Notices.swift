@@ -4,6 +4,7 @@ import UserNotifications
 
 final class Notices: NSObject, UNUserNotificationCenterDelegate {
   static let shared = Notices()
+  /// Calls to iOS that can block for minutes after a cold start: nothing may wait for this queue.
   static let queue = DispatchQueue(label: "dev.gzclp.tracker.notices")
   static let rest = "rest"
   static let budgets = ["WEIGH_IN": 7, "MEAL": 21, "STRETCH": 7, "WATER": 20, "WORKOUT": 7]
@@ -92,9 +93,11 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
       guard let end = args["end"] as? NSNumber, let label = args["label"] as? String else {
         return result(Notices.bad(call))
       }
-      center.add(
-        Notices.restRequest(end: Notices.date(end), label: label),
-        withCompletionHandler: nil)
+      Notices.queue.async {
+        center.add(
+          Notices.restRequest(end: Notices.date(end), label: label),
+          withCompletionHandler: nil)
+      }
       if #available(iOS 16.1, *) {
         LiveNotices.shared.startRest(end: Notices.date(end), label: label)
       }
@@ -102,31 +105,39 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
     case "cancelRest":
       let label = args["label"] as? String
       if #available(iOS 16.1, *) { LiveNotices.shared.cancelRest(label: label) }
-      center.getPendingNotificationRequests { requests in
-        let armed = requests.first(where: { $0.identifier == Notices.rest })?.content.userInfo["label"] as? String
-        if label == nil || armed == label {
-          center.removePendingNotificationRequests(withIdentifiers: [Notices.rest])
-          center.removeDeliveredNotifications(withIdentifiers: [Notices.rest])
+      Notices.queue.async {
+        center.getPendingNotificationRequests { requests in
+          let armed = requests.first(where: { $0.identifier == Notices.rest })?.content.userInfo["label"] as? String
+          if label == nil || armed == label {
+            center.removePendingNotificationRequests(withIdentifiers: [Notices.rest])
+            center.removeDeliveredNotifications(withIdentifiers: [Notices.rest])
+          }
+          result(nil)
         }
-        result(nil)
       }
     case "scheduleReminder":
       guard let kind = args["kind"] as? String, Notices.budgets[kind] != nil,
         let times = args["times"] as? [String]
       else { return result(Notices.bad(call)) }
-      center.removePendingNotificationRequests(withIdentifiers: Notices.slots(kind))
-      for request in Notices.reminderRequests(kind: kind, times: times) {
-        center.add(request, withCompletionHandler: nil)
+      Notices.queue.async {
+        center.removePendingNotificationRequests(withIdentifiers: Notices.slots(kind))
+        for request in Notices.reminderRequests(kind: kind, times: times) {
+          center.add(request, withCompletionHandler: nil)
+        }
       }
       result(nil)
     case "dismissReminder":
       guard let kind = args["kind"] as? String else { return result(Notices.bad(call)) }
-      center.removeDeliveredNotifications(withIdentifiers: Notices.slots(kind))
+      Notices.queue.async {
+        center.removeDeliveredNotifications(withIdentifiers: Notices.slots(kind))
+      }
       result(nil)
     case "syncWorkout":
       if args["title"] == nil {
-        center.removePendingNotificationRequests(withIdentifiers: [Notices.rest])
-        center.removeDeliveredNotifications(withIdentifiers: [Notices.rest])
+        Notices.queue.async {
+          center.removePendingNotificationRequests(withIdentifiers: [Notices.rest])
+          center.removeDeliveredNotifications(withIdentifiers: [Notices.rest])
+        }
       }
       if #available(iOS 16.1, *) {
         LiveNotices.shared.syncWorkout(
@@ -144,11 +155,15 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
     case "syncQuickLog":
       result(nil)
     case "notificationsAllowed":
-      center.getNotificationSettings { settings in
-        result(Notices.allowed(settings.authorizationStatus))
+      Notices.queue.async {
+        center.getNotificationSettings { settings in
+          result(Notices.allowed(settings.authorizationStatus))
+        }
       }
     case "requestNotifications":
-      center.requestAuthorization(options: [.alert, .sound]) { granted, _ in result(granted) }
+      Notices.queue.async {
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in result(granted) }
+      }
     case "openNotificationSettings":
       let name: String
       if #available(iOS 16.0, *) {

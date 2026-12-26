@@ -22,7 +22,7 @@ final class LiveNotices {
     then { [self] in rest = await onScreen()?.rest }
   }
 
-  /// Runs [change] after the ones before it, so that `Notices.queue` never waits for iOS.
+  /// Runs [change] after the ones before it. Call it on the main thread, which never waits for iOS.
   private func then(_ change: @escaping () async -> Void) {
     let before = last
     last = Task {
@@ -74,11 +74,9 @@ final class LiveNotices {
       guard let channel else { return finish(false) }
       channel.invokeMethod("tap", arguments: tap) { finish($0 == nil) }
     }
-    let shown = Notices.queue.sync { () -> Task<Void, Never>? in
+    _ = await answer(within: seconds) { [self] finish in
       if !saved { lose() }
-      return last
-    }
-    _ = await answer(within: seconds) { finish in
+      let shown = last
       Task {
         await shown?.value
         DispatchQueue.main.async { finish(true) }
