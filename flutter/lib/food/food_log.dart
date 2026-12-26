@@ -117,9 +117,27 @@ File flushed(File photo) {
 /// another one had, so a path a page or a batch still holds cannot lead to
 /// the wrong photo.
 final class DirShelf implements PhotoShelf {
-  DirShelf(this.dir);
+  DirShelf(this.dir) {
+    _clearPicked();
+  }
 
   final Directory dir;
+
+  /// Deletes the copies of picked photos that a killed app left at [scratch];
+  /// the photos they were made from are still in the gallery.
+  void _clearPicked() {
+    if (!dir.existsSync()) return;
+    for (final f in dir.listSync().whereType<File>()) {
+      if (!_picked.hasMatch(_name(f))) continue;
+      try {
+        f.deleteSync();
+      } on FileSystemException {
+        continue;
+      }
+    }
+  }
+
+  static final _picked = RegExp(r'^picked-\d+\.jpg\.tmp');
 
   /// The photo each path last held, and the last path of each photo the user
   /// has not deleted.

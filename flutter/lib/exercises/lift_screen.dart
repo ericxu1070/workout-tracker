@@ -145,7 +145,6 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
               NavRow(onBack: widget.onBack),
               PageTitle(
                 name,
-                fit: true,
                 wrap: (title) => _Tallest(
                   hidden: [
                     for (final s in room)

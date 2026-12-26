@@ -10,7 +10,7 @@ import 'package:repsilon/settings_ui/settings_screen.dart';
 
 import 'harness.dart';
 
-const scales = [1.0, 1.15, 1.3, 1.5, 1.8, 2.0];
+const scales = [1.0, 1.15, 1.3, 1.5, 1.8, 2.0, 3.1];
 
 /// Each width takes one density at one text size and the other at the next, so
 /// every width is laid out at every size and at both densities.

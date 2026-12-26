@@ -68,9 +68,12 @@ class Segmented extends StatelessWidget {
           frame: DecoratedBox(
             decoration: ShapeDecoration(color: p.fill, shape: Radii.control),
           ),
-          cellHeight: wraps
-              ? math.max(Sizes.segment, tall + Space.sm * 2)
-              : Sizes.segment,
+          cellHeight: glyphs != null && !worded
+              ? Sizes.segment
+              : math.max(
+                  Sizes.segment,
+                  tall + (wraps ? Space.sm * 2 : Space.xs),
+                ),
           labels: said ?? options,
           segment: (i, thumb) {
             final text = Txt(
@@ -493,53 +496,83 @@ class TabFrame extends StatelessWidget {
     final bar = MediaQuery.viewInsetsOf(context).bottom == 0;
     final nav = MediaQuery.paddingOf(context).bottom;
     final under = _systemGlass ? 0.0 : Sizes.tabBar / 2;
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: RepaintBoundary(
-            key: hold?.page,
-            child: _InTab(media: MediaQuery.of(context), child: child),
+    return SheetGate(
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: RepaintBoundary(
+              key: hold?.page,
+              child: _InTab(media: MediaQuery.of(context), child: child),
+            ),
           ),
-        ),
-        if (bar)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: under + Space.xs + nav,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [withAlpha(p.bg, 0), p.bg],
-                    stops: [
-                      0,
-                      _systemGlass ? 1 : under / (under + Space.xs + nav),
-                    ],
+          if (bar)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: under + Space.xs + nav,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [withAlpha(p.bg, 0), p.bg],
+                      stops: [
+                        0,
+                        _systemGlass ? 1 : under / (under + Space.xs + nav),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        if (hold case final h?) Positioned.fill(child: h.layer),
-        if (bar)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: TabBar(
-              tab,
-              onSelect,
-              onTrack,
-              hold: hold,
-              onSettings: onSettings,
+          if (hold case final h?) Positioned.fill(child: h.layer),
+          if (bar)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: TabBar(
+                tab,
+                onSelect,
+                onTrack,
+                hold: hold,
+                onSettings: onSettings,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
+}
+
+/// What a screen reader reaches in a tab: the open [Sheet] alone, else all of
+/// [child]. The sheet hangs in the accessibility tree from its place in the
+/// page, so the page cannot be left out whole.
+class SheetGate extends SingleChildRenderObjectWidget {
+  const SheetGate({super.key, required super.child});
+
+  @override
+  RenderSheetGate createRenderObject(BuildContext context) => RenderSheetGate();
+}
+
+class RenderSheetGate extends RenderProxyBox {
+  /// The place in the page of the open sheet.
+  RenderObject? get open => _open;
+  RenderObject? _open;
+  set open(RenderObject? place) {
+    if (place == _open) return;
+    _open = place;
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) =>
+      switch (_open) {
+        final place? when place.attached => visitor(place),
+        _ => super.visitChildrenForSemantics(visitor),
+      };
 }
 
 class _InTab extends InheritedWidget {

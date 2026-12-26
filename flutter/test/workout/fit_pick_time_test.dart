@@ -5,7 +5,7 @@ import 'package:repsilon/ui/pick_time.dart';
 import '../stretch_ui/sweep.dart' show expectWhole;
 import 'harness.dart';
 
-const scales = [1.0, 1.15, 1.3, 1.5, 1.8, 2.0];
+const scales = [1.0, 1.15, 1.3, 1.5, 1.8, 2.0, 3.1];
 
 void main() {
   testWidgets('the time sheet fits every width and text size', (tester) async {
