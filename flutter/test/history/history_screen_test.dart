@@ -95,17 +95,18 @@ void main() {
   });
 
   testWidgets('history.week.totals: each change has a sign and says what it '
-      'is against, zero included', (tester) async {
+      'is against, zero included: this week against the same days of last '
+      'week, a past week against the whole one before', (tester) async {
     final r = recorder();
     await showHistory(tester, r);
-    final w = r.state.week(now.date.monday);
+    final w = r.state.week(now.date.monday, daysBefore: 4);
     final lift = minutesChange(w.gymSec, w.prevGymSec);
     expect(lift, matches(RegExp('^[+−]')));
-    expect(find.text('$lift vs week before'), findsOneWidget);
+    expect(find.text('$lift vs same days last week'), findsOneWidget);
     final changes = tester
         .widgetList<Txt>(find.byType(Txt))
         .map((t) => t.text)
-        .where((t) => t.endsWith(' vs week before'))
+        .where((t) => t.endsWith(' vs same days last week'))
         .toList();
     expect(changes.length, greaterThanOrEqualTo(3));
     for (final c in changes) {
@@ -115,6 +116,10 @@ void main() {
     expect(vsWeekBefore(signedMinutes(29)), '±0 min vs week before');
     expect(vsWeekBefore(signedMinutes(-150)), '−2 min vs week before');
     expect(find.text('Change from the week before'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Week before'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(' vs week before'), findsWidgets);
+    expect(find.textContaining('same days'), findsNothing);
   });
 
   testWidgets('history.week.nav: Week before, then back to this week', (

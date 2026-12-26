@@ -373,12 +373,6 @@ class NumberFieldState extends State<NumberField>
     });
   }
 
-  Rect _anchor() {
-    final box = context.findRenderObject()! as RenderBox;
-    final over = Overlay.of(context).context.findRenderObject()! as RenderBox;
-    return box.localToGlobal(Offset.zero, ancestor: over) & box.size;
-  }
-
   Widget _touched(Map<Type, GestureRecognizerFactory> gestures, Widget child) =>
       Listener(
         onPointerDown: _down,
@@ -566,7 +560,7 @@ class NumberFieldState extends State<NumberField>
   String get _rest =>
       widget.placeholder.isEmpty && widget.live ? '–' : widget.placeholder;
 
-  Widget _popout(BuildContext context) {
+  Widget _popout(BuildContext context, OverlayChildLayoutInfo field) {
     final p = RepsilonTheme.of(context);
     final turn = _turn;
     if (turn == null) return const SizedBox.shrink();
@@ -582,7 +576,12 @@ class NumberFieldState extends State<NumberField>
         child: _Popout(
           turn: turn,
           grown: _grown,
-          anchor: _anchor,
+          box:
+              MatrixUtils.transformPoint(
+                field.childPaintTransform,
+                Offset.zero,
+              ) &
+              field.childSize,
           textOf: (i) => _shownOf(turn.stops[i]),
           colorOf: (i) => _suggesting || turn.stops[i] == null
               ? p.fg3
@@ -673,10 +672,12 @@ class NumberFieldState extends State<NumberField>
       ),
       // Around the field, the portal's own semantics node loses its place
       // when the row changes.
-      OverlayPortal(
-        controller: _card,
-        overlayChildBuilder: _popout,
-        child: const SizedBox.shrink(),
+      Positioned.fill(
+        child: OverlayPortal.overlayChildLayoutBuilder(
+          controller: _card,
+          overlayChildBuilder: _popout,
+          child: const SizedBox.expand(),
+        ),
       ),
     ],
   );

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
+import 'package:repsilon/ui/components.dart' show FilterChip;
 
 import 'flow_test.dart' show mixed;
 import 'harness.dart';
@@ -19,6 +20,7 @@ final check = RegExp(r'^(Log|Clear) .* (set \d+|top set)$');
 /// text scale and density, and fails on any overflow, any text cut short by
 /// its line limit, any word broken inside itself, any text past the screen's
 /// edges, or any set's check under 44 dp or past the edge.
+/// Text in a row that scrolls sideways may run past the edges.
 Future<void> sweep(WidgetTester tester, Host host, {int checks = 0}) async {
   addTearDown(tester.view.reset);
   for (final density in densities) {
@@ -43,6 +45,8 @@ Future<void> sweep(WidgetTester tester, Host host, {int checks = 0}) async {
             lessThanOrEqualTo(p.size.width + 0.5),
             reason: 'word broken: $why',
           );
+          final row = Scrollable.maybeOf(e, axis: Axis.horizontal);
+          if (row != null) continue;
           final box = MatrixUtils.transformRect(
             p.getTransformTo(null),
             Offset.zero & p.size,
@@ -93,6 +97,25 @@ void main() {
       ..restEndMillis = (h.clock.epochSecond + 100) * 1000
       ..restTotalSec = 180
       ..restLabel = 'Rest after Squat set 1';
+    await sweep(tester, h, checks: 11);
+  });
+
+  testWidgets('a workout with its warm-ups folded fits', (tester) async {
+    final h = gzclp();
+    h.seed(Commands.start(h.state, h.clock));
+    await open(tester, h);
+    await tapLabel(tester, 'Done Squat warm-ups');
+    expect(find.bySemanticsLabel('Undo Squat warm-ups'), findsOneWidget);
+    await sweep(tester, h, checks: 11);
+  });
+
+  testWidgets('the Swap sheet fits', (tester) async {
+    final h = gzclp();
+    h.seed(Commands.start(h.state, h.clock));
+    await open(tester, h);
+    await tapText(tester, 'Swap');
+    await tester.pumpAndSettle();
+    expect(find.byType(FilterChip), findsWidgets);
     await sweep(tester, h, checks: 11);
   });
 

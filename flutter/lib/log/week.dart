@@ -94,9 +94,12 @@ extension Weeks on AppState {
     return first;
   }
 
-  WeekSummary week(Day monday) {
+  /// The week from [monday], against the first [daysBefore] days of the
+  /// week before.
+  WeekSummary week(Day monday, {int daysBefore = 7}) {
+    int days(Day m) => m == monday ? 7 : daysBefore;
     bool inWeek(Day d, Day m) =>
-        d.compareTo(m) >= 0 && d.compareTo(m.plusDays(7)) < 0;
+        d.compareTo(m) >= 0 && d.compareTo(m.plusDays(days(m))) < 0;
     final prevMonday = monday.minusDays(7);
     final lifted = records;
     List<SessionRecord> gym(Day m) => [
@@ -117,7 +120,7 @@ extension Weeks on AppState {
     final stretchedNow = stretched(monday);
     final daily = dailyBodyWeight();
     double? mean(Day m) {
-      final vs = daily.between(m, m.plusDays(6));
+      final vs = daily.between(m, m.plusDays(days(m) - 1));
       return vs.isEmpty ? null : exactMean(vs);
     }
 

@@ -214,21 +214,25 @@ List<Widget> swapSheet(
       (v) => update(v.length > 40 ? v.substring(0, 40) : v, false),
     ),
     if (q.isEmpty)
-      Wrap(
-        spacing: Space.sm,
-        runSpacing: Space.sm,
-        children: [
-          for (final g in muscles.chips)
-            FilterChip(
-              g.label,
-              groups.contains(g),
-              () => onFilter(
-                groups.contains(g) ? ({...groups}..remove(g)) : {...groups, g},
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          spacing: Space.sm,
+          children: [
+            for (final g in muscles.chips)
+              FilterChip(
+                g.label,
+                groups.contains(g),
+                () => onFilter(
+                  groups.contains(g)
+                      ? ({...groups}..remove(g))
+                      : {...groups, g},
+                ),
               ),
-            ),
-          if (groups.isNotEmpty)
-            SmallPill('Show all exercises', () => onFilter(const {})),
-        ],
+            if (groups.isNotEmpty)
+              SmallPill('Show all exercises', () => onFilter(const {})),
+          ],
+        ),
       ),
     Suggestions(
       picks,
