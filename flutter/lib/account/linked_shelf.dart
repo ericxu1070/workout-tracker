@@ -117,7 +117,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
         if (f.path.substring(shown.path.length + 1).split('/').length <= 2) f,
   ];
 
-  /// The files of [_kept] that no link shows. A phone that ignores case lists
+  /// The files of [_kept] that no link shows. A disk that ignores case lists
   /// a folder by the name it was made with, not the one its links use.
   List<File> _strays() {
     final named = {for (final l in _links) _shown(l).path};
