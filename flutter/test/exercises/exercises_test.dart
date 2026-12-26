@@ -24,7 +24,7 @@ Future<void> show(WidgetTester tester, Widget screen) async {
   await tester.pumpAndSettle();
 }
 
-Widget exercisesOf(Recorder r) => Live(
+Widget exercisesOf(Recorder r, {bool mapOpen = false}) => Live(
   r,
   (s) => ExercisesScreen(
     state: s,
@@ -32,6 +32,7 @@ Widget exercisesOf(Recorder r) => Live(
     onOpen: opened.add,
     onBodyWeight: () => bodyWeights++,
     onStrength: () {},
+    mapOpen: mapOpen,
   ),
 );
 

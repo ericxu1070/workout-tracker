@@ -54,6 +54,15 @@ void main() {
     );
   });
 
+  testWidgets('Exercises with the muscle map open fits every width and text '
+      'size', (tester) async {
+    await sweep(
+      tester,
+      exercisesOf(recorder(), mapOpen: true),
+      mayCut: const {'Search exercises'},
+    );
+  });
+
   testWidgets('every exercise name shows whole in its row at 320 dp and '
       '200% text', (tester) async {
     surface(tester, 320, 800, density: 3);

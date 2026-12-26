@@ -462,6 +462,11 @@ final class Prefs {
   String get yearView => _get(_p, 'year_view', 'lifting');
   set yearView(String v) => _set(_p, 'year_view', v);
 
+  /// Whether the Exercises tab's muscle map was left open; the Flutter app's
+  /// own setting.
+  bool get muscleMapOpen => _get(_p, 'muscle_map_open', false);
+  set muscleMapOpen(bool v) => _set(_p, 'muscle_map_open', v);
+
   /// Null until the first launch decides, a step's name while the first-run
   /// setup runs, and [onboarded] once it is over.
   String? get onboarding => _get<String?>(_p, 'onboarding', null);
