@@ -354,6 +354,7 @@ final class PhotoLibrary: NSObject {
             try data.write(to: file)
             write(file)
           } catch {
+            try? FileManager.default.removeItem(at: file)
             result(Self.error(error))
           }
         }
