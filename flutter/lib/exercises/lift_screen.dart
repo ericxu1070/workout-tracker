@@ -437,13 +437,13 @@ class _Steps extends StatelessWidget {
                       height: line,
                       alignment: Alignment.center,
                       decoration: ShapeDecoration(
-                        color: p.kinds.lift,
+                        color: p.accent,
                         shape: const StadiumBorder(),
                       ),
                       child: Txt(
                         '${i + 1}',
                         number,
-                        color: p.kinds.on,
+                        color: p.onAccent,
                         maxLines: 1,
                       ),
                     ),
