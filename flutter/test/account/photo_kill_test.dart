@@ -306,6 +306,42 @@ void main() {
     }
   });
 
+  group('names a disk may take for one, by how the accent is stored', () {
+    final (one, two) = ('Caf\u00e9', 'Cafe\u0301');
+
+    test('keep the photos of both groups', () async {
+      final phone = _Phone();
+      final a = await phone.open();
+      final (g, h) = (a.create(one).id, a.create(two).id);
+      await phone.fill(a, g);
+      await phone.fill(a, h, cover: false);
+      phone.store.phone.clear();
+      for (var i = 0; i < 2; i++) {
+        final b = await phone.open();
+        expect(_bytes(b, [g]), [1, 2, 3, 4]);
+        expect(_bytes(b, [h]), [6, 7, 8, 9]);
+        expect(_covers(b), [5]);
+      }
+      expect(await (await phone.open()).delete(h), isTrue);
+      expect(_bytes(await phone.open()), [1, 2, 3, 4]);
+    });
+
+    test('keep the photos of a group renamed from one to the other', () async {
+      final phone = _Phone();
+      final a = await phone.open();
+      final g = a.create(one).id;
+      await phone.fill(a, g);
+      phone.store.phone.clear();
+      expect(await (await phone.open()).rename(g, two), isTrue);
+      for (var i = 0; i < 2; i++) {
+        final b = await phone.open();
+        expect(b.groups, [(id: g, name: two)]);
+        expect(_bytes(b), [1, 2, 3, 4]);
+        expect(_covers(b), [5]);
+      }
+    });
+  });
+
   group('groups that share a folder', () {
     const pairs = [
       ('A/B', 'A-B'),

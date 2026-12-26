@@ -117,19 +117,20 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
         if (f.path.substring(shown.path.length + 1).split('/').length <= 2) f,
   ];
 
-  /// The files of [_kept] that no link shows. A disk that ignores case lists
-  /// a folder by the name it was made with, not the one its links use.
+  /// The files of [_kept] that no link shows. A disk may find a folder by a
+  /// name in another case, or with its accents stored in another way, and
+  /// list it by the name it was made with, not the one its links use.
   List<File> _strays() {
     final named = {for (final l in _links) _shown(l).path};
-    final any = {for (final path in named) path.toLowerCase(): path};
+    bool other(File f) => _links.any((l) {
+      if (l.name != _place(f).name) return false;
+      final shows = _shown(l);
+      return shows.existsSync() &&
+          FileSystemEntity.identicalSync(shows.path, f.path);
+    });
     return [
       for (final f in _kept())
-        if (!named.contains(f.path))
-          if (any[f.path.toLowerCase()] case final path
-              when path == null ||
-                  !File(path).existsSync() ||
-                  !FileSystemEntity.identicalSync(path, f.path))
-            f,
+        if (!named.contains(f.path) && !other(f)) f,
     ];
   }
 
