@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/app/mirror.dart';
@@ -5,6 +6,7 @@ import 'package:repsilon/engine/cycle.dart';
 import 'package:repsilon/engine/plates.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/water.dart';
+import 'package:repsilon/platform/app_icon.dart';
 import 'package:repsilon/remind/habit.dart';
 import 'package:repsilon/settings/prefs.dart' as prefs;
 import 'package:repsilon/stretch/coach_lines.dart';
@@ -606,14 +608,37 @@ void main() {
       await page(tester, host, SettingsPage.appearance);
       await tapText(tester, 'Light');
       expect(p.theme.mode, prefs.Mode.light);
-      await tapLabel(tester, 'Graphite');
+      await tapLabel(tester, 'Azure');
       expect(p.theme, lightTheme);
-      final graphite = tester.getSemantics(find.bySemanticsLabel('Graphite'));
-      expect(graphite, isSemantics(isSelected: true));
+      final azure = tester.getSemantics(find.bySemanticsLabel('Azure'));
+      expect(azure, isSemantics(isSelected: true));
       await tapText(tester, 'Female');
       expect(p.bodyFemale, isTrue);
       await tapText(tester, 'Normal');
       expect(p.bodyBuild, 'normal');
+    });
+
+    testWidgets('only picking another color asks for its app icon, and a '
+        'phone that refuses keeps the theme', (tester) async {
+      final asked = <Object?>[];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(appIconChannel, (call) async {
+        asked.add(call.arguments);
+        throw PlatformException(code: 'icon');
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(appIconChannel, null),
+      );
+      final host = Host();
+      final p = host.model.prefs;
+      await page(tester, host, SettingsPage.appearance);
+      await tapText(tester, 'Light');
+      await tapLabel(tester, Tint.values.byName(p.theme.tint.name).label);
+      expect(asked, isEmpty);
+      await tapLabel(tester, 'Pine');
+      expect(asked, ['pine']);
+      expect(p.theme.tint, prefs.Tint.pine);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the swatches share one row, also on the narrowest phone', (

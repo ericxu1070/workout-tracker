@@ -94,7 +94,7 @@ class WidgetsTest {
         view.findViewById<View>(android.R.id.background).performClick()
         return shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity?.let {
             if (it.component!!.className == PassActivity::class.java.name) return PASS
-            assertEquals(MainActivity::class.java.name, it.component!!.className)
+            assertEquals(AppActivity::class.java.name, it.component!!.className)
             Alarms.take(Intent(it))
         }
     }
@@ -248,11 +248,11 @@ class WidgetsTest {
         assertFalse(channel.canShowBadge())
         assertTrue(n.notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
         assertNull(n.notification.group)
-        assertEquals(MainActivity::class.java.name, shadowOf(n.notification.contentIntent).savedIntent.component!!.className)
+        assertEquals(AppActivity::class.java.name, shadowOf(n.notification.contentIntent).savedIntent.component!!.className)
         val actions = n.notification.actions.map { it.title.toString() to shadowOf(it.actionIntent).savedIntent }
         assertEquals(listOf("Log weight", "Log food"), actions.map { it.first })
         assertEquals(listOf(Reminders.ACTION_LOG, QuickLog.ACTION_FOOD), actions.map { Alarms.take(it.second) })
-        actions.forEach { assertEquals(MainActivity::class.java.name, it.second.component!!.className) }
+        actions.forEach { assertEquals(AppActivity::class.java.name, it.second.component!!.className) }
     }
 
     @Test fun withAPassQuickLogsBodyAndGymPassActionOpenOnlyThePass() {

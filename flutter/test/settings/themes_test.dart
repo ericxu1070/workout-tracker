@@ -36,6 +36,17 @@ void main() {
     }
   });
 
+  test('Azure is still saved as Graphite, the only name an older version '
+      'knows', () async {
+    final store = MemoryStore();
+    prefs.Prefs(store).theme = (
+      mode: prefs.Mode.dark,
+      tint: prefs.Tint.graphite,
+    );
+    expect(store['tint'], 'Graphite');
+    expect(Tint.graphite.label, 'Azure');
+  });
+
   test('the Laptop accent lands as the hue it had would have moved', () {
     expect(nearestTint(0x71AAFF), prefs.Tint.iris);
     expect(nearestTint(0xC678DD), prefs.Tint.iris);
@@ -48,9 +59,7 @@ void main() {
 
   test('every two swatches are told apart, in both modes', () {
     for (final dark in [true, false]) {
-      final dots = [
-        for (final t in Tint.values) swatchOf(t, Palettes.of(dark, t)).dot,
-      ];
+      final dots = [for (final t in Tint.values) Palettes.of(dark, t).accent];
       for (var i = 0; i < dots.length; i++) {
         for (var j = i + 1; j < dots.length; j++) {
           final d = oklabDistance(dots[i], dots[j]);

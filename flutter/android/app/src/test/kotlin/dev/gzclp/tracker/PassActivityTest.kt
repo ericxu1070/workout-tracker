@@ -102,9 +102,9 @@ class PassActivityTest {
         assertTrue(pass.flags and ActivityInfo.FLAG_NO_HISTORY != 0)
         assertTrue(pass.flags and ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS != 0)
         assertFalse(pass.exported)
-        assertTrue(pass.taskAffinity != info(MainActivity::class.java).taskAffinity)
+        assertTrue(pass.taskAffinity != info(AppActivity::class.java).taskAffinity)
         val activities = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_ACTIVITIES).activities!!
-        assertTrue(activities.any { it.name == MainActivity::class.java.name })
+        assertTrue(activities.any { it.name == AppActivity::class.java.name })
         assertEquals(
             listOf(PassActivity::class.java.name),
             activities.filter { it.flags and (SHOW_WHEN_LOCKED or SHOW_FOR_ALL_USERS) != 0 }.map { it.name },

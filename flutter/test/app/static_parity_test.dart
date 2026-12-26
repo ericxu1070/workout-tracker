@@ -1,6 +1,8 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/ui/theme.dart';
 
 void main() {
   final manifest = File('android/app/src/main/AndroidManifest.xml')
@@ -72,23 +74,13 @@ void main() {
     expect(found, isEmpty);
   });
 
-  test('launch.icon: an adaptive icon with its monochrome layer, the '
-      'Kotlin app\'s mark on launcher_bg', () {
+  test('launch.icon: one mark, in each theme color\'s dark page and dot', () {
     const res = 'android/app/src/main/res';
     String read(String f) => File('$res/$f').readAsStringSync();
-    final icon = read('mipmap-anydpi/ic_launcher.xml');
-    for (final layer in const [
-      '<background android:drawable="@color/launcher_bg" />',
-      '<foreground android:drawable="@drawable/ic_launcher_foreground" />',
-      '<monochrome android:drawable="@drawable/ic_launcher_monochrome" />',
-    ]) {
-      expect(icon, contains(layer));
-    }
+    String hex(Color c) =>
+        c.toARGB32().toRadixString(16).substring(2).toUpperCase();
     final paths = <String>{};
-    for (final (name, fill) in const [
-      ('ic_launcher_foreground', '#FF7AA2F7'),
-      ('ic_launcher_monochrome', '#FFFFFFFF'),
-    ]) {
+    void mark(String name, String fill) {
       final vector = read('drawable/$name.xml');
       expect(
         vector,
@@ -103,12 +95,51 @@ void main() {
         RegExp(r'android:pathData="([^"]+)"').firstMatch(vector)!.group(1)!,
       );
     }
+
+    const names = {Tint.graphite: 'blue', Tint.pine: 'teal'};
+    for (final tint in Tint.values) {
+      final end = tint == Appearance.fallback.tint ? '' : '_${names[tint]}';
+      final p = Palettes.of(true, tint);
+      final icon = read('mipmap-anydpi/ic_launcher$end.xml');
+      for (final layer in [
+        '<background android:drawable="@color/launcher_bg$end" />',
+        '<foreground android:drawable="@drawable/ic_launcher${end}_foreground" />',
+        '<monochrome android:drawable="@drawable/ic_launcher_monochrome" />',
+      ]) {
+        expect(icon, contains(layer));
+      }
+      mark('ic_launcher${end}_foreground', '@color/launcher_mark$end');
+      final colors = read('values/colors.xml');
+      expect(colors, contains('"launcher_bg$end">#${hex(p.accent)}<'));
+      expect(colors, contains('"launcher_mark$end">#${hex(p.bg)}<'));
+    }
+    mark('ic_launcher_monochrome', '@color/launcher_plain');
     expect(paths, hasLength(1));
     expect(paths.single, startsWith('M 3.0795036 -16.951804 C'));
-    expect(
-      read('values/colors.xml'),
-      contains('<color name="launcher_bg">#1A1B26</color>'),
-    );
     expect(manifest, contains('android:icon="@mipmap/ic_launcher"'));
+  });
+
+  test('launch.entry: one enabled launcher entry, and one for each color', () {
+    final entries = [
+      for (final m in RegExp(
+        r'<activity-alias(.*?)</activity-alias>',
+        dotAll: true,
+      ).allMatches(manifest))
+        m[1]!,
+    ];
+    expect(entries, hasLength(Tint.values.length));
+    expect(
+      'android.intent.category.LAUNCHER'.allMatches(manifest),
+      hasLength(entries.length + 1),
+      reason: 'and the one for flutter run, which launchers do not match',
+    );
+    for (final e in entries) {
+      expect(e, contains('android:targetActivity=".IconActivity"'));
+      expect(e, contains('android.intent.category.LAUNCHER'));
+      expect(
+        e.contains('android:enabled="true"'),
+        e.contains('android:name=".MainActivity"'),
+      );
+    }
   });
 }

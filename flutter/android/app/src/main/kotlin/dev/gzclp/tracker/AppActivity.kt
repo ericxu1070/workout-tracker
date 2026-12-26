@@ -1,6 +1,7 @@
 package dev.gzclp.tracker
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Uri
@@ -12,7 +13,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMethodCodec
 
-class MainActivity : FlutterActivity() {
+class AppActivity : FlutterActivity() {
     private val permissionReplies = mutableListOf<MethodChannel.Result>()
     private val folderReplies = mutableListOf<MethodChannel.Result>()
     private val galleryReplies = mutableListOf<MethodChannel.Result>()
@@ -20,11 +21,27 @@ class MainActivity : FlutterActivity() {
     private var consent: Pair<MethodChannel.Result, () -> Boolean>? = null
     private var alarms: MethodChannel? = null
     private var network: ConnectivityManager.NetworkCallback? = null
+    private var icon: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         if (savedInstanceState != null) Alarms.take(intent)
+        icon = savedInstanceState?.getString("icon") ?: AppIcon.shown(this)
         super.onCreate(savedInstanceState)
     }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("icon", icon)
+    }
+
+    /** Back at the app's first screen keeps the app open behind the home screen. Android does so itself only for what the home screen started, and [IconActivity] started this. */
+    override fun finishAfterTransition() {
+        if (!moveTaskToBack(false)) super.finishAfterTransition()
+    }
+
+    /** Recents keeps one picture for as long as this activity lives, so [icon] stays what it was when the app opened. */
+    override fun setTaskDescription(description: ActivityManager.TaskDescription) =
+        super.setTaskDescription(AppIcon.recents(this, icon, description))
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -57,6 +74,7 @@ class MainActivity : FlutterActivity() {
         MethodChannel(messenger, Share.CHANNEL).setMethodCallHandler { call, result -> Share.handle(this, call, result) }
         MethodChannel(messenger, Links.CHANNEL).setMethodCallHandler { call, result -> Links.handle(this, call, result) }
         MethodChannel(messenger, PassWidgets.CHANNEL).setMethodCallHandler { call, result -> PassWidgets.handle(applicationContext, call, result) }
+        MethodChannel(messenger, AppIcon.CHANNEL).setMethodCallHandler { call, result -> AppIcon.handle(this, call, result) }
         MethodChannel(messenger, Screen.CHANNEL).setMethodCallHandler { call, result -> Screen.handle(window, call, result) }
         MethodChannel(messenger, Files.CHANNEL, StandardMethodCodec.INSTANCE, messenger.makeBackgroundTaskQueue()).setMethodCallHandler { call, result ->
             when (call.method) {

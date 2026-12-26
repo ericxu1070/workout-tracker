@@ -1074,7 +1074,7 @@ class _KeptState extends State<_Kept> {
   }
 }
 
-/// Back on the shell's own route (`MainActivity.kt` `back`): while [claim],
+/// Back on the shell's own route (`AppActivity.kt` `back`): while [claim],
 /// it runs [onBack], unless a sheet or another hold on the route takes this
 /// Back, as each closes itself.
 class _ShellBack extends StatefulWidget {

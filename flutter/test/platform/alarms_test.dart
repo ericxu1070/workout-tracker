@@ -153,7 +153,7 @@ void main() {
     test('every method has a handler on the Android side', () {
       final android = [
         'Alarms.kt',
-        'MainActivity.kt',
+        'AppActivity.kt',
       ].map((f) => File('$_kotlin/$f').readAsStringSync()).join();
       for (final m in [
         'startRest',

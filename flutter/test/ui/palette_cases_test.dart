@@ -52,18 +52,21 @@ void main() {
         c,
   ];
 
-  test('the palettes are Iris, Kotlin\'s Graphite and Pine, in order', () {
-    expect(
-      [for (final p in Palettes.all) p.id],
-      [
-        'dark-iris',
-        'light-iris',
-        for (final c in kept) (c['in'] as Map)['id'],
-        'dark-pine',
-        'light-pine',
-      ],
-    );
-  });
+  test(
+    'the palettes are Iris, Azure (Kotlin\'s Graphite) and Pine, in order',
+    () {
+      expect(
+        [for (final p in Palettes.all) p.id],
+        [
+          'dark-iris',
+          'light-iris',
+          for (final c in kept) (c['in'] as Map)['id'],
+          'dark-pine',
+          'light-pine',
+        ],
+      );
+    },
+  );
 
   for (final c in kept) {
     final id = (c['in'] as Map)['id'] as String;
