@@ -909,7 +909,7 @@ bool springRests(
 }
 
 /// Every duration, curve and spring the app moves by. Read durations through
-/// [Motion.of] so Android's Remove animations cuts them.
+/// [Motion.of] so Android's Remove animations and iOS's Reduce Motion cut them.
 abstract final class Motion {
   /// DESIGN rule 3's spring. Its damping rounds just past critical, so
   /// Flutter runs it overdamped: no overshoot, settled in about 450 ms from
@@ -1083,7 +1083,8 @@ abstract final class Motion {
   static const touchSlop = 8.0;
 
   static bool on(BuildContext context) =>
-      !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+      !(MediaQuery.maybeDisableAnimationsOf(context) ?? false) &&
+      !(MediaQuery.maybeReduceMotionOf(context) ?? false);
 
   static Duration of(BuildContext context, Duration d) =>
       on(context) ? d : Duration.zero;

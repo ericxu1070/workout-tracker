@@ -43,6 +43,15 @@ mixin EdgeBack<T> on PageRoute<T> {
     super.didPopNext(nextRoute);
   }
 
+  /// A page opened before the user turned motion off still leaves at once.
+  @override
+  bool didPop(T? result) {
+    if (!Motion.on(navigator!.context)) {
+      controller!.reverseDuration = Duration.zero;
+    }
+    return super.didPop(result);
+  }
+
   /// [child] fading out as a [PushRoute] slides over it, and still under any
   /// other page.
   Widget under(
@@ -76,7 +85,9 @@ mixin EdgeBack<T> on PageRoute<T> {
       : child;
 
   bool get _follows =>
-      popGestureEnabled && reverseTransitionDuration > Duration.zero;
+      popGestureEnabled &&
+      reverseTransitionDuration > Duration.zero &&
+      Motion.on(navigator!.context);
 
   void _start() {
     onEdgeBack(true);

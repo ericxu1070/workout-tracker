@@ -52,7 +52,9 @@ class RowZoomRoute extends PageRouteBuilder<void> with EdgeBack<void> {
 
   @override
   Simulation? createSimulation({required bool forward}) =>
-      transitionDuration == Duration.zero || (!forward && popGestureInProgress)
+      transitionDuration == Duration.zero ||
+          !Motion.on(navigator!.context) ||
+          (!forward && popGestureInProgress)
       ? null
       : SpringSimulation(
           Motion.zoom,
