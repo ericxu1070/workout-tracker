@@ -296,12 +296,14 @@ void main() {
     await _tap(tester, find.text('Meal').last);
     await tester.pump(pickHold);
     await tester.tap(_onSheet('Granola'));
+    final again = find.text('Again');
+    for (var ms = 50; ms < 500; ms += 50) {
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(again, warnIfMissed: false);
+      expect(log.lines(), hasLength(1), reason: '$ms ms after the pick');
+    }
     await tester.pumpAndSettle();
     expect(find.byType(MealSheet), findsNothing);
-    final again = find.text('Again');
-    await tester.tap(again, warnIfMissed: false);
-    await tester.pumpAndSettle();
-    expect(log.lines(), hasLength(1));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(again);
     await tester.pumpAndSettle();
