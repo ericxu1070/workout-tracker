@@ -336,8 +336,11 @@ class _AlignEditorState extends State<AlignEditor> {
           Padding(
             padding: const EdgeInsets.fromLTRB(Space.lg, Space.xs, Space.lg, 0),
             // Holds the photo still when a drag takes the text away.
-            child: Visibility.maintain(
+            child: Visibility(
               visible: !_set,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
               child: Txt(_notAligned, TextStyles.footnote, color: p.fg2),
             ),
           ),

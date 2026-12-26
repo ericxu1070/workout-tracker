@@ -94,6 +94,7 @@ void main() {
       await tester.tap(find.text('Align'));
       await settle(tester);
       expect(find.text('Keep fixed'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('^Not aligned')), findsNothing);
       await tester.pumpWidget(const SizedBox());
     }
   });
