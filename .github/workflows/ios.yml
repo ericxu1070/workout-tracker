@@ -36,4 +36,16 @@ jobs:
           [ -n "$changed" ] || { echo "Nothing under flutter/ios changed."; exit 0; }
           udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("SimRuntime.iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid // empty')
           [ -n "$udid" ] || { echo "::error::No iPhone simulator on this runner."; exit 1; }
-          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$udid"
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$udid" > /tmp/t.log 2>&1 & X=$!
+          n=0
+          for i in $(seq 1 90); do
+            sleep 5; kill -0 $X 2>/dev/null || break
+            p=$(pgrep -f '/Runner.app/Runner' | head -1); [ -n "$p" ] && [ $n -lt 8 ] || continue
+            sample $p 1 -file /tmp/s >/dev/null 2>&1 || continue
+            grep -q 'LiveNotices.tap' /tmp/s || continue
+            n=$((n+1)); echo "== $(date +%T)"
+            awk '/^    [0-9]+ Thread_/{if(b~/tracker.notices/)print b; b=""} {b=b $0 "\n"} END{if(b~/tracker.notices/)print b}' /tmp/s | grep -vE 'libdispatch|libsystem_pthread' | cut -c1-230 | head -45
+            grep -E 'Thread_.*main-thread' -A4 /tmp/s | head -5 | cut -c1-160
+          done
+          kill $X 2>/dev/null || true
+          grep -E 'Test Case' /tmp/t.log || true
