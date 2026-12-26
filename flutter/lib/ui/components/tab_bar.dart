@@ -194,11 +194,12 @@ final bool _systemGlass =
 /// The iPhone's own tab bar (`GlassBar.swift`) with [labels] over the page,
 /// one with an empty label a gap for the Track button.
 class _SystemTabs extends StatefulWidget {
-  const _SystemTabs(this.labels, this.selected, this.onSelect);
+  const _SystemTabs(this.labels, this.selected, this.onSelect, this.hold);
 
   final List<String> labels;
   final int selected;
   final ValueChanged<int> onSelect;
+  final SegmentHold? hold;
 
   @override
   State<_SystemTabs> createState() => _SystemTabsState();
@@ -234,13 +235,21 @@ class _SystemTabsState extends State<_SystemTabs> {
       ..._look(context),
       'tabs': widget.labels,
       'top': Glass.shadowRoom,
+      'holdSeconds': Motion.longPress.inMilliseconds / 1000,
+      'holdLabel': ?widget.hold?.label,
     },
     creationParamsCodec: const StandardMessageCodec(),
     gestureBlockingPolicy: UiKitViewGestureBlockingPolicy.doNotBlockGesture,
     onPlatformViewCreated: (id) {
       _channel = MethodChannel('$_type/$id')
         ..setMethodCallHandler((call) async {
-          if (mounted) widget.onSelect(call.arguments as int);
+          if (!mounted) return;
+          switch (call.method) {
+            case 'hold':
+              widget.hold?.onHold();
+            case _:
+              widget.onSelect(call.arguments as int);
+          }
         });
       _show();
     },
@@ -261,8 +270,8 @@ typedef TrackHold = ({
 
 /// The app's floating tab bar: one destination per [Tab], the current one on
 /// a neutral pill in fg, the rest in fg2, and the raised round Track button
-/// in the middle. Labels shrink together to fit, never below 10 sp at 100%
-/// text.
+/// in the middle. Holding Account opens [onSettings]. Labels shrink together to
+/// fit, never below 10 sp at 100% text.
 class TabBar extends StatelessWidget {
   const TabBar(
     this.selected,
@@ -270,12 +279,14 @@ class TabBar extends StatelessWidget {
     this.onTrack, {
     super.key,
     this.hold,
+    this.onSettings,
   });
 
   final Tab selected;
   final ValueChanged<Tab> onSelect;
   final VoidCallback onTrack;
   final TrackHold? hold;
+  final VoidCallback? onSettings;
 
   static const _middle = 2;
   static const _cells = 5;
@@ -359,6 +370,19 @@ class TabBar extends StatelessWidget {
       if (tabAt(i) case final t?) onSelect(t);
     }
 
+    final account = labels.indexOf(Tab.account.label);
+    final SegmentHold? toSettings = switch (onSettings) {
+      null => null,
+      final open => (
+        at: account,
+        label: 'Open settings',
+        onHold: () {
+          Haptics.mediumImpact();
+          pick(account);
+          open();
+        },
+      ),
+    };
     final side = _systemGlass ? Space.sm : Space.lg;
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -379,7 +403,7 @@ class TabBar extends StatelessWidget {
                 right: -Glass.systemInset,
                 top: -Glass.shadowRoom,
                 bottom: -Glass.shadowRoom,
-                child: _SystemTabs(labels, at, pick),
+                child: _SystemTabs(labels, at, pick, toSettings),
               )
             else
               ThumbRow(
@@ -387,6 +411,7 @@ class TabBar extends StatelessWidget {
                 selected: at,
                 onSelect: pick,
                 onDown: true,
+                hold: toSettings,
                 thumb: p.pill,
                 frame: const GlassBar(),
                 cellHeight: Sizes.tabBar - Space.xs * 2,
@@ -441,6 +466,7 @@ class TabFrame extends StatelessWidget {
     required this.onSelect,
     required this.onTrack,
     this.hold,
+    this.onSettings,
     required this.child,
   });
 
@@ -448,6 +474,7 @@ class TabFrame extends StatelessWidget {
   final ValueChanged<Tab> onSelect;
   final VoidCallback onTrack;
   final TrackHold? hold;
+  final VoidCallback? onSettings;
   final Widget child;
 
   static double space(BuildContext context) =>
@@ -502,7 +529,13 @@ class TabFrame extends StatelessWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            child: TabBar(tab, onSelect, onTrack, hold: hold),
+            child: TabBar(
+              tab,
+              onSelect,
+              onTrack,
+              hold: hold,
+              onSettings: onSettings,
+            ),
           ),
       ],
     );

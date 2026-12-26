@@ -9,6 +9,7 @@ import '../ui/components.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import '../water/water_screen.dart';
+import '../workout/pickers.dart' show quickLogged;
 
 /// What a delete asks before it runs: its question and its button.
 (String, String) deleteQuestion(AppState state, Deletion target) =>
@@ -32,6 +33,7 @@ mixin Deletes<T extends StatefulWidget> on State<T> {
   Deletion? _lastDeleting;
   bool _undoable = true;
   (String, List<Event> Function(AppState))? _undo;
+  VoidCallback? _again;
   Timer? _undoTimer;
 
   void askDelete(Deletion target, {bool undoable = true}) => setState(() {
@@ -72,12 +74,35 @@ mixin Deletes<T extends StatefulWidget> on State<T> {
     if (undo != null) showUndo(undo);
   }
 
-  void showUndo((String, List<Event> Function(AppState)) undo) {
+  void showUndo(
+    (String, List<Event> Function(AppState)) undo, {
+    VoidCallback? again,
+  }) {
     _undoTimer?.cancel();
-    setState(() => _undo = undo);
+    setState(() {
+      _undo = undo;
+      _again = again;
+    });
     _undoTimer = Timer(const Duration(seconds: 8), () {
       if (mounted) setState(() => _undo = null);
     });
+  }
+
+  /// Writes [log]'s quick log and says it with Undo, which clears that one,
+  /// and Again, which writes another like it.
+  Future<void> quickLog(
+    List<Event> Function(AppState) log, {
+    bool again = false,
+  }) async {
+    final before = deleteState;
+    final written = await deleteApply(log(before));
+    if (!mounted) return;
+    if (quickLogged(before, written) case (final said, final undo)?) {
+      showUndo((
+        again ? said.replaceFirst('Saved ', 'Saved again: ') : said,
+        undo,
+      ), again: () => quickLog(log, again: true));
+    }
   }
 
   void _runUndo() {
@@ -95,7 +120,8 @@ mixin Deletes<T extends StatefulWidget> on State<T> {
 
   /// The undo bar for what was just saved or deleted, for a screen to lay in
   /// a column above its bottom controls.
-  Widget undoBar() => UndoBar(_undo?.$1, _runUndo, onDismiss: _dismissUndo);
+  Widget undoBar() =>
+      UndoBar(_undo?.$1, _runUndo, onDismiss: _dismissUndo, onAgain: _again);
 
   @override
   void dispose() {
