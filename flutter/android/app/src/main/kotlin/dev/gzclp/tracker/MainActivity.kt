@@ -22,7 +22,7 @@ class MainActivity : FlutterActivity() {
     private var network: ConnectivityManager.NetworkCallback? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        if (savedInstanceState != null) Alarms.take(intent)
+        if (savedInstanceState != null) Alarms.take(intent) else Alarms.tapped(this, intent)
         super.onCreate(savedInstanceState)
     }
 
@@ -48,7 +48,7 @@ class MainActivity : FlutterActivity() {
                     startActivity(Alarms.settings(this))
                     result.success(null)
                 }
-                "takeAction" -> result.success(Alarms.take(intent))
+                "takeAction" -> result.success(Alarms.next())
                 else -> Alarms.handle(applicationContext, call, result)
             }
         }
@@ -138,6 +138,7 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        Alarms.tapped(this, intent)
     }
 
     private fun requestNotifications(result: MethodChannel.Result) {

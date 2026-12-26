@@ -105,7 +105,17 @@ final class AppModel extends ChangeNotifier {
   /// second tap that lands before the first one's line is never a line.
   Future<List<Entry>> apply(List<Event> events, {Stamp? at}) async {
     if (_writing > 0) return const [];
-    final written = await _dispatch(at ?? now(), (_) => events);
+    return applyNext((_) => events, at ?? now());
+  }
+
+  /// Appends what [build] makes of the log once every earlier write is on
+  /// disk, stamped [at]: a tap outside the app is never dropped for a write
+  /// it could not see.
+  Future<List<Entry>> applyNext(
+    List<Event> Function(AppState) build,
+    Stamp at,
+  ) async {
+    final written = await _dispatch(at, build);
     if (written.isNotEmpty) appended?.call();
     return written;
   }

@@ -353,6 +353,12 @@ class _RepsilonState extends State<Repsilon>
   var _undoRoom = 0.0;
   final _nav = GlobalKey<NavigatorState>();
   NoticeAction? _action;
+
+  /// When each cup tapped outside the app and not logged yet was tapped.
+  final _cups = <Stamp>[];
+
+  /// Whether the undo bar stands over the page or sheet that covers the shell.
+  var _undoOver = false;
   _Log? _log;
   _Log? _lastLog;
   var _logs = 0;
@@ -485,10 +491,21 @@ class _RepsilonState extends State<Repsilon>
     setState(() => _log = null);
   }
 
-  Future<void> _logCup() async {
+  @override
+  void showUndo(
+    (String, List<Event> Function(AppState)) undo, {
+    VoidCallback? again,
+  }) {
+    _undoOver = false;
+    super.showUndo(undo, again: again);
+  }
+
+  Future<void> _logCup([Stamp? tapped]) async {
     final ml = pages.cup().ml;
-    final written = await model.apply(
-      WaterLog.logWater(model.state, ml, model.now()),
+    final at = tapped ?? model.now();
+    final written = await model.applyNext(
+      (state) => WaterLog.logWater(state, ml, at),
+      at,
     );
     if (!mounted) return;
     for (final e in written) {
@@ -497,6 +514,8 @@ class _RepsilonState extends State<Repsilon>
           'Logged ${WaterLog.formatVolume(ml)}',
           (_) => WaterLog.clearWater(id),
         ));
+        _undoOver =
+            _nav.currentState!.canPop() || Sheet.anyOpen || deleting != null;
       }
     }
   }
@@ -559,16 +578,29 @@ class _RepsilonState extends State<Repsilon>
   Stamp Function() get weighInNow => model.now;
 
   Future<void> _takeAction() async {
-    final taken = await model.alarms.takeAction();
-    if (!mounted) return;
-    _action = taken ?? _action;
-    _act();
+    while (true) {
+      final taken = await model.alarms.takeAction();
+      if (taken == null) break;
+      if (taken == NoticeAction.logWater) {
+        _cups.add(model.now());
+      } else {
+        _action = taken;
+      }
+    }
+    if (mounted) _act();
   }
 
   void _act() {
     final action = _action;
     final nav = _nav.currentState;
-    if (action == null || nav == null || onboarding.step != null) return;
+    if (nav == null || onboarding.step != null) return;
+    final cups = [..._cups];
+    _cups.clear();
+    if (cups.isNotEmpty) _track.value = false;
+    for (final at in cups) {
+      unawaited(_logCup(at));
+    }
+    if (action == null) return;
     if (action == NoticeAction.logWeight && !model.state.started) return;
     _action = null;
     var onWorkout = false;
@@ -919,7 +951,10 @@ class _RepsilonState extends State<Repsilon>
                         return true;
                       },
                       child: SizeChangedLayoutNotifier(
-                        child: KeyedSubtree(key: _undoBar, child: undoBar()),
+                        child: KeyedSubtree(
+                          key: _undoBar,
+                          child: _undoOver ? const SizedBox() : undoBar(),
+                        ),
                       ),
                     ),
                   ),
@@ -972,6 +1007,16 @@ class _RepsilonState extends State<Repsilon>
                       children: [
                         const ColoredBox(color: Shades.window),
                         child!,
+                        if (_undoOver)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom:
+                                Space.sm +
+                                TabFrame.space(context) +
+                                _barRoom(context),
+                            child: Semantics(container: true, child: undoBar()),
+                          ),
                         Positioned.fill(
                           child: CelebrationOverlay(
                             celebrations: celebrations,

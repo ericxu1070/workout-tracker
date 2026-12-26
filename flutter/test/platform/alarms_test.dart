@@ -139,6 +139,8 @@ void main() {
       expect(await alarms.takeAction(), NoticeAction.logWeight);
       reply = 'dev.gzclp.tracker.LOG_FOOD';
       expect(await alarms.takeAction(), NoticeAction.logFood);
+      reply = 'dev.gzclp.tracker.LOG_WATER';
+      expect(await alarms.takeAction(), NoticeAction.logWater);
       reply = 'dev.gzclp.tracker.OPEN_PASS';
       expect(await alarms.takeAction(), NoticeAction.openPass);
       reply = 'dev.gzclp.tracker.STOP_CARDIO';

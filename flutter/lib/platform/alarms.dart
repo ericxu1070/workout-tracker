@@ -7,8 +7,15 @@ const alarmsChannel = MethodChannel('dev.gzclp.tracker/alarms');
 
 /// What a tapped notification or home-screen widget asked the app to open:
 /// the weigh-in sheet, the food page, the stop cardio sheet, the workout the
-/// rest belongs to, or the gym pass.
-enum NoticeAction { logWeight, logFood, stopCardio, openWorkout, openPass }
+/// rest belongs to, or the gym pass; [logWater] logs a cup.
+enum NoticeAction {
+  logWeight,
+  logFood,
+  logWater,
+  stopCardio,
+  openWorkout,
+  openPass,
+}
 
 /// A button on the workout notification: what it says, and the [tap] it sends
 /// back to the app, which names the one set it is about.
@@ -48,8 +55,8 @@ abstract interface class Alarms {
   /// Shows the ongoing notification for [run], or clears it for null.
   Future<void> syncCardio(CardioRun? run);
 
-  /// Shows the silent Quick log notification, with Log weight and Log food,
-  /// while [on], and after a reboot; clears it when off.
+  /// Shows the silent Quick log notification, with Log weight, Log food
+  /// and a cup of water, while [on], and after a reboot; clears it when off.
   Future<void> syncQuickLog(bool on);
 
   Future<bool> notificationsAllowed();
@@ -61,7 +68,8 @@ abstract interface class Alarms {
   /// Opens the system's notification settings for this app.
   Future<void> openNotificationSettings();
 
-  /// The action of the notification that last opened the app, once.
+  /// The oldest action a notification or widget tap asked for and the app has
+  /// not taken yet; null once all are.
   Future<NoticeAction?> takeAction();
 }
 
@@ -76,6 +84,7 @@ const _kinds = {
 const _actions = {
   'dev.gzclp.tracker.LOG_WEIGHT': NoticeAction.logWeight,
   'dev.gzclp.tracker.LOG_FOOD': NoticeAction.logFood,
+  'dev.gzclp.tracker.LOG_WATER': NoticeAction.logWater,
   'dev.gzclp.tracker.STOP_CARDIO': NoticeAction.stopCardio,
   'dev.gzclp.tracker.OPEN_WORKOUT': NoticeAction.openWorkout,
   'dev.gzclp.tracker.OPEN_PASS': NoticeAction.openPass,

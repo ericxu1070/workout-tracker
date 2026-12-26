@@ -125,7 +125,7 @@ void main() {
     await tapWrite(tester, 'Log Squat set 1');
     expect(h.batches.last, want);
     expect(named(h, 'Squat').weight, 95);
-    await tapText(tester, 'Good');
+    await answer(tester, 'Good');
     await close(tester);
   });
 
@@ -173,7 +173,7 @@ void main() {
       for (final t in ['Easy', 'Good', 'Hard']) {
         expect(sheetText(t), findsOneWidget);
       }
-      await tapText(tester, 'Easy');
+      await answer(tester, 'Easy');
       expect(h.batches.length, batches + 1);
       expect(
         shownNumber(tester, 'Squat set 2 weight'),
@@ -190,13 +190,13 @@ void main() {
       await start(tester, h);
       final pulldown = named(h, 'Lat pulldown');
       await logFirst(tester, h, 'Squat');
-      await tapText(tester, 'Hard');
+      await answer(tester, 'Hard');
       expect(shownNumber(tester, 'Squat set 2 weight'), '45');
       await logFirst(tester, h, 'Bench press');
-      await tapText(tester, 'Good');
+      await answer(tester, 'Good');
       expect(shownNumber(tester, 'Bench press set 2 weight'), '45');
       await logFirst(tester, h, 'Lat pulldown');
-      await tapText(tester, 'Hard');
+      await answer(tester, 'Hard');
       expect(
         shownNumber(tester, 'Lat pulldown set 2 weight'),
         '${pulldown.weight! - h.state.step(pulldown.id)}',
@@ -236,6 +236,52 @@ void main() {
     });
   });
 
+  group(
+    'a question that comes by itself takes no tap for its first second,',
+    () {
+      for (final ms in [350, 500, 900]) {
+        testWidgets(
+          'so a second tap on Log after $ms ms does not answer Hard',
+          (tester) async {
+            final h = light();
+            await start(tester, h);
+            final log = tester.getCenter(find.text('Log set 1 of 5'));
+            await tester.tapAt(log);
+            await tester.pump();
+            await tester.pump(Duration(milliseconds: ms));
+            final hard = find.ancestor(
+              of: sheetText('Hard'),
+              matching: find.byType(PillButton),
+            );
+            expect(tester.getRect(hard).contains(log), isTrue);
+            await tester.tapAt(log);
+            await tester.pump();
+            expect(h.prefs.efforts(h.state.active!.id), isEmpty);
+            await tester.pump(Duration(milliseconds: 1000 - ms));
+            await tester.tapAt(log);
+            await tester.pump();
+            expect(h.prefs.efforts(h.state.active!.id), hasLength(1));
+            await close(tester);
+          },
+        );
+      }
+
+      testWidgets('so a second tap on a row does not turn rest alerts off', (
+        tester,
+      ) async {
+        final h = light(allowed: false);
+        await start(tester, h);
+        await logFirst(tester, h, 'Squat');
+        await answer(tester, 'Good');
+        await tester.tapAt(const Offset(180, 200));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(sheetText('Get a buzz when rest is over'), findsOneWidget);
+        expect(h.prefs.restAlerts, isTrue);
+        await close(tester);
+      });
+    },
+  );
+
   group('the notification ask', () {
     testWidgets('waits for the first rest, warms up, and Not now is final', (
       tester,
@@ -244,9 +290,9 @@ void main() {
       await start(tester, h);
       expect(h.alarms.prompts, 0);
       await logFirst(tester, h, 'Squat');
-      await tapText(tester, 'Good');
+      await answer(tester, 'Good');
       expect(sheetText('Get a buzz when rest is over'), findsOneWidget);
-      await tapText(tester, 'Not now');
+      await answer(tester, 'Not now');
       expect(h.alarms.prompts, 0);
       expect(h.prefs.restAlerts, isFalse);
       h.wait(200);
@@ -260,8 +306,8 @@ void main() {
       final h = light(allowed: false);
       await start(tester, h);
       await logFirst(tester, h, 'Squat');
-      await tapText(tester, 'Good');
-      await tapText(tester, 'Allow');
+      await answer(tester, 'Good');
+      await answer(tester, 'Allow');
       expect(h.alarms.prompts, 1);
       expect(h.alarms.allowed, isTrue);
       await close(tester);
@@ -271,7 +317,7 @@ void main() {
       final h = light();
       await start(tester, h);
       await logFirst(tester, h, 'Squat');
-      await tapText(tester, 'Good');
+      await answer(tester, 'Good');
       expect(sheetText('Get a buzz when rest is over'), findsNothing);
       await close(tester);
     });
@@ -316,7 +362,7 @@ void main() {
       await start(tester, h);
       final squat = named(h, 'Squat');
       await logFirst(tester, h, 'Squat');
-      await tapText(tester, 'Good');
+      await answer(tester, 'Good');
       final logged = h.state.active!.sets.length;
       expect(inBlock(squat, 'Swap'), findsOneWidget);
       await tapIn(tester, squat, 'Swap');
