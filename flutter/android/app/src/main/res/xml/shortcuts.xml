@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The menu on the app icon. Never change or remove an id: a shortcut pinned to a home screen is known by it. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="water" android:icon="@drawable/ic_shortcut_water" android:shortcutShortLabel="@string/shortcut_water">
+        <intent android:action="dev.gzclp.tracker.LOG_WATER" android:targetPackage="@string/application_id" android:targetClass="dev.gzclp.tracker.ShortcutActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="meal" android:icon="@drawable/ic_shortcut_meal" android:shortcutShortLabel="@string/shortcut_meal">
+        <intent android:action="dev.gzclp.tracker.LOG_FOOD" android:targetPackage="@string/application_id" android:targetClass="dev.gzclp.tracker.ShortcutActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="scan" android:icon="@drawable/ic_shortcut_scan" android:shortcutShortLabel="@string/shortcut_scan">
+        <intent android:action="dev.gzclp.tracker.SCAN_FOOD" android:targetPackage="@string/application_id" android:targetClass="dev.gzclp.tracker.ShortcutActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="workout" android:icon="@drawable/ic_shortcut_workout" android:shortcutShortLabel="@string/shortcut_workout">
+        <intent android:action="dev.gzclp.tracker.START_WORKOUT" android:targetPackage="@string/application_id" android:targetClass="dev.gzclp.tracker.ShortcutActivity" />
+    </shortcut>
+</shortcuts>

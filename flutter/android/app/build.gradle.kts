@@ -1,3 +1,5 @@
+import com.android.build.api.variant.ResValue
+
 plugins {
     id("com.android.application")
     id("dev.flutter.flutter-gradle-plugin")
@@ -38,6 +40,7 @@ android {
         }
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
     }
+    buildFeatures { resValues = true }
     androidResources { noCompress += "tflite" }
     testOptions { unitTests.isIncludeAndroidResources = true }
     val playtest = project.hasProperty("gzclpPlaytest")
@@ -52,6 +55,11 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+}
+
+// For res/xml/shortcuts.xml, which has to name the package and cannot use a manifest placeholder.
+androidComponents.onVariants { variant ->
+    variant.resValues.put(variant.makeResValueKey("string", "application_id"), variant.applicationId.map { ResValue(it) })
 }
 
 kotlin {

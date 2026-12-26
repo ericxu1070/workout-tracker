@@ -8,6 +8,16 @@ class SceneDelegate: FlutterSceneDelegate {
   ) {
     super.scene(scene, willConnectTo: session, options: connectionOptions)
     Notices.shared.open(connectionOptions.urlContexts)
+    if let picked = connectionOptions.shortcutItem { Notices.shared.tapped(picked.type) }
+  }
+
+  /// An entry of the app icon's menu (`UIApplicationShortcutItems`), picked while the app is open.
+  func windowScene(
+    _ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem,
+    completionHandler: @escaping (Bool) -> Void
+  ) {
+    Notices.shared.tapped(shortcutItem.type)
+    completionHandler(true)
   }
 
   override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
