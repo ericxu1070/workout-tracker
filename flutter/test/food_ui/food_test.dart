@@ -626,6 +626,7 @@ void main() {
       await tester.pumpAndSettle();
       await tapText(tester, 'Save meal');
       expect(mealFiles(kit), [FoodLog.name(late)]);
+      await tapText(tester, 'Save meal');
       expect(find.text('Yesterday'), findsOneWidget);
       expect(find.text('Dinner'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Day after'));
@@ -949,12 +950,12 @@ void main() {
         ], now),
       );
       expect(kit.learned, [(name, 'Granola')]);
+      expect(find.text('Granola'), findsOneWidget);
+      expect(find.text('7:30 AM · 350–520 kcal'), findsOneWidget);
+      await tapText(tester, 'Granola');
       expect(find.text('Confirmed estimate'), findsOneWidget);
       expect(find.text('Other suggestions'), findsOneWidget);
       expect(find.text('Custom estimate'), findsNothing);
-      await tapText(tester, 'Save meal');
-      expect(find.text('Granola'), findsOneWidget);
-      expect(find.text('7:30 AM · 350–520 kcal'), findsOneWidget);
     });
 
     testWidgets('several photos page, each with its own estimates', (

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 
 import '../account/progress_camera.dart' show Lens;
@@ -173,7 +174,10 @@ class _FoodScreenState extends State<FoodScreen> {
   var _water = false;
   var _shooting = false;
   _Sheet? _sheet;
-  _Sheet? _last;
+
+  /// What the sheet shows, kept as it was while it closes.
+  var _sheetShown = const <Widget>[];
+  var _picking = false;
   late var _noticeSeen = widget.scanNoticeSeen;
   (String, VoidCallback)? _undo;
   Timer? _undoTimer;
@@ -197,10 +201,7 @@ class _FoodScreenState extends State<FoodScreen> {
 
   void _changed() => _refresh(_error);
 
-  void _open(_Sheet s) => setState(() {
-    _sheet = s;
-    _last = s;
-  });
+  void _open(_Sheet s) => setState(() => _sheet = s);
 
   void _close() {
     if (_sheet case _AddMeal(:final shots)) {
@@ -337,18 +338,54 @@ class _FoodScreenState extends State<FoodScreen> {
     _saveShots(s.shots);
   }
 
+  /// Saves each of [shots] as its own meal. One alone then opens to name its
+  /// food, unless the user went on to something else while it saved.
   void _saveShots(List<Shot> shots) {
     final left = sortedBy<Shot, Stamp>(shots, (x) => x.at);
-    setState(() => _land(foodDay(left.last.at)));
+    final day = foodDay(left.last.at);
+    setState(() => _land(day));
     _save(() async {
+      late Meal meal;
       try {
         while (left.isNotEmpty) {
-          await widget.food.add([left.first.file], left.first.at);
+          meal = await widget.food.add([left.first.file], left.first.at);
           left.removeAt(0);
         }
       } finally {
         _drop([for (final x in left) x.file]);
       }
+      if (shots.length > 1 || !mounted) return;
+      if (_sheet == null && !_shooting && !_water && _shownDay == day) {
+        _open(_MealOpen(meal, _today));
+      }
+    });
+  }
+
+  /// Logs [est], picked from the lists of [photo]. A meal of one photo needs
+  /// nothing more, so its sheet closes once the pick is in the log, and the
+  /// undo bar takes a wrong one back.
+  Future<void> _pick(_MealOpen s, File photo, FoodEstimate est) async {
+    if (!identical(_sheet, s) || _picking) return;
+    if (_fresh(s.meal).photos.length > 1) return _confirm(photo, est);
+    final was = widget.state.foodEstimates[est.meal];
+    if (listEquals(was?.fields, est.fields)) {
+      return setState(() => _sheet = null);
+    }
+    _picking = true;
+    try {
+      if ((await widget.apply([est])).isEmpty) return;
+    } finally {
+      _picking = false;
+    }
+    widget.learn?.call(photo, est);
+    if (!mounted) return;
+    if (identical(_sheet, s)) setState(() => _sheet = null);
+    _showUndo('Logged ${est.label}', () {
+      final now = widget.state.foodEstimates[est.meal];
+      if (!listEquals(now?.fields, est.fields)) return;
+      if (was != null && was.confirmed) return _confirm(photo, was);
+      widget.apply([unconfirmed(est)]);
+      widget.forget?.call([est.meal]);
     });
   }
 
@@ -530,7 +567,7 @@ class _FoodScreenState extends State<FoodScreen> {
         onCancel: () => setState(() => _shooting = false),
       );
     }
-    final shown = _sheet ?? _last;
+    if (_sheet case final s?) _sheetShown = _sheetBody(s);
     return Stack(
       children: [
         Positioned.fill(
@@ -593,7 +630,7 @@ class _FoodScreenState extends State<FoodScreen> {
           child: Sheet(
             visible: _sheet != null,
             onDismiss: _close,
-            children: [if (shown != null) ..._sheetBody(shown)],
+            children: _sheetShown,
           ),
         ),
       ],
@@ -676,6 +713,7 @@ class _FoodScreenState extends State<FoodScreen> {
           ),
           guesses: widget.guesses,
           onConfirm: _confirm,
+          onPick: (photo, est) => _pick(s, photo, est),
           onRemovePhoto: (photo) =>
               _open(_MealOpen(_fresh(s.meal), s.today, remove: photo)),
           onDelete: () =>
