@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,6 +79,44 @@ Future<void> tapped(WidgetTester tester, Rig rig, NoticeAction action) async {
 }
 
 final logWeight = find.text('Log weight');
+final streakSheet = find.text('Today still needs');
+
+Future<void> openStreak(WidgetTester tester) async {
+  await tester.tap(find.bySemanticsLabel(RegExp('^No streak yet')));
+  await settle(tester);
+  expect(streakSheet.hitTestable(), findsOneWidget);
+}
+
+/// The next workout, begun.
+Future<void> begin(Rig rig) => rig.model.apply([
+  SessionStart(
+    sessionId: 'w1',
+    program: Programs.gzclp,
+    day: Programs.of(Programs.gzclp).days.first.id,
+  ),
+]);
+
+Future<void> run(Rig rig) => rig.model.apply(
+  Commands.startCardio(rig.model.state, Activities.typed('Running')!, now),
+);
+
+/// Food's Add meal, holding a photo chosen from the library, not saved yet.
+Future<File> addMeal(WidgetTester tester, Kit kit) async {
+  await tapText(tester, 'Meals');
+  final picked = kit.photo(0x6aa84f);
+  kit.photos.picks.add([picked]);
+  await tester.tap(find.bySemanticsLabel('Choose photo').last);
+  for (var i = 0; i < 200 && find.text('Add meal').evaluate().isEmpty; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump();
+  }
+  await settle(tester);
+  expect(find.text('Add meal'), findsOneWidget);
+  return picked;
+}
+
 final workouts = find.byType(WorkoutFlow, skipOffstage: false);
 
 void main() {
@@ -248,18 +287,7 @@ void main() {
     final kit = Kit();
     final rig = Rig(log: started());
     await launch(tester, rig, foods: withCamera(kit));
-    await tapText(tester, 'Meals');
-    final picked = kit.photo(0x6aa84f);
-    kit.photos.picks.add([picked]);
-    await tester.tap(find.bySemanticsLabel('Choose photo').last);
-    for (var i = 0; i < 200 && find.text('Add meal').evaluate().isEmpty; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 10)),
-      );
-      await tester.pump();
-    }
-    await settle(tester);
-    expect(find.text('Add meal'), findsOneWidget);
+    final picked = await addMeal(tester, kit);
     await tapped(tester, rig, NoticeAction.logFood);
     expect(find.text('Add meal'), findsOneWidget);
     expect(camera, findsNothing);
@@ -448,6 +476,149 @@ void main() {
     expect(find.byType(FoodScreen), findsOneWidget);
     expect(camera, findsNothing);
     expect(kit.camera!.opened, 1);
+  });
+
+  group('a tap over something open shows what it opens on top:', () {
+    testWidgets("weigh-in over a tab's own sheet", (tester) async {
+      final rig = Rig(log: started());
+      await launch(tester, rig);
+      await openStreak(tester);
+      await tapped(tester, rig, NoticeAction.logWeight);
+      expect(logWeight.hitTestable(), findsOneWidget);
+      expect(streakSheet.hitTestable(), findsNothing);
+      await back(tester);
+      expect(logWeight, findsNothing);
+      expect(streakSheet.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('weigh-in over Quick log, which keeps what was typed', (
+      tester,
+    ) async {
+      final rig = Rig(log: started());
+      await launch(tester, rig);
+      await tester.tap(find.bySemanticsLabel('Track').last);
+      await settle(tester);
+      await tester.longPress(find.text('Workout').last);
+      await settle(tester);
+      await tapText(tester, 'Quick log');
+      await tester.enterText(find.byType(EditableText).first, 'Face pull');
+      await settle(tester);
+      final lines = rig.lines.length;
+      await tapped(tester, rig, NoticeAction.logWeight);
+      expect(logWeight.hitTestable(), findsOneWidget);
+      await back(tester);
+      expect(logWeight, findsNothing);
+      expect(find.text('Face pull').hitTestable(), findsWidgets);
+      expect(rig.lines, hasLength(lines));
+    });
+
+    testWidgets('weigh-in again keeps the weight typed', (tester) async {
+      final rig = Rig(log: started());
+      await launch(tester, rig);
+      await tapped(tester, rig, NoticeAction.logWeight);
+      await typeNumber(tester, 'Weight in pounds', '180');
+      expect(find.text('Save 180.0 lb'), findsOneWidget);
+      await tapped(tester, rig, NoticeAction.logWeight);
+      expect(find.text('Save 180.0 lb').hitTestable(), findsOneWidget);
+      await tapped(tester, rig, NoticeAction.openPass);
+      await tapped(tester, rig, NoticeAction.logWeight);
+      expect(find.text('Save 180.0 lb').hitTestable(), findsOneWidget);
+      expect(rig.model.state.bodyWeights, isEmpty);
+      await tester.tap(find.text('Save 180.0 lb'));
+      await settle(tester);
+      expect(rig.model.state.bodyWeights, hasLength(1));
+      expect(logWeight, findsNothing);
+      await tester.pump(const Duration(seconds: 9));
+    });
+
+    testWidgets('weigh-in over a meal not saved yet, its Undo in reach', (
+      tester,
+    ) async {
+      final kit = Kit();
+      final rig = Rig(log: started());
+      await launch(tester, rig, foods: withCamera(kit));
+      final picked = await addMeal(tester, kit);
+      await tapped(tester, rig, NoticeAction.logWeight);
+      expect(logWeight.hitTestable(), findsOneWidget);
+      await typeNumber(tester, 'Weight in pounds', '180');
+      await tester.tap(find.text('Save 180.0 lb'));
+      await settle(tester);
+      expect(find.text('Add meal').hitTestable(), findsOneWidget);
+      expect(picked.existsSync(), isTrue);
+      await tester.tap(find.text('Undo').hitTestable());
+      await settle(tester);
+      expect(rig.model.state.bodyWeights, isEmpty);
+      expect(find.text('Add meal').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a page over the camera, which keeps its photos and works '
+        'again after it', (tester) async {
+      final kit = Kit();
+      final rig = Rig(log: started());
+      await launch(tester, rig, foods: withCamera(kit));
+      await tapped(tester, rig, NoticeAction.logFood);
+      await tapText(tester, 'Take photo');
+      final shot = kit.camera!.shots.single;
+      await tapped(tester, rig, NoticeAction.openPass);
+      expect(find.byType(PassEditScreen).hitTestable(), findsOneWidget);
+      expect(shot.existsSync(), isTrue);
+      final opened = kit.camera!.opened;
+      await back(tester);
+      expect(camera.hitTestable(), findsOneWidget);
+      expect(kit.camera!.opened, opened + 1);
+      expect(find.text('Done').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('Stop on the cardio page keeps the distance typed', (
+      tester,
+    ) async {
+      final rig = Rig(log: started());
+      await launch(tester, rig);
+      await run(rig);
+      final lines = rig.lines.length;
+      await tapped(tester, rig, NoticeAction.stopCardio);
+      await typeNumber(tester, 'Distance in mi', '1.5');
+      expect(numberIn(tester, 'Distance in mi'), '1.5');
+      await tapped(tester, rig, NoticeAction.stopCardio);
+      expect(find.text('Save cardio').hitTestable(), findsOneWidget);
+      expect(numberIn(tester, 'Distance in mi'), '1.5');
+      expect(rig.lines, hasLength(lines));
+      expect(find.byType(CardioScreen, skipOffstage: false), findsOneWidget);
+      await back(tester);
+      expect(find.text('Save cardio').hitTestable(), findsNothing);
+      await tapped(tester, rig, NoticeAction.stopCardio);
+      expect(find.text('Save cardio').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets("over a workout's question, which is still there after; a "
+        'workout ended above it leaves both', (tester) async {
+      final kit = Kit();
+      final rig = Rig(log: started());
+      await launch(tester, rig, foods: withCamera(kit));
+      await begin(rig);
+      await tapped(tester, rig, NoticeAction.openWorkout);
+      final question = find.text('End workout?');
+      await tapText(tester, 'End workout');
+      expect(question.hitTestable(), findsOneWidget);
+      await tapped(tester, rig, NoticeAction.logWeight);
+      expect(logWeight.hitTestable(), findsOneWidget);
+      await back(tester);
+      expect(question.hitTestable(), findsOneWidget);
+      await tapped(tester, rig, NoticeAction.logFood);
+      expect(camera.hitTestable(), findsOneWidget);
+      await tapped(tester, rig, NoticeAction.openWorkout);
+      expect(find.byType(WorkoutFlow).hitTestable(), findsOneWidget);
+      expect(rig.model.state.active, isNotNull);
+      await rig.model.apply(Commands.end(rig.model.state, now, null));
+      await settle(tester);
+      expect(camera.hitTestable(), findsOneWidget);
+      await back(tester);
+      await back(tester);
+      await settle(tester);
+      expect(workouts, findsNothing);
+      expect(find.text('This week').hitTestable(), findsOneWidget);
+      await tester.pump(const Duration(seconds: 9));
+    });
   });
 
   testWidgets('pass widget: the pass widget opens the passes full screen and '

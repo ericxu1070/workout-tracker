@@ -359,6 +359,9 @@ class _RepsilonState extends State<Repsilon>
 
   /// Whether the undo bar stands over the page or sheet that covers the shell.
   var _undoOver = false;
+
+  /// Whether Log weight opened over a page or a sheet.
+  var _weighInOver = false;
   _Log? _log;
   _Log? _lastLog;
   var _logs = 0;
@@ -472,7 +475,7 @@ class _RepsilonState extends State<Repsilon>
         (at) => pages.food(context, from: at),
         rest: (label: 'Log your usual cup of water', run: _logCup),
       ),
-      TrackOption('Weight', Glyph.weight, (_) => openWeighIn(), grows: false),
+      TrackOption('Weight', Glyph.weight, (_) => _logWeight(), grows: false),
     ];
   }
 
@@ -496,8 +499,17 @@ class _RepsilonState extends State<Repsilon>
     (String, List<Event> Function(AppState)) undo, {
     VoidCallback? again,
   }) {
-    _undoOver = false;
+    _undoOver = _weighInOver && weighInOnTop;
     super.showUndo(undo, again: again);
+  }
+
+  /// Whether a page or a sheet covers the shell.
+  bool get _covered =>
+      _nav.currentState!.canPop() || Sheet.anyOpen || deleting != null;
+
+  void _logWeight() {
+    _weighInOver = _covered;
+    openWeighInOver(_nav.currentState!);
   }
 
   Future<void> _logCup([Stamp? tapped]) async {
@@ -514,8 +526,7 @@ class _RepsilonState extends State<Repsilon>
           'Logged ${WaterLog.formatVolume(ml)}',
           (_) => WaterLog.clearWater(id),
         ));
-        _undoOver =
-            _nav.currentState!.canPop() || Sheet.anyOpen || deleting != null;
+        _undoOver = _covered;
       }
     }
   }
@@ -605,18 +616,29 @@ class _RepsilonState extends State<Repsilon>
     _action = null;
     var onWorkout = false;
     var onFood = false;
+    var onCardio = false;
+    // A page or sheet that Back would not simply close may hold something not
+    // saved, so it stays and the tap opens over it.
     nav.popUntil((r) {
       onWorkout =
           action == NoticeAction.openWorkout &&
           r.settings.name == Pages.workoutName;
       onFood =
           action == NoticeAction.logFood && r.settings.name == Pages.foodName;
-      return onWorkout || onFood || r.isFirst;
+      onCardio =
+          action == NoticeAction.stopCardio &&
+          r.settings.name == Pages.cardioName;
+      return onWorkout ||
+          onFood ||
+          onCardio ||
+          r.isFirst ||
+          r.settings.name != pickTimeName &&
+              r.popDisposition == RoutePopDisposition.doNotPop;
     });
     if (noticeTab(action) case final t?) _select(t);
     switch (action) {
       case NoticeAction.logWeight:
-        openWeighIn();
+        _logWeight();
       case NoticeAction.logFood:
         pages.shootFood.value = true;
         if (!onFood) unawaited(pages.food(nav.context));
@@ -627,7 +649,8 @@ class _RepsilonState extends State<Repsilon>
               : pages.pass(nav.context),
         );
       case NoticeAction.stopCardio when model.state.cardioActive != null:
-        unawaited(pages.cardio(nav.context, stopping: true));
+        pages.stopCardio.value = true;
+        if (!onCardio) unawaited(pages.cardio(nav.context));
       case NoticeAction.openWorkout
           when !onWorkout && model.state.active != null:
         unawaited(_workout(nav.context));
@@ -747,7 +770,7 @@ class _RepsilonState extends State<Repsilon>
     if (items.isEmpty || model.prefs.profileClosed) return null;
     return ProfileCard(
       items: items,
-      onOpen: (item) => openProfile(context, pages.settings, item, openWeighIn),
+      onOpen: (item) => openProfile(context, pages.settings, item, _logWeight),
       onClose: () => model.changeSettings((p) => p.profileClosed = true),
     );
   }
@@ -807,7 +830,7 @@ class _RepsilonState extends State<Repsilon>
         await SetupDraft.flush(model);
         if (context.mounted) await _workout(context, start: start);
       },
-      onWeighIn: openWeighIn,
+      onWeighIn: _logWeight,
       setup: onboarding.paused == null
           ? null
           : FinishSetupCard(
@@ -963,7 +986,6 @@ class _RepsilonState extends State<Repsilon>
             ),
           ),
         ),
-        weighInLayer(context),
         _logLayer(),
         ...deleteLayers(context, undo: false),
       ],

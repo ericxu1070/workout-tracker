@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -109,6 +110,34 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
   WeighInDraft? _weighIn;
   WeighInDraft? _lastWeighIn;
   var _weighInOpens = 0;
+  Route<void>? _weighInRoute;
+
+  /// Whether Log weight stands on top, on its own route.
+  bool get weighInOnTop => _weighInRoute?.isCurrent ?? false;
+
+  /// Log weight over whatever [nav] shows; one still open comes back on top
+  /// with its draft.
+  void openWeighInOver(NavigatorState nav) {
+    if (_weighIn == null) openWeighIn();
+    if (weighInOnTop) return;
+    if (_weighInRoute case final old? when old.isActive) nav.removeRoute(old);
+    final route = PageRouteBuilder<void>(
+      opaque: false,
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (context, _, _) => Stack(children: [weighInLayer(context)]),
+    );
+    _weighInRoute = route;
+    unawaited(nav.push(route));
+  }
+
+  Future<void> _closeWeighInRoute() async {
+    final route = _weighInRoute;
+    if (route == null || !route.isActive) return;
+    final nav = route.navigator!;
+    await Future<void>.delayed(Motion.of(nav.context, Motion.sheetOut));
+    if (_weighIn == null && route.isActive) nav.removeRoute(route);
+  }
 
   void openWeighIn([BodyWeight? entry]) {
     final today = weighInNow().date;
@@ -121,10 +150,13 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
     );
   }
 
-  void _setWeighIn(WeighInDraft? d) => setState(() {
-    _weighIn = d;
-    if (d != null) _lastWeighIn = d;
-  });
+  void _setWeighIn(WeighInDraft? d) {
+    setState(() {
+      _weighIn = d;
+      if (d != null) _lastWeighIn = d;
+    });
+    if (d == null) unawaited(_closeWeighInRoute());
+  }
 
   void _saveWeighIn() {
     final d = _weighIn;

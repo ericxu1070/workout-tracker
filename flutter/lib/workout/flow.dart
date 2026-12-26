@@ -862,7 +862,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     );
     final a = s.active;
     if (a == null) {
-      if (!_starting) _leave();
+      if (!_starting && (ModalRoute.isCurrentOf(context) ?? true)) _leave();
       return const SizedBox.expand();
     }
     if (!a.clock) {
@@ -928,7 +928,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
             child: Stack(
               children: [
                 Sheet(
-                  visible: _sheet != null,
+                  visible: _sheet != null && (a != null || _starting),
                   onDismiss: _dismiss,
                   children: _content(_sheet ?? _last),
                 ),

@@ -41,7 +41,7 @@ class CardioScreen extends StatefulWidget {
     this.onLifting,
     this.onSettings,
     this.onStarted,
-    this.stopping = false,
+    this.stop,
     this.onBack,
   });
 
@@ -60,8 +60,9 @@ class CardioScreen extends StatefulWidget {
   /// A session started, so the app can show the Workout tab.
   final VoidCallback? onStarted;
 
-  /// Opens on the stop sheet, its time frozen now, while a session runs.
-  final bool stopping;
+  /// True asks the page on top for the stop sheet, its time frozen now,
+  /// while a session runs; the page sets it back to false.
+  final ValueNotifier<bool>? stop;
 
   /// Back to the page it was pushed over.
   final VoidCallback? onBack;
@@ -80,9 +81,30 @@ class _CardioScreenState extends State<CardioScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.state.cardioActive case final run? when widget.stopping) {
-      _draft = _lastDraft = cardioStop(run, widget.now());
-    }
+    widget.stop?.addListener(_stopNow);
+    _startStop();
+  }
+
+  @override
+  void dispose() {
+    widget.stop?.removeListener(_stopNow);
+    super.dispose();
+  }
+
+  void _stopNow() {
+    if (!widget.stop!.value) return;
+    if (ModalRoute.of(context)?.isCurrent ?? true) _startStop();
+  }
+
+  /// Opens the stop sheet when asked; one being filled in stays as it is.
+  void _startStop() {
+    final stop = widget.stop;
+    if (stop == null || !stop.value) return;
+    stop.value = false;
+    final run = widget.state.cardioActive;
+    if (run == null || _draft != null) return;
+    _discard = null;
+    _open(cardioStop(run, widget.now()));
   }
 
   void _open(CardioDraft d) => setState(() {

@@ -560,14 +560,17 @@ final class Pages {
     ),
   );
 
-  /// The Workout tab's Cardio part; [stopping] opens it on the stop sheet,
-  /// as the cardio notification's Stop does.
-  Future<void> cardio(
-    BuildContext context, {
-    bool stopping = false,
-    Offset? from,
-  }) => _push(
+  /// The cardio page's route name.
+  static const cardioName = 'cardio';
+
+  /// True asks the cardio page for its stop sheet, once, as [shootFood] asks
+  /// the food page for its camera.
+  final stopCardio = ValueNotifier(false);
+
+  /// The Workout tab's Cardio part.
+  Future<void> cardio(BuildContext context, {Offset? from}) => _push(
     context,
+    name: cardioName,
     from: from,
     (context) => CardioScreen(
       state: model.state,
@@ -578,7 +581,7 @@ final class Pages {
       goalMin: model.prefs.cardioGoalMin,
       lifting: model.state.active != null,
       onLifting: () => workout(context),
-      stopping: stopping,
+      stop: stopCardio,
       onBack: () => Navigator.of(context).maybePop(),
     ),
   );
