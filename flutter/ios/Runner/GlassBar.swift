@@ -32,6 +32,13 @@ private final class GapTabBar: UITabBar {
     if let lastAction { last.forEach { $0.accessibilityCustomActions = [lastAction] } }
   }
 
+  /// A page that opens under a held tab takes the bar away before UIKit ends
+  /// the tabs' pressed scale.
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    tabs(self).forEach { $0.transform = .identity }
+  }
+
   /// UIKit stacks two copies of each tab, and VoiceOver reads only one of them.
   private var last: [UIView] {
     let all = tabs(self)

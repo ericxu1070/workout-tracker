@@ -460,11 +460,13 @@ class _ThumbRowState extends State<ThumbRow> with TickerProviderStateMixin {
                                     selected: i == on,
                                     label: widget.labels[i],
                                     onTap: () => _pick(i),
-                                    customSemanticsActions: {
-                                      if (widget.hold case final h?
-                                          when h.at == i)
+                                    customSemanticsActions: switch (widget
+                                        .hold) {
+                                      final h? when h.at == i => {
                                         CustomSemanticsAction(label: h.label):
                                             h.onHold,
+                                      },
+                                      _ => null,
                                     },
                                     child: const SizedBox.expand(),
                                   ),

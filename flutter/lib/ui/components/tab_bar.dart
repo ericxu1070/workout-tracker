@@ -270,8 +270,8 @@ typedef TrackHold = ({
 
 /// The app's floating tab bar: one destination per [Tab], the current one on
 /// a neutral pill in fg, the rest in fg2, and the raised round Track button
-/// in the middle. Holding Account opens [onSettings]. Labels shrink together to fit, never below 10 sp at 100%
-/// text.
+/// in the middle. Holding Account opens [onSettings]. Labels shrink together to
+/// fit, never below 10 sp at 100% text.
 class TabBar extends StatelessWidget {
   const TabBar(
     this.selected,

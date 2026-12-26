@@ -124,6 +124,28 @@ final class RunnerTests: XCTestCase {
     XCTAssertEqual(action.actionHandler?(action), true)
     XCTAssertEqual(messenger.sent, ["hold"])
   }
+
+  @available(iOS 26.0, *)
+  func testATabHeldAsThePageLeftIsItsOwnSizeWhenThePageReturns() {
+    let args: [String: Any] = ["tabs": ["Home", "Progress", "", "Exercises", "Account"]]
+    let frame = CGRect(x: 0, y: 0, width: 402, height: 120)
+    let bar = GlassBar(Messenger())
+      .create(withFrame: frame, viewIdentifier: 1, arguments: args).view()
+    let window = UIWindow(frame: frame)
+    window.addSubview(bar)
+    window.isHidden = false
+    window.layoutIfNeeded()
+    func tabs(_ view: UIView) -> [UIView] {
+      view is UIControl ? [view] : view.subviews.flatMap(tabs)
+    }
+    XCTAssertFalse(tabs(bar).isEmpty)
+    tabs(bar).forEach { $0.transform = CGAffineTransform(scaleX: 1.16, y: 1.16) }
+
+    bar.removeFromSuperview()
+    window.addSubview(bar)
+
+    XCTAssertTrue(tabs(bar).allSatisfy { $0.transform.isIdentity })
+  }
 }
 
 private final class Messenger: NSObject, FlutterBinaryMessenger {
