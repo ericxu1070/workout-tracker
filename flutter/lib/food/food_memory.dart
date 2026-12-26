@@ -185,7 +185,8 @@ final class FoodMemory {
       }
       out.add(floats.buffer.asUint8List());
     }
-    final tmp = File('${file.path}.tmp')..writeAsBytesSync(out.takeBytes());
+    final tmp = File('${file.path}.tmp')
+      ..writeAsBytesSync(out.takeBytes(), flush: true);
     tmp.renameSync(file.path);
   }
 

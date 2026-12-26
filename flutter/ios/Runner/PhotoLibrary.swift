@@ -348,7 +348,7 @@ final class PhotoLibrary: NSObject {
       options.deliveryMode = .highQualityFormat
       PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) { data, _, _, _ in
         self.work.async {
-          let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+          let file = out.appendingPathExtension("raw")
           do {
             guard let data else { throw Failure("Cannot read the photo") }
             try data.write(to: file)

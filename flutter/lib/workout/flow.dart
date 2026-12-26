@@ -82,9 +82,10 @@ bool asksEffort(AppState state, Exercise ex) =>
     state.step(ex.id) != 0 &&
     state.builtins.factor(ex.id, state.exerciseMeta[ex.id]) == null;
 
-/// The next set's weight after a first set at [weight] felt [effort]: one
-/// step of [ex] more or less, never below the empty bar on a barbell lift
-/// or below 0.
+/// The next set's weight after a set at [weight] felt [effort]: one step of
+/// [ex] more or less, never below the empty bar on a barbell lift or below 0.
+/// Where the plates cannot make that on a barbell lift, the next lower weight
+/// they make, but never below [weight] after an easy set.
 int effortWeight(
   AppState state,
   Exercise ex,
@@ -92,16 +93,20 @@ int effortWeight(
   Effort effort,
   Plates plates,
 ) {
-  final floor = state.builtins.barbell(ex.id) ? plates.bar : 0;
-  return math.max(
+  final barbell = state.builtins.barbell(ex.id);
+  final floor = barbell ? plates.bar : 0;
+  var w = math.max(
     math.min(floor, weight),
     weight + effort.steps * state.step(ex.id),
   );
+  while (barbell && w > floor && w != weight && plates.perSide(w) == null) {
+    w--;
+  }
+  return w;
 }
 
 /// The weight to offer for the sets left after [ex]'s last logged set missed
-/// its target: one step down, or the next lower weight the plates make on a
-/// barbell lift; null when there is none.
+/// its target, as after a hard set; null when there is none.
 int? lighterWeight(
   AppState state,
   Exercise ex,
@@ -110,12 +115,7 @@ int? lighterWeight(
 ) {
   final missed = missedSet(state, ex, efforts);
   if (missed == null) return null;
-  var w = effortWeight(state, ex, missed.weight, Effort.hard, plates);
-  if (state.builtins.barbell(ex.id)) {
-    while (w > plates.bar && plates.perSide(w) == null) {
-      w--;
-    }
-  }
+  final w = effortWeight(state, ex, missed.weight, Effort.hard, plates);
   return w < missed.weight ? w : null;
 }
 
