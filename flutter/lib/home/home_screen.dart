@@ -57,7 +57,6 @@ class HomeScreen extends StatelessWidget {
     this.setup,
     this.firstMonth,
     this.onUpcoming,
-    this.workoutLeft,
   }) : lastMeals = lastMeals ?? meals ?? const [];
 
   final AppState state;
@@ -99,9 +98,6 @@ class HomeScreen extends StatelessWidget {
   /// has started.
   final VoidCallback? onUpcoming;
 
-  /// What is left of the open workout, on its card while one is open.
-  final Widget? workoutLeft;
-
   @override
   Widget build(BuildContext context) {
     final today = now.toLocalDate();
@@ -127,7 +123,7 @@ class HomeScreen extends StatelessWidget {
                 known: meals != null,
               ),
               const SizedBox(height: Space.xxl),
-              _TodayCard(state, today, onStart, workoutLeft),
+              _TodayCard(state, today, onStart),
               if (onUpcoming case final open? when state.started) ...[
                 const SizedBox(height: Space.md),
                 UpcomingRow(state: state, today: today, onOpen: open),
@@ -389,12 +385,11 @@ class _StreakChipState extends State<_StreakChip> {
 }
 
 class _TodayCard extends StatelessWidget {
-  const _TodayCard(this.state, this.today, this.onStart, this.left);
+  const _TodayCard(this.state, this.today, this.onStart);
 
   final AppState state;
   final Day today;
   final ValueChanged<bool> onStart;
-  final Widget? left;
 
   @override
   Widget build(BuildContext context) {
@@ -410,7 +405,6 @@ class _TodayCard extends StatelessWidget {
         children: [
           Txt('Workout in progress', TextStyles.footnote, color: p.fg2),
           Txt(active.day.title, TextStyles.title3),
-          ?left,
           const SizedBox(height: Space.md),
           PillButton('Resume workout', () => onStart(false), primary: true),
         ],

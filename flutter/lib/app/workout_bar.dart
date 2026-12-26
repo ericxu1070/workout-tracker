@@ -101,22 +101,29 @@ String? noticeNext(AppState state, Prefs prefs, Stamp now) {
   return [t.next, ?t.detail].join(' · ');
 }
 
-/// [builder] over the open workout's words, read again each second while in
-/// sight and as the app comes back, and built again only when one of them
-/// changed; nothing with no workout open.
-class _WorkoutTick extends StatefulWidget {
-  const _WorkoutTick(this.state, this.prefs, this.now, this.builder);
+/// The open workout, on a bar over the tab bar as wide and as tall as it,
+/// on the same glass: the rest left, the next set, how many are left and
+/// the time so far, read again each second while in sight and as the app
+/// comes back. A tap opens the workout page.
+class WorkoutBar extends StatefulWidget {
+  const WorkoutBar({
+    super.key,
+    required this.state,
+    required this.prefs,
+    required this.now,
+    required this.onOpen,
+  });
 
   final AppState state;
   final Prefs prefs;
   final Stamp Function() now;
-  final Widget Function(BuildContext context, WorkoutBarText t) builder;
+  final VoidCallback onOpen;
 
   @override
-  State<_WorkoutTick> createState() => _WorkoutTickState();
+  State<WorkoutBar> createState() => _WorkoutBarState();
 }
 
-class _WorkoutTickState extends State<_WorkoutTick> {
+class _WorkoutBarState extends State<WorkoutBar> {
   late final Timer _tick;
   late final AppLifecycleListener _lifecycle;
   WorkoutBarText? _shown;
@@ -143,87 +150,6 @@ class _WorkoutTickState extends State<_WorkoutTick> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    _inSight = TickerMode.valuesOf(context).enabled;
-    final t = _shown = _text;
-    return t == null ? const SizedBox.shrink() : widget.builder(context, t);
-  }
-}
-
-/// What is left of the open workout, on Home's card: its sets, the time so
-/// far, the rest left and the next set.
-class WorkoutLeft extends StatelessWidget {
-  const WorkoutLeft({
-    super.key,
-    required this.state,
-    required this.prefs,
-    required this.now,
-  });
-
-  final AppState state;
-  final Prefs prefs;
-  final Stamp Function() now;
-
-  @override
-  Widget build(BuildContext context) =>
-      _WorkoutTick(state, prefs, now, (context, t) {
-        final p = RepsilonTheme.of(context);
-        final clock = state.active!.clock;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Space.xs,
-          children: [
-            if (t.left > 0 || clock)
-              BesideOrUnder(
-                lead: Txt(
-                  [
-                    if (t.left > 0)
-                      '${plural(t.left, clock ? 'set' : 'line')} left',
-                    ?t.elapsed,
-                  ].join(' · '),
-                  TextStyles.tabularOf(TextStyles.subhead),
-                  color: p.fg2,
-                ),
-                trail: switch (t.rest) {
-                  final r? => Txt(
-                    'Rest $r',
-                    TextStyles.tabularOf(
-                      TextStyles.weighted(TextStyles.subhead, 600),
-                    ),
-                    color: p.accent,
-                  ),
-                  null => const SizedBox.shrink(),
-                },
-              ),
-            Txt(
-              t.left == 0
-                  ? (clock ? t.caption : t.next)
-                  : 'Next: ${[t.next, ?t.detail].join(' · ')}',
-              TextStyles.body,
-            ),
-          ],
-        );
-      });
-}
-
-/// The open workout, on a bar over the tab bar as wide and as tall as it,
-/// on the same glass: the rest left, the next set and the time so far. A tap
-/// opens the workout page.
-class WorkoutBar extends StatelessWidget {
-  const WorkoutBar({
-    super.key,
-    required this.state,
-    required this.prefs,
-    required this.now,
-    required this.onOpen,
-  });
-
-  final AppState state;
-  final Prefs prefs;
-  final Stamp Function() now;
-  final VoidCallback onOpen;
-
   /// How far the bar's text shrinks so its two lines fit its height and
   /// each line its width beside the rest and the time: the largest share
   /// that fits, found by halving, never below 100% text. A name still too
@@ -244,12 +170,8 @@ class WorkoutBar extends StatelessWidget {
       final beside = [
         if (t.rest case final r?)
           textWidth(context, r, TextStyles.tabularOf(name)) + Space.md,
-        if (t.elapsed case final e?)
-          textWidth(
-                context,
-                e,
-                TextStyles.tabularOf(_shrunk(TextStyles.subhead, k)),
-              ) +
+        if (_side(t, k) case final side when side.isNotEmpty)
+          side.map((l) => textWidth(context, l.$1, l.$2)).reduce(math.max) +
               Space.md,
       ].fold(0.0, (a, b) => a + b);
       final width = inner - beside;
@@ -271,20 +193,34 @@ class WorkoutBar extends StatelessWidget {
 
   static String _over(WorkoutBarText t) => t.detail ?? t.caption;
 
+  /// The lines at the bar's end: how many sets or lines are left, and the
+  /// time so far.
+  List<(String, TextStyle)> _side(WorkoutBarText t, double k) => [
+    if (t.left > 0)
+      (
+        '${plural(t.left, t.elapsed == null ? 'line' : 'set')} left',
+        TextStyles.tabularOf(_shrunk(TextStyles.footnote, k)),
+      ),
+    if (t.elapsed case final e?)
+      (e, TextStyles.tabularOf(_shrunk(TextStyles.subhead, k))),
+  ];
+
   static TextStyle _shrunk(TextStyle s, double k) =>
       k == 1 ? s : s.copyWith(fontSize: s.fontSize! * k);
 
   @override
-  Widget build(BuildContext context) => _WorkoutTick(state, prefs, now, _bar);
-
-  Widget _bar(BuildContext context, WorkoutBarText t) {
+  Widget build(BuildContext context) {
+    _inSight = TickerMode.valuesOf(context).enabled;
+    final t = _shown = _text;
+    if (t == null) return const SizedBox.shrink();
     final p = RepsilonTheme.of(context);
     final k = _fit(context, t);
+    final side = _side(t, k);
     final said = [
       if (t.rest case final r?) 'Rest $r',
       '${t.caption}: ${t.next}',
       ?t.detail,
-      ?t.elapsed,
+      for (final (line, _) in side) line,
     ].join(', ');
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Space.lg),
@@ -295,7 +231,7 @@ class WorkoutBar extends StatelessWidget {
           children: [
             const GlassBar(shape: Radii.control),
             Pressable(
-              onTap: onOpen,
+              onTap: widget.onOpen,
               pressedFill: p.fillPressed,
               label: 'Open workout. $said',
               child: ExcludeSemantics(
@@ -336,12 +272,14 @@ class WorkoutBar extends StatelessWidget {
                           ],
                         ),
                       ),
-                      if (t.elapsed case final e?)
-                        Txt(
-                          e,
-                          TextStyles.tabularOf(_shrunk(TextStyles.subhead, k)),
-                          color: p.fg2,
-                          maxLines: 1,
+                      if (side.isNotEmpty)
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            for (final (line, style) in side)
+                              Txt(line, style, color: p.fg2, maxLines: 1),
+                          ],
                         ),
                     ],
                   ),
