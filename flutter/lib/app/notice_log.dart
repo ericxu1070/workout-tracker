@@ -84,7 +84,7 @@ NoticeSet? noticeUndo(AppState state, Prefs prefs) {
   final MapEntry(:key, value: set) = a.sets.entries.reduce(
     (x, y) => y.value.ts.compareTo(x.value.ts) >= 0 ? y : x,
   );
-  final mark = noticeMark(a, key, set);
+  final mark = noticeMark(a, set);
   if (!prefs.noticeSets.contains(mark)) return null;
   for (final ex in state.sessionExercises()) {
     if (ex.id != key.exercise || ex.tier != key.tier) continue;
@@ -100,18 +100,10 @@ NoticeSet? noticeUndo(AppState state, Prefs prefs) {
   return null;
 }
 
-/// Names [set] at [key] of [a] as it was logged: any edit of its weight or
-/// reps, or logging it anew, gives another name.
-String noticeMark(ActiveSession a, SetKey key, LoggedSet set) => [
-  a.id,
-  key.exercise,
-  key.tier.name,
-  key.setIndex,
-  set.event.weight,
-  set.event.actualReps,
-  set.event.right,
-  set.ts.epochSecond,
-].join('|');
+/// Names [set] of [a] by the line the log holds for it, so that an edit of
+/// anything in it, or logging it anew, gives another name.
+String noticeMark(ActiveSession a, LoggedSet set) =>
+    '${a.id}|${LogCodec.encode(Entry(0, set.ts, set.event))}';
 
 /// What [step] writes over [state]: its set as Log on the page does, or the
 /// set taken out.

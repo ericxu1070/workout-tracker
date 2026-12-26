@@ -143,11 +143,10 @@ final class AppModel extends ChangeNotifier {
       } else {
         forgetEffort(prefs, before, ex, i, w, r);
         if (_state.active case final a?) {
-          final key = a.keyAt(ex, i);
           prefs.noticeSets = [
             for (final m in prefs.noticeSets)
               if (m.startsWith('${a.id}|')) m,
-            if (a.sets[key] case final set?) noticeMark(a, key, set),
+            if (a.at(ex, i) case final set?) noticeMark(a, set),
           ];
         }
         restAfterSet(prefs, alarms, before, _state, ex, i, at);

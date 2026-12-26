@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/app/app_model.dart';
 import 'package:repsilon/app/log_file.dart';
+import 'package:repsilon/app/notice_log.dart' show noticeMark;
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/log/app_state.dart';
@@ -115,11 +116,11 @@ void main() {
     wait(60);
     await model.noticeTap(alarms().log!.tap);
     wait(60);
-    expect(alarms().undo?.tap, contains('|${lift().tier.name}|2|'));
+    expect(alarms().undo?.tap, contains('"set_index":2,'));
     await model.noticeTap(alarms().undo!.tap);
     expect(alarms().rest, isNull);
     expect(model.prefs.restEndMillis, 0);
-    expect(alarms().undo?.tap, contains('|${lift().tier.name}|1|'));
+    expect(alarms().undo?.tap, contains('"set_index":1,'));
     final old = alarms().undo!.tap;
     final ex = lift();
     await model.apply(
@@ -127,6 +128,65 @@ void main() {
     );
     expect(alarms().undo, isNull);
     wait(60);
+    await model.noticeTap(old);
+    expect(logged(), 1);
+  });
+
+  test('Undo is gone once anything in the set was edited in the app, and a tap '
+      'on the old one takes nothing', () async {
+    await model.apply(
+      Commands.swap(model.state, lift(), 'Single-leg calf raise'),
+    );
+    List<Event> set(int i, {int l = 3, int r = 3, double? rpe}) => setEvents(
+      model.state,
+      model.prefs,
+      lift(),
+      i,
+      50,
+      l,
+      clock.now,
+      right: r,
+      rpe: rpe,
+    );
+    await model.apply(set(1));
+    for (final edit in [
+      () => set(2, rpe: 8),
+      () => set(2, l: 5),
+      () => set(2, r: 5),
+      () => set(2, l: 2),
+    ]) {
+      wait(60);
+      await model.noticeTap(alarms().log!.tap);
+      final old = alarms().undo!.tap;
+      wait(60);
+      expect(await model.apply(edit()), hasLength(1));
+      expect(alarms().undo, isNull);
+      final bytes = file.readAsBytesSync();
+      await model.noticeTap(old);
+      expect(file.readAsBytesSync(), bytes);
+      await model.apply(Commands.clearSet(model.state, lift(), 2));
+    }
+  });
+
+  test('Undo is gone once a two-sided set got an RPE', () async {
+    await model.noticeTap(alarms().log!.tap);
+    final old = alarms().undo!.tap;
+    wait(60);
+    final ex = lift();
+    await model.apply(
+      setEvents(
+        model.state,
+        model.prefs,
+        ex,
+        1,
+        ex.weight!,
+        3,
+        clock.now,
+        rpe: 8,
+      ),
+    );
+    expect(model.state.active!.at(ex, 1)!.event.rpe, 8);
+    expect(alarms().undo, isNull);
     await model.noticeTap(old);
     expect(logged(), 1);
   });
@@ -165,6 +225,12 @@ void main() {
       final set = model.state.active!.at(lift(), 2)!.event;
       expect(lines([set]), lines(inApp));
       expect(check(set), isTrue);
+      final again = (await openModel(dir, clock)).state.active!;
+      expect(
+        alarms().undo?.tap,
+        'undo|${noticeMark(again, again.at(lift(), 2)!)}',
+        reason: 'the same after the app was closed',
+      );
       wait(10);
       await model.noticeTap(alarms().undo!.tap);
       expect(logged(), 1);
