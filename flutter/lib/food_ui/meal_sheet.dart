@@ -462,6 +462,7 @@ class MealSheet extends StatefulWidget {
     required this.estimates,
     required this.guesses,
     required this.onConfirm,
+    required this.onPick,
     required this.onRemovePhoto,
     required this.onDelete,
     required this.onDone,
@@ -483,6 +484,8 @@ class MealSheet extends StatefulWidget {
   final Guesses guesses;
   final void Function(File photo, FoodEstimate est) onConfirm;
 
+  /// Hears a usual food or a guess tapped; [onConfirm] hears a typed estimate.
+  final void Function(File photo, FoodEstimate est) onPick;
   final ValueChanged<File> onRemovePhoto;
   final VoidCallback onDelete;
   final VoidCallback onDone;
@@ -589,6 +592,7 @@ class _MealSheetState extends State<MealSheet>
           estimate: widget.estimates[photoName(photo)],
           guesses: widget.guesses,
           onConfirm: widget.onConfirm,
+          onPick: widget.onPick,
           onRemove: () => widget.onRemovePhoto(photo),
           onEditing: _onEditing,
           usual: widget.usual,
@@ -721,6 +725,7 @@ class PhotoEstimates extends StatefulWidget {
     required this.estimate,
     required this.guesses,
     required this.onConfirm,
+    required this.onPick,
     required this.onRemove,
     required this.onEditing,
     this.usual = const [],
@@ -735,6 +740,7 @@ class PhotoEstimates extends StatefulWidget {
   final FoodEstimate? estimate;
   final Guesses guesses;
   final void Function(File photo, FoodEstimate est) onConfirm;
+  final void Function(File photo, FoodEstimate est) onPick;
   final VoidCallback onRemove;
   final void Function(File photo, bool on) onEditing;
 
@@ -908,7 +914,7 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
               for (final (i, u) in widget.usual.indexed)
                 GroupRow(
                   first: i == 0,
-                  onTap: () => widget.onConfirm(widget.photo, again(u, _name)),
+                  onTap: () => widget.onPick(widget.photo, again(u, _name)),
                   children: [
                     Expanded(
                       child: Column(
@@ -941,8 +947,7 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
               for (final (i, g) in suggestions.indexed)
                 GroupRow(
                   first: i == 0,
-                  onTap: () =>
-                      widget.onConfirm(widget.photo, g.toEstimate(_name)),
+                  onTap: () => widget.onPick(widget.photo, g.toEstimate(_name)),
                   children: [
                     Expanded(
                       child: Column(

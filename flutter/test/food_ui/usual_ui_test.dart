@@ -91,7 +91,6 @@ void main() {
           ),
         ], kit.clock),
       );
-      await _tap(tester, 'Save meal');
       expect(find.text('9:00 AM · 225 kcal'), findsOneWidget);
     });
 
