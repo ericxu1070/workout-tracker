@@ -185,33 +185,18 @@ final class RunnerTests: XCTestCase {
 }
 
 private final class Messenger: NSObject, FlutterBinaryMessenger {
-  var sent: [String] = []
-
-  func send(onChannel channel: String, message: Data?) {
-    guard let message else { return }
-    sent.append(FlutterStandardMethodCodec.sharedInstance().decodeMethodCall(message).method)
-  }
-
-  func send(onChannel channel: String, message: Data?, binaryReply: FlutterBinaryReply?) {
-    send(onChannel: channel, message: message)
-  }
-
-  func setMessageHandlerOnChannel(
-    _ channel: String, binaryMessageHandler: FlutterBinaryMessageHandler?
-  ) -> FlutterBinaryMessengerConnection { 0 }
-
-  func cleanUpConnection(_ connection: FlutterBinaryMessengerConnection) {}
-}
-
-private final class Messenger: NSObject, FlutterBinaryMessenger {
   var answer: Data?
+  var sent: [String] = []
   var taps: [String] = []
 
-  func send(onChannel channel: String, message: Data?) {}
+  func send(onChannel channel: String, message: Data?) {
+    send(onChannel: channel, message: message, binaryReply: nil)
+  }
 
   func send(onChannel channel: String, message: Data?, binaryReply callback: FlutterBinaryReply?) {
     let call = FlutterStandardMethodCodec.sharedInstance().decodeMethodCall(message!)
-    taps.append(call.arguments as! String)
+    sent.append(call.method)
+    if let tap = call.arguments as? String { taps.append(tap) }
     if let answer { callback?(answer) }
   }
 
