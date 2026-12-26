@@ -4,6 +4,7 @@ import UserNotifications
 
 final class Notices: NSObject, UNUserNotificationCenterDelegate {
   static let shared = Notices()
+  /// Calls to iOS that can block for minutes after a cold start: nothing may wait for this queue.
   static let queue = DispatchQueue(label: "dev.gzclp.tracker.notices")
   static let rest = "rest"
   static let budgets = ["WEIGH_IN": 7, "MEAL": 21, "STRETCH": 7, "WATER": 20, "WORKOUT": 7]
@@ -84,6 +85,21 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
     return requests
   }
 
+  /// Runs [call] on `queue`. iOS suspends the app soon after a tap on the lock screen, so this
+  /// holds it awake until [call] is through, for as long as iOS allows (about 30 seconds).
+  private func ask(_ call: @escaping () -> Void) {
+    var awake = UIBackgroundTaskIdentifier.invalid
+    func release() {
+      UIApplication.shared.endBackgroundTask(awake)
+      awake = .invalid
+    }
+    awake = UIApplication.shared.beginBackgroundTask(withName: "notices", expirationHandler: release)
+    Notices.queue.async {
+      call()
+      DispatchQueue.main.async(execute: release)
+    }
+  }
+
   func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     let args = call.arguments as? [String: Any] ?? [:]
     let center = UNUserNotificationCenter.current()
@@ -92,9 +108,11 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
       guard let end = args["end"] as? NSNumber, let label = args["label"] as? String else {
         return result(Notices.bad(call))
       }
-      center.add(
-        Notices.restRequest(end: Notices.date(end), label: label),
-        withCompletionHandler: nil)
+      ask {
+        center.add(
+          Notices.restRequest(end: Notices.date(end), label: label),
+          withCompletionHandler: nil)
+      }
       if #available(iOS 16.1, *) {
         LiveNotices.shared.startRest(end: Notices.date(end), label: label)
       }
@@ -102,31 +120,42 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
     case "cancelRest":
       let label = args["label"] as? String
       if #available(iOS 16.1, *) { LiveNotices.shared.cancelRest(label: label) }
-      center.getPendingNotificationRequests { requests in
-        let armed = requests.first(where: { $0.identifier == Notices.rest })?.content.userInfo["label"] as? String
-        if label == nil || armed == label {
-          center.removePendingNotificationRequests(withIdentifiers: [Notices.rest])
-          center.removeDeliveredNotifications(withIdentifiers: [Notices.rest])
+      ask {
+        let done = DispatchSemaphore(value: 0)
+        center.getPendingNotificationRequests { requests in
+          let armed = requests.first(where: { $0.identifier == Notices.rest })?.content.userInfo["label"] as? String
+          if label == nil || armed == label {
+            center.removePendingNotificationRequests(withIdentifiers: [Notices.rest])
+            center.removeDeliveredNotifications(withIdentifiers: [Notices.rest])
+          }
+          result(nil)
+          done.signal()
         }
-        result(nil)
+        done.wait()
       }
     case "scheduleReminder":
       guard let kind = args["kind"] as? String, Notices.budgets[kind] != nil,
         let times = args["times"] as? [String]
       else { return result(Notices.bad(call)) }
-      center.removePendingNotificationRequests(withIdentifiers: Notices.slots(kind))
-      for request in Notices.reminderRequests(kind: kind, times: times) {
-        center.add(request, withCompletionHandler: nil)
+      ask {
+        center.removePendingNotificationRequests(withIdentifiers: Notices.slots(kind))
+        for request in Notices.reminderRequests(kind: kind, times: times) {
+          center.add(request, withCompletionHandler: nil)
+        }
       }
       result(nil)
     case "dismissReminder":
       guard let kind = args["kind"] as? String else { return result(Notices.bad(call)) }
-      center.removeDeliveredNotifications(withIdentifiers: Notices.slots(kind))
+      ask {
+        center.removeDeliveredNotifications(withIdentifiers: Notices.slots(kind))
+      }
       result(nil)
     case "syncWorkout":
       if args["title"] == nil {
-        center.removePendingNotificationRequests(withIdentifiers: [Notices.rest])
-        center.removeDeliveredNotifications(withIdentifiers: [Notices.rest])
+        ask {
+          center.removePendingNotificationRequests(withIdentifiers: [Notices.rest])
+          center.removeDeliveredNotifications(withIdentifiers: [Notices.rest])
+        }
       }
       if #available(iOS 16.1, *) {
         LiveNotices.shared.syncWorkout(
@@ -144,11 +173,15 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
     case "syncQuickLog":
       result(nil)
     case "notificationsAllowed":
-      center.getNotificationSettings { settings in
-        result(Notices.allowed(settings.authorizationStatus))
+      ask {
+        center.getNotificationSettings { settings in
+          result(Notices.allowed(settings.authorizationStatus))
+        }
       }
     case "requestNotifications":
-      center.requestAuthorization(options: [.alert, .sound]) { granted, _ in result(granted) }
+      ask {
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in result(granted) }
+      }
     case "openNotificationSettings":
       let name: String
       if #available(iOS 16.0, *) {

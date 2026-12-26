@@ -249,7 +249,14 @@ Future<void> answerEffort(WidgetTester tester) async {
   if (find.text('How was that set?', findRichText: true).evaluate().isEmpty) {
     return;
   }
-  await tapText(tester, 'Good', last: true);
+  await answer(tester, 'Good');
+}
+
+/// Answers the effort check or the buzz question with [text], after the second
+/// in which they take no tap.
+Future<void> answer(WidgetTester tester, String text) async {
+  await tester.pump(const Duration(seconds: 1));
+  await tapText(tester, text, last: true);
 }
 
 /// Taps the writing control labeled [label] and waits out its guard.
