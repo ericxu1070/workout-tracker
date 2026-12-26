@@ -113,4 +113,35 @@ void main() {
     expect(t.getSize(find.byType(Warmups)).height, tall);
     await close(t);
   });
+
+  testWidgets('checked warm-ups stay checked when the workout is closed and '
+      'opened again, and the next workout starts with none checked', (t) async {
+    final h = gzclp();
+    h.seed(Commands.start(h.state, h.clock));
+    final ex = h.state.sessionExercises().first;
+    final done = find.bySemanticsLabel('Undo ${ex.name} warm-ups');
+    await open(t, h);
+    await tapLabel(t, 'Done ${ex.name} warm-ups');
+    await close(t);
+    await open(t, h);
+    expect(done, findsOneWidget);
+    expect(h.batches, isEmpty);
+    await tapLabel(t, 'Undo ${ex.name} warm-ups');
+    await close(t);
+    await open(t, h);
+    expect(done, findsNothing);
+    await tapLabel(t, 'Done ${ex.name} warm-ups');
+    await close(t);
+    for (final discard in [true, false]) {
+      if (!discard) {
+        h.seed(Commands.logSet(h.state, ex, 1, 3, 190, h.clock, h.restTargets));
+      }
+      h.seed(Commands.end(h.state, h.clock, null));
+      h.wait(60);
+      h.seed(Commands.start(h.state, h.clock));
+      await open(t, h);
+      expect(find.bySemanticsLabel(RegExp('^Undo .* warm-ups')), findsNothing);
+      await close(t);
+    }
+  });
 }
