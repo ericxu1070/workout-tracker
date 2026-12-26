@@ -76,11 +76,12 @@ object AppIcon {
 class IconActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val open = AppIcon.tasks(this).firstOrNull()
+        // Once Android stopped the app, its card can still hold a photo picker, with nobody left to hand the photo to.
+        val open = if (Alarms.dart == null) null else AppIcon.tasks(this).firstOrNull()
         // Starting [AppActivity] again closes what is open over it, such as a photo picker.
         if (open != null) open.moveToFront()
         // Android put its own flags on [intent], one of which would keep the app out of Recents.
-        else startActivity(Intent(intent).setClass(this, AppActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        else startActivity(Intent(intent).setClass(this, AppActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         finish()
     }
 }
