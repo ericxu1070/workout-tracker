@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/widgets.dart' show Offset, SizedBox;
+import 'package:flutter/widgets.dart' show Offset, Size, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/food/classifier.dart';
 import 'package:repsilon/food/food_log.dart';
 import 'package:repsilon/food_ui/food_screen.dart';
 import 'package:repsilon/food_ui/meal_sheet.dart';
+import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/time.dart';
 
 import '../stretch_ui/harness.dart' show app, surface;
@@ -32,10 +33,12 @@ Future<Recorder> _open(
   Kit kit, {
   FoodLog? slow,
   Future<List<Prediction>> Function(File)? guess,
+  List<Event>? seed,
+  Size size = const Size(360, 1600),
 }) async {
-  surface(tester, 360, 1600);
+  surface(tester, size.width, size.height);
   kit.clock = _lunchAt;
-  final r = Recorder(() => kit.clock, usualSeed);
+  final r = Recorder(() => kit.clock, seed ?? usualSeed);
   await tester.pumpWidget(
     app(
       Live(r, (_) {
@@ -122,7 +125,7 @@ void main() {
     final kit = Kit().withCamera();
     final log = await _open(tester, kit);
     await _shoot(tester);
-    await tester.tapAt(const Offset(180, 20));
+    await tester.tapAt(const Offset(180, 4));
     await tester.pumpAndSettle();
     expect(find.byType(MealSheet), findsNothing);
     expect(kit.food.meals(), hasLength(1));
@@ -245,5 +248,92 @@ void main() {
     await _tap(tester, _onSheet('Granola'));
     expect(find.byType(MealSheet), findsOneWidget);
     expect(_onSheet('Confirmed estimate'), findsOneWidget);
+  });
+
+  testWidgets('late guesses move no food, and none logs under a finger aimed '
+      'before they came', (tester) async {
+    for (final size in const [
+      Size(411, 914),
+      Size(393, 852),
+      Size(360, 780),
+      Size(320, 640),
+    ]) {
+      for (final seed in [usualSeed, <Event>[]]) {
+        final late = Completer<List<Prediction>>();
+        final log = await _open(
+          tester,
+          Kit().withCamera(),
+          guess: (_) => late.future,
+          seed: seed,
+          size: size,
+        );
+        await _shoot(tester);
+        final custom = _onSheet('Custom estimate');
+        await tester.ensureVisible(custom);
+        await tester.pumpAndSettle(pickHold);
+        final usual = _onSheet('Chicken salad');
+        final before = seed.isEmpty ? null : tester.getTopLeft(usual);
+        final aimed = tester.getCenter(custom);
+        late.complete(guesses);
+        await tester.pump();
+        await tester.pump();
+        if (before != null) {
+          expect(tester.getTopLeft(usual), before, reason: '$size');
+        }
+        await tester.tapAt(aimed);
+        await tester.pumpAndSettle();
+        expect(log.lines(), isEmpty, reason: '$size');
+        await tester.pumpWidget(app(const SizedBox()));
+      }
+    }
+  });
+
+  testWidgets('a second tap after a pick does not reach the page', (
+    tester,
+  ) async {
+    final kit = usualKit();
+    final log = await _open(tester, kit);
+    await _tap(tester, find.text('Meal').last);
+    await tester.pump(pickHold);
+    await tester.tap(_onSheet('Granola'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MealSheet), findsNothing);
+    final again = find.text('Again');
+    await tester.tap(again, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(log.lines(), hasLength(1));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(again);
+    await tester.pumpAndSettle();
+    expect(log.lines(), hasLength(2));
+  });
+
+  testWidgets('a tap while the sheet still rises logs nothing', (tester) async {
+    final kit = usualKit();
+    final log = await _open(tester, kit);
+    await tester.tap(find.text('Meal').last);
+    await tester.pump();
+    for (var ms = 0; ms < 300; ms += 50) {
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(_onSheet('Chicken salad'), warnIfMissed: false);
+    }
+    await tester.pumpAndSettle();
+    expect(log.lines(), isEmpty);
+    expect(find.byType(MealSheet), findsOneWidget);
+  });
+
+  testWidgets('two slow saves open only the newer photo', (tester) async {
+    final kit = Kit().withCamera();
+    final writer = _SlowWriter();
+    final slow = FoodLog(DirShelf(Directory('${kit.dir.path}/f')), writer);
+    await _open(tester, kit, slow: slow);
+    await _shoot(tester);
+    kit.clock = at(today, 12, 50);
+    await _shoot(tester);
+    writer.gate.complete();
+    await tester.pumpAndSettle();
+    expect(slow.meals(), hasLength(2));
+    final sheet = tester.widget<MealSheet>(find.byType(MealSheet));
+    expect(sheet.meal.at, kit.clock);
   });
 }

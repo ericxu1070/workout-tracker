@@ -1106,7 +1106,7 @@ void main() {
       expect(find.text('Oatmeal'), findsWidgets);
       await turnNumber(tester, 'High kcal', 1);
       await tester.pumpAndSettle();
-      await tester.tapAt(const Offset(180, 20));
+      await tester.tapAt(const Offset(180, 4));
       await tester.pumpAndSettle();
       expect(
         log.lines(),

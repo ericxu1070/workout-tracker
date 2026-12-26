@@ -178,6 +178,11 @@ class _FoodScreenState extends State<FoodScreen> {
   /// What the sheet shows, kept as it was while it closes.
   var _sheetShown = const <Widget>[];
   var _picking = false;
+
+  /// Runs just after a pick closed its sheet, when a double tap's second tap
+  /// would reach the page.
+  Timer? _settling;
+  var _saves = 0;
   late var _noticeSeen = widget.scanNoticeSeen;
   (String, VoidCallback)? _undo;
   Timer? _undoTimer;
@@ -196,6 +201,7 @@ class _FoodScreenState extends State<FoodScreen> {
   void dispose() {
     widget.food.removeListener(_changed);
     _undoTimer?.cancel();
+    _settling?.cancel();
     super.dispose();
   }
 
@@ -339,10 +345,12 @@ class _FoodScreenState extends State<FoodScreen> {
   }
 
   /// Saves each of [shots] as its own meal. One alone then opens to name its
-  /// food, unless the user went on to something else while it saved.
+  /// food, unless the user went on to something else or a newer photo while it
+  /// saved.
   void _saveShots(List<Shot> shots) {
     final left = sortedBy<Shot, Stamp>(shots, (x) => x.at);
     final day = foodDay(left.last.at);
+    final turn = ++_saves;
     setState(() => _land(day));
     _save(() async {
       late Meal meal;
@@ -354,7 +362,7 @@ class _FoodScreenState extends State<FoodScreen> {
       } finally {
         _drop([for (final x in left) x.file]);
       }
-      if (shots.length > 1 || !mounted) return;
+      if (shots.length > 1 || turn != _saves || !mounted) return;
       if (_sheet == null && !_shooting && !_water && _shownDay == day) {
         _open(_MealOpen(meal, _today));
       }
@@ -368,9 +376,7 @@ class _FoodScreenState extends State<FoodScreen> {
     if (!identical(_sheet, s) || _picking) return;
     if (_fresh(s.meal).photos.length > 1) return _confirm(photo, est);
     final was = widget.state.foodEstimates[est.meal];
-    if (listEquals(was?.fields, est.fields)) {
-      return setState(() => _sheet = null);
-    }
+    if (listEquals(was?.fields, est.fields)) return _closePicked();
     _picking = true;
     try {
       if ((await widget.apply([est])).isEmpty) return;
@@ -379,13 +385,23 @@ class _FoodScreenState extends State<FoodScreen> {
     }
     widget.learn?.call(photo, est);
     if (!mounted) return;
-    if (identical(_sheet, s)) setState(() => _sheet = null);
+    if (identical(_sheet, s)) _closePicked();
     _showUndo('Logged ${est.label}', () {
       final now = widget.state.foodEstimates[est.meal];
       if (!listEquals(now?.fields, est.fields)) return;
       if (was != null && was.confirmed) return _confirm(photo, was);
       widget.apply([unconfirmed(est)]);
       widget.forget?.call([est.meal]);
+    });
+  }
+
+  void _closePicked() {
+    _settling?.cancel();
+    setState(() {
+      _sheet = null;
+      _settling = Timer(const Duration(milliseconds: 500), () {
+        if (mounted) setState(() => _settling = null);
+      });
     });
   }
 
@@ -573,59 +589,62 @@ class _FoodScreenState extends State<FoodScreen> {
         Positioned.fill(
           child: ExcludeSemantics(
             excluding: _sheet != null,
-            child: FoodPage(
-              state: widget.state,
-              meals: _meals,
-              day: day,
-              today: _today,
-              error: _error,
-              hidden: _hidden(day),
-              access: switch (widget.gallery) {
-                final g? when _waiting || _missing(day) => GalleryAccessNote(
-                  g,
-                  hidden: widget.food.shelf.unseen.length,
-                  waiting: _waiting,
-                  onChanged: widget.food.load,
-                ),
-                _? when _refused => Txt(
-                  allowInSettings,
-                  TextStyles.footnote,
-                  color: RepsilonTheme.of(context).fg2,
-                ),
-                _ => null,
-              },
-              goalMl: WaterLog.goalMl(
-                widget.state,
-                day,
-                widget.waterGoalOverrideMl,
-              ),
-              cupMl: widget.cupMl,
-              onDay: (d) =>
-                  setState(() => _day = d.isBefore(_today) ? d : null),
-              onWater: () => setState(() => _water = true),
-              onCup: _logCup,
-              usual: day == foodDay(widget.now())
-                  ? usualNow(widget.state.foodEstimates.values, widget.now())
-                  : const [],
-              part: MealGroup.of(widget.now()),
-              onAgain: _logAgain,
-              onScan: () => _scanBarcode(day),
-              onOpenScan: (e) => _open(_Scanned(e)),
-              onOpen: (m) => _open(_MealOpen(m, _today)),
-              onSnap: () => _addPhoto(true),
-              onUpload: () => _addPhoto(false),
-              onBack: widget.onBack,
-              undo: UndoBar(
-                _undo?.$1,
-                () {
-                  _undo?.$2();
-                  _undoTimer?.cancel();
-                  setState(() => _undo = null);
+            child: AbsorbPointer(
+              absorbing: _settling != null,
+              child: FoodPage(
+                state: widget.state,
+                meals: _meals,
+                day: day,
+                today: _today,
+                error: _error,
+                hidden: _hidden(day),
+                access: switch (widget.gallery) {
+                  final g? when _waiting || _missing(day) => GalleryAccessNote(
+                    g,
+                    hidden: widget.food.shelf.unseen.length,
+                    waiting: _waiting,
+                    onChanged: widget.food.load,
+                  ),
+                  _? when _refused => Txt(
+                    allowInSettings,
+                    TextStyles.footnote,
+                    color: RepsilonTheme.of(context).fg2,
+                  ),
+                  _ => null,
                 },
-                onDismiss: () {
-                  _undoTimer?.cancel();
-                  setState(() => _undo = null);
-                },
+                goalMl: WaterLog.goalMl(
+                  widget.state,
+                  day,
+                  widget.waterGoalOverrideMl,
+                ),
+                cupMl: widget.cupMl,
+                onDay: (d) =>
+                    setState(() => _day = d.isBefore(_today) ? d : null),
+                onWater: () => setState(() => _water = true),
+                onCup: _logCup,
+                usual: day == foodDay(widget.now())
+                    ? usualNow(widget.state.foodEstimates.values, widget.now())
+                    : const [],
+                part: MealGroup.of(widget.now()),
+                onAgain: _logAgain,
+                onScan: () => _scanBarcode(day),
+                onOpenScan: (e) => _open(_Scanned(e)),
+                onOpen: (m) => _open(_MealOpen(m, _today)),
+                onSnap: () => _addPhoto(true),
+                onUpload: () => _addPhoto(false),
+                onBack: widget.onBack,
+                undo: UndoBar(
+                  _undo?.$1,
+                  () {
+                    _undo?.$2();
+                    _undoTimer?.cancel();
+                    setState(() => _undo = null);
+                  },
+                  onDismiss: () {
+                    _undoTimer?.cancel();
+                    setState(() => _undo = null);
+                  },
+                ),
               ),
             ),
           ),

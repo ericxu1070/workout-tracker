@@ -154,8 +154,12 @@ class MealPhoto extends StatefulWidget {
     this.maxHeight,
     this.radius = Radii.md,
     this.label,
+    this.onShown,
   });
 
+  /// Hears the photo decoded, which can change its height under a
+  /// [maxHeight].
+  final VoidCallback? onShown;
   final File file;
   final Stamp at;
 
@@ -175,6 +179,7 @@ class _MealPhotoState extends State<MealPhoto> {
   ImageInfo? _info;
   late final _listener = ImageStreamListener((info, _) {
     if (!mounted) return info.dispose();
+    if (_info == null) widget.onShown?.call();
     setState(() {
       _info?.dispose();
       _info = info;
@@ -258,7 +263,7 @@ class _MealPhotoState extends State<MealPhoto> {
             c.maxWidth,
             math.min(
               image == null
-                  ? c.maxWidth * 3 / 4
+                  ? c.maxWidth * 4 / 3
                   : c.maxWidth * image.height / image.width,
               max,
             ),
@@ -449,7 +454,12 @@ class _InViewState extends State<_InView> {
 /// Guesses for a photo: the food memory's first, then the model's.
 typedef Guesses = Future<List<Prediction>> Function(File photo);
 
-/// The meal sheet: each photo large with its own estimates to confirm or
+/// How long a food in the meal sheet ignores taps after it appears or moves:
+/// the sheet's rise and a little more.
+const pickHold = Duration(milliseconds: 400);
+
+/// The meal sheet, as tall as the screen allows so that nothing in it moves
+/// as guesses arrive: each photo large with its own estimates to confirm or
 /// edit, paged when an older meal has several; Delete
 /// meal and Save meal stay pinned under the scroll and give way to an open
 /// estimate editor's own Cancel and Save. A changed edit still open when its
@@ -600,7 +610,6 @@ class _MealSheetState extends State<MealSheet>
         ),
     ];
     return Column(
-      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.lg,
       children: [
@@ -611,7 +620,7 @@ class _MealSheetState extends State<MealSheet>
             TextStyles.tabularOf(TextStyles.subhead),
             color: p.fg2,
           ),
-        Flexible(
+        Expanded(
           child: NotificationListener<Notification>(
             onNotification: _measure,
             child: SingleChildScrollView(
@@ -749,7 +758,10 @@ class PhotoEstimates extends StatefulWidget {
 }
 
 class _PhotoEstimatesState extends State<PhotoEstimates> {
-  List<Prediction> _suggestions = const [];
+  /// Null while the guesses are on their way, which keeps their room.
+  List<Prediction>? _suggestions;
+  Timer? _moved;
+  Timer? _guessed;
   var _editing = false;
   var _label = '';
   var _low = 500;
@@ -759,13 +771,36 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
   @override
   void initState() {
     super.initState();
-    widget.guesses(widget.photo).then((g) {
-      if (mounted) setState(() => _suggestions = g);
-    }, onError: (_) {});
+    _hold();
+    widget.guesses(widget.photo).then(_guess, onError: (_) => _guess(const []));
+  }
+
+  @override
+  void didUpdateWidget(PhotoEstimates old) {
+    super.didUpdateWidget(old);
+    if ((old.estimate == null) != (widget.estimate == null)) _hold();
+  }
+
+  void _hold() {
+    _moved?.cancel();
+    _moved = Timer(pickHold, () {});
+  }
+
+  void _guess(List<Prediction> found) {
+    if (!mounted) return;
+    _guessed = Timer(pickHold, () {});
+    setState(() => _suggestions = found);
+  }
+
+  void _pick(FoodEstimate est, {bool guess = false}) {
+    if (_moved!.isActive || guess && _guessed!.isActive) return;
+    widget.onPick(widget.photo, est);
   }
 
   @override
   void dispose() {
+    _moved?.cancel();
+    _guessed?.cancel();
     if (_editing && (_label, _low, _high) != _opened) {
       final (confirm, photo, est) = (widget.onConfirm, widget.photo, _edited);
       scheduleMicrotask(() => confirm(photo, est));
@@ -818,6 +853,7 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
       widget.meal.at,
       maxHeight: mealPhotoMax,
       radius: Radii.lg,
+      onShown: _hold,
     );
     if (_editing) {
       return Column(
@@ -869,9 +905,10 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
       for (final u in widget.usual) u.last.label.trim().toLowerCase(),
     };
     final suggestions = [
-      for (final g in _suggestions)
+      for (final g in _suggestions ?? const <Prediction>[])
         if (!usual.contains(g.label.trim().toLowerCase())) g,
     ];
+    final waiting = _suggestions == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Space.lg,
@@ -914,7 +951,7 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
               for (final (i, u) in widget.usual.indexed)
                 GroupRow(
                   first: i == 0,
-                  onTap: () => widget.onPick(widget.photo, again(u, _name)),
+                  onTap: () => _pick(again(u, _name)),
                   children: [
                     Expanded(
                       child: Column(
@@ -939,15 +976,30 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
           ),
           const SizedBox(height: Space.sm),
         ],
-        if (suggestions.isNotEmpty)
+        if (waiting || suggestions.isNotEmpty)
           GroupHeader(est != null ? 'Other suggestions' : 'Top estimates'),
-        if (suggestions.isNotEmpty || est == null)
+        if (waiting || suggestions.isNotEmpty || est == null)
           Group(
             children: [
+              if (waiting)
+                for (var i = 0; i < 3; i++)
+                  GroupRow(
+                    first: i == 0,
+                    children: [
+                      ExcludeSemantics(
+                        child: Column(
+                          children: [
+                            Txt(' ', TextStyles.body),
+                            Txt(' ', TextStyles.caption),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
               for (final (i, g) in suggestions.indexed)
                 GroupRow(
                   first: i == 0,
-                  onTap: () => widget.onPick(widget.photo, g.toEstimate(_name)),
+                  onTap: () => _pick(g.toEstimate(_name), guess: true),
                   children: [
                     Expanded(
                       child: Column(
@@ -970,7 +1022,7 @@ class _PhotoEstimatesState extends State<PhotoEstimates> {
                 ),
               if (est == null)
                 GroupRow(
-                  first: suggestions.isEmpty,
+                  first: !waiting && suggestions.isEmpty,
                   onTap: () {
                     final kcal =
                         widget.startKcal ?? suggestions.firstOrNull?.kcalRange;
