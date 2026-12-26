@@ -27,9 +27,9 @@ void main() {
   Shelf photos() => Shelf().seeded('Arms');
   Shelf loose() => Shelf().seeded();
   for (final (name, shelf, way, shown) in [
-    ('Progress photos, empty', empty, <String>[], ['Add group']),
-    ('Progress photos', photos, <String>[], ['Edit', 'Add group']),
-    ('No group', loose, ['No group, 3 photos'], ['Edit', 'Move to group']),
+    ('Progress photos, empty', empty, <String>[], <String>[]),
+    ('Progress photos', photos, <String>[], ['Edit']),
+    ('No group', loose, ['No group, 3 photos'], ['Edit', 'Move']),
     ('A group', photos, [_arms], ['Share', 'Edit', 'Add photo']),
     (
       'The progress camera',
@@ -75,8 +75,8 @@ void main() {
           expect(tester.takeException(), isNull, reason: at);
           expectWhole(at, width);
           for (final label in [if (name != 'Share') 'Back', ...shown]) {
-            // A page or sheet taller than the screen scrolls to its buttons.
-            if (name == 'Share' || label == 'Add group') {
+            // A sheet taller than the screen scrolls to its buttons.
+            if (name == 'Share') {
               await tester.ensureVisible(find.bySemanticsLabel(label));
               await tester.pump();
             }

@@ -50,7 +50,9 @@ typedef PhotoGroup = ({int id, String name});
 /// spaces around [name] ignored.
 bool groupNameTaken(List<PhotoGroup> groups, int? id, String name) =>
     groups.any(
-      (g) => g.id != id && g.name.toLowerCase() == name.trim().toLowerCase(),
+      (g) =>
+          g.id != id &&
+          g.name.trim().toLowerCase() == name.trim().toLowerCase(),
     );
 
 /// Whether [name] can be saved for the group [id], or a new one: not blank
@@ -1816,7 +1818,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                     () => setState(() => _page = _Page.photos),
                   )
                 : PillButton(
-                    'Move to group',
+                    'Move',
                     () => setState(() {
                       _halt();
                       _moving = [shot];

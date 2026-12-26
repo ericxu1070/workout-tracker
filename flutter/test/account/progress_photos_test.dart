@@ -153,7 +153,7 @@ void main() {
     expect(shelf.album.groups, isEmpty);
 
     for (final left in [2, 1, 0]) {
-      await tester.tap(find.text('Move to group'));
+      await tester.tap(find.text('Move'));
       await settle(tester);
       await tester.tap(find.text('Torso').last);
       await settle(tester);

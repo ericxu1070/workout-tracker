@@ -187,7 +187,8 @@ Future<void> settle(WidgetTester tester) async {
 
 /// Goes back to the groups, the first page of the progress photos.
 Future<void> openGroups(WidgetTester tester) async {
-  while (find.text('Add group').evaluate().isEmpty) {
+  for (var i = 0; find.text('Progress photos').evaluate().isEmpty; i++) {
+    expect(i, lessThan(5), reason: 'Back leads to the groups');
     await tester.tap(find.bySemanticsLabel('Back').last);
     await settle(tester);
   }
@@ -196,6 +197,13 @@ Future<void> openGroups(WidgetTester tester) async {
 /// Opens [name] from the groups; unnamed, the photos in no group.
 Future<void> openGroup(WidgetTester tester, [String name = 'No group']) async {
   await openGroups(tester);
+  if (find.text(name).evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      find.text(name),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+  }
   await tester.ensureVisible(find.text(name).last);
   await settle(tester);
   await tester.tap(find.text(name).last);
