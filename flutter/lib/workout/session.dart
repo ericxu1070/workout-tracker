@@ -149,6 +149,8 @@ class SessionScreen extends StatelessWidget {
     required this.onEnd,
     required this.onUseSuggestion,
     this.startWeights = const {},
+    this.warmed = const {},
+    this.onWarmed,
     this.efforts = const {},
     this.lighter,
     this.onLighter,
@@ -186,6 +188,11 @@ class SessionScreen extends StatelessWidget {
 
   /// Set until the next set's weight has shown once that a drag turns it.
   final VoidCallback? onWheelHint;
+
+  /// The exercises whose warm-ups are checked off, and what checks or
+  /// unchecks one's; the log never holds them.
+  final Set<(String, Tier)> warmed;
+  final ValueChanged<Exercise>? onWarmed;
 
   final Efforts efforts;
 
@@ -254,6 +261,8 @@ class SessionScreen extends StatelessWidget {
                   plates: plates,
                   showPlates: showPlates,
                   warmups: warmups,
+                  warmed: warmed.contains(ex.key),
+                  onWarmed: () => onWarmed?.call(ex),
                   suggested: switch (state.strengthSuggestion(ex, model)) {
                     final w? when state.shouldSuggest(ex, w) => w,
                     _ => null,
@@ -415,6 +424,8 @@ class ExerciseBlock extends StatefulWidget {
     this.start,
     this.formOnce = false,
     this.onFormSeen,
+    this.warmed = false,
+    this.onWarmed,
     this.efforts = const {},
   });
 
@@ -438,6 +449,10 @@ class ExerciseBlock extends StatefulWidget {
   /// Whether its form opens by itself, then running [onFormSeen].
   final bool formOnce;
   final VoidCallback? onFormSeen;
+
+  /// Whether its warm-ups are checked off, and what checks or unchecks them.
+  final bool warmed;
+  final VoidCallback? onWarmed;
 
   final Efforts efforts;
 
@@ -703,6 +718,8 @@ class _ExerciseBlockState extends State<ExerciseBlock> {
               Warmups(
                 key: ValueKey(('warm', state.active?.id)),
                 name: ex.name,
+                done: widget.warmed,
+                onTap: () => widget.onWarmed?.call(),
                 sets: warm,
                 cols: cols,
                 plates: showPlates ? plates : null,
@@ -839,33 +856,29 @@ class DoneCheck extends StatelessWidget {
 }
 
 /// The warm-up [sets] before an exercise, weight to reps, and one check for
-/// all of them, which folds them to a line and unfolds them again. It lives
-/// only on screen: a warm-up is never logged.
-class Warmups extends StatefulWidget {
+/// all of them, which folds them to a line and unfolds them again; a warm-up
+/// is never logged.
+class Warmups extends StatelessWidget {
   const Warmups({
     super.key,
     required this.name,
+    required this.done,
+    required this.onTap,
     required this.sets,
     required this.cols,
     required this.plates,
   });
 
   final String name;
+  final bool done;
+  final VoidCallback onTap;
   final Map<int, int> sets;
   final Cols cols;
   final Plates? plates;
 
   @override
-  State<Warmups> createState() => _WarmupsState();
-}
-
-class _WarmupsState extends State<Warmups> {
-  bool _done = false;
-
-  @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final Warmups(:name, :sets, :cols, :plates) = widget;
     final num = TextStyles.tabularOf(TextStyles.body);
     Widget cell(String text, double width) => SizedBox(
       width: width,
@@ -907,7 +920,7 @@ class _WarmupsState extends State<Warmups> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Disclosed(
-                open: !_done,
+                open: !done,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: Space.sm,
@@ -918,7 +931,7 @@ class _WarmupsState extends State<Warmups> {
                 ),
               ),
               Disclosed(
-                open: _done,
+                open: done,
                 child: SizedBox(
                   width: double.infinity,
                   child: Txt(
@@ -932,9 +945,9 @@ class _WarmupsState extends State<Warmups> {
           ),
         ),
         DoneCheck(
-          () => setState(() => _done = !_done),
-          label: '${_done ? 'Undo' : 'Done'} $name warm-ups',
-          done: _done,
+          onTap,
+          label: '${done ? 'Undo' : 'Done'} $name warm-ups',
+          done: done,
           writes: false,
         ),
       ],
