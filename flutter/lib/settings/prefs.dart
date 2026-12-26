@@ -212,6 +212,25 @@ final class Prefs {
   List<dynamic> get _efforts =>
       jsonDecode(_get(_p, 'efforts', '[]')) as List<dynamic>;
 
+  /// The exercises of [workout] whose warm-ups are checked off; kept for one
+  /// workout at a time.
+  Set<(String, Tier)> warmed(String workout) =>
+      switch (jsonDecode(_get(_p, 'warmed', '[]')) as List<dynamic>) {
+        [final String id, ...final rows] when id == workout => {
+          for (final [ex as String, tier as String] in rows)
+            (ex, Tier.values.byName(tier)),
+        },
+        _ => const {},
+      };
+  void setWarmed(String workout, Set<(String, Tier)> v) => _set(
+    _p,
+    'warmed',
+    jsonEncode([
+      workout,
+      for (final (ex, tier) in v) [ex, tier.name],
+    ]),
+  );
+
   /// The sets of the open workout logged from its notification, each named by
   /// `noticeMark`.
   List<String> get noticeSets =>
