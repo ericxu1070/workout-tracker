@@ -57,7 +57,24 @@ final class Palette {
               100,
         );
 
-  late final KindColors kinds = kindColors(bg, elevated, fg);
+  late final KindColors kinds = (
+    lift: accent,
+    cardio: _kindColor(28),
+    stretch: _kindColor(330),
+  );
+
+  /// [hue] at the lightness nearest 0.6 that clears 3:1 on the page and on a
+  /// card.
+  Color _kindColor(double hue) {
+    final near = [for (var i = 0; i <= 100; i++) i]
+      ..sort((a, b) => (a - 60).abs().compareTo((b - 60).abs()));
+    return near
+        .map((i) => _hsl(hue, toFloat(0.8), toFloat(i / 100)))
+        .firstWhere(
+          (c) => contrast(c, bg) >= 3 && contrast(c, elevated) >= 3,
+          orElse: () => fg,
+        );
+  }
 
   /// The muscle map's Recovery and Untrained scale, fresh to spent: green,
   /// yellow, orange and red.
@@ -66,8 +83,18 @@ final class Palette {
   /// The year chart's shades for each view, faint to deep: see [yearShades].
   late final YearShades year = yearShades(over(fill, elevated), accent);
 
-  late final Color stepPill = () {
-    for (var a = 18; a >= 6; a--) {
+  late final Color stepPill = _tint(18);
+
+  /// A day trained, on Home's week.
+  late final Color trained = dark
+      ? oklabLerp(accent, Shades.white, 0.5)
+      : _tint(40);
+  Color get onTrained => dark ? bg : fg;
+
+  /// The accent at up to [most] percent, as deep as [fg] still reads on it at
+  /// 4.5:1 and the accent itself stands off it at 3:1.
+  Color _tint(int most) {
+    for (var a = most; a >= 6; a--) {
       final tint = withAlpha(accent, a / 100);
       if (surfaces.every((s) {
         final on = over(tint, s);
@@ -77,7 +104,7 @@ final class Palette {
       }
     }
     return fill;
-  }();
+  }
 
   Color get onRed => dark ? bg : elevated;
   Color get separator => withAlpha(fg, 0.10);
@@ -158,8 +185,8 @@ typedef YearShades = ({
   List<Color> all,
 });
 
-/// Day marks for lifting, cardio and stretching, and the day number on them.
-typedef KindColors = ({Color lift, Color cardio, Color stretch, Color on});
+/// Marks for lifting, the theme's accent, and for cardio and stretching.
+typedef KindColors = ({Color lift, Color cardio, Color stretch});
 
 /// Light, Dark, or following the phone.
 enum Mode {
@@ -564,8 +591,6 @@ Color _hsl(double hue, double s, double l) {
   return _rgb(ch(0), ch(8), ch(4));
 }
 
-const _kindHues = [215.0, 28.0, 330.0];
-
 /// The year chart's shades on a day: one for each band of minutes.
 const yearShadeCount = 5;
 
@@ -575,7 +600,7 @@ const yearHues = (stretch: 350.0, cardio: 55.0, all: 150.0);
 
 /// The hue a year chart view takes instead when its own is within
 /// [yearHueGap] degrees of the accent's.
-const spareHue = 255.0;
+const spareHue = 295.0;
 
 /// The fewest degrees between the hues of the year chart's deepest shades.
 const yearHueGap = 30.0;
@@ -629,40 +654,6 @@ YearShades yearShades(Color empty, Color accent) {
     cardio: shades(oklch(l, c, hue(yearHues.cardio))),
     all: shades(oklch(l, c, hue(yearHues.all))),
   );
-}
-
-/// The three kinds at fixed blue, orange and pink hues, each at the lightness
-/// nearest 0.6 where the day number reads at 4.5:1 and the mark clears 3:1
-/// on the page and on a card; the foreground for all three if none fits.
-KindColors kindColors(Color bg, Color elevated, Color fg) {
-  final ons = [bg, fg]..sort((a, b) => lum(a).compareTo(lum(b)));
-  for (final on in ons) {
-    final fits = [
-      for (final hue in _kindHues)
-        () {
-          Color? best;
-          double? gap;
-          for (var i = 0; i <= 100; i++) {
-            final l = toFloat(i / 100);
-            final c = _hsl(hue, toFloat(0.8), l);
-            if (contrast(c, on) >= toFloat(4.6) &&
-                contrast(c, bg) >= 3 &&
-                contrast(c, elevated) >= 3) {
-              final d = toFloat(l - toFloat(0.6)).abs();
-              if (gap == null || d < gap) {
-                gap = d;
-                best = c;
-              }
-            }
-          }
-          return best;
-        }(),
-    ];
-    if (fits.every((c) => c != null)) {
-      return (lift: fits[0]!, cardio: fits[1]!, stretch: fits[2]!, on: on);
-    }
-  }
-  return (lift: fg, cardio: fg, stretch: fg, on: bg);
 }
 
 const _heatHues = [
