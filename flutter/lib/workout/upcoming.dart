@@ -95,12 +95,12 @@ class UpcomingRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Txt('Upcoming', TextStyles.headline, maxLines: 1),
+                  FitTxt('Upcoming', TextStyles.headline),
                   Txt(
                     'Then $then · ${dayText(when, today)}',
                     TextStyles.footnote,
                     color: p.fg2,
-                    maxLines: 2,
+                    maxLines: largeText(context) ? null : 2,
                   ),
                 ],
               ),

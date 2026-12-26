@@ -27,8 +27,7 @@ void main() {
       equipment: Equipment.bodyweight,
       type: MoveType.hold,
     );
-    const placeholder = {'Search exercises'};
-    await sweep(tester, exercisesOf(recorder()), mayCut: placeholder);
+    await sweep(tester, exercisesOf(recorder()));
     await sweep(
       tester,
       exercisesOf(recorder()),
@@ -36,7 +35,6 @@ void main() {
         await tester.tap(find.text('Isometric'));
         await tester.pumpAndSettle();
       },
-      mayCut: placeholder,
     );
     expect(find.text('Dynamic'), findsOneWidget);
   });
@@ -56,11 +54,7 @@ void main() {
 
   testWidgets('Exercises with the muscle map open fits every width and text '
       'size', (tester) async {
-    await sweep(
-      tester,
-      exercisesOf(recorder(), mapOpen: true),
-      mayCut: const {'Search exercises'},
-    );
+    await sweep(tester, exercisesOf(recorder(), mapOpen: true));
   });
 
   testWidgets('every exercise name shows whole in its row at 320 dp and '
@@ -74,13 +68,7 @@ void main() {
         .position;
     final seen = <String>{};
     while (true) {
-      seen.addAll(
-        expectWhole(
-          '${list.pixels} dp down',
-          320,
-          mayCut: {'Search exercises'},
-        ),
-      );
+      seen.addAll(expectWhole('${list.pixels} dp down', 320));
       if (list.pixels >= list.maxScrollExtent) break;
       list.jumpTo(math.min(list.pixels + 400, list.maxScrollExtent));
       await tester.pump();

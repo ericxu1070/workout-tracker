@@ -43,10 +43,11 @@ TextStyle fitWords(
 
 /// [text] in [style], shrunk as [fitWords] does to the width it gets.
 class FitTxt extends StatelessWidget {
-  const FitTxt(this.text, this.style, {super.key, this.maxLines});
+  const FitTxt(this.text, this.style, {super.key, this.color, this.maxLines});
 
   final String text;
   final TextStyle style;
+  final Color? color;
   final int? maxLines;
 
   @override
@@ -54,6 +55,7 @@ class FitTxt extends StatelessWidget {
     builder: (context, c) => Txt(
       text,
       fitWords(context, text, style, c.maxWidth),
+      color: color,
       maxLines: maxLines,
     ),
   );
@@ -847,11 +849,18 @@ class _SearchFieldState extends State<SearchField> {
                       children: [
                         if (widget.value.isEmpty)
                           ExcludeSemantics(
-                            child: Txt(
-                              widget.label,
-                              TextStyles.body,
-                              color: p.fg3,
-                              maxLines: 1,
+                            child: LayoutBuilder(
+                              builder: (context, box) => Txt(
+                                widget.label,
+                                fitLabels(
+                                  context,
+                                  [widget.label],
+                                  TextStyles.body,
+                                  box.maxWidth,
+                                ),
+                                color: p.fg3,
+                                maxLines: 1,
+                              ),
                             ),
                           ),
                         EditableText(

@@ -251,9 +251,22 @@ class _SplitScreenState extends State<SplitScreen> {
                   ),
                 ),
                 children: [
-                  Expanded(child: Txt('Every exercise', TextStyles.body)),
-                  const SizedBox(width: Space.sm),
-                  Txt('Set all', TextStyles.body, color: p.accent),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, box) => BesideOrUnder(
+                        lead: Txt(
+                          'Every exercise',
+                          fitWords(
+                            context,
+                            'Every exercise',
+                            TextStyles.body,
+                            box.maxWidth,
+                          ),
+                        ),
+                        trail: Txt('Set all', TextStyles.body, color: p.accent),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ],

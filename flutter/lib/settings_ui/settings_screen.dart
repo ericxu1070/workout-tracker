@@ -690,7 +690,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Txt('Folder', TextStyles.body),
+                    FitTxt('Folder', TextStyles.body),
                     if (status case final s?)
                       Txt(
                         s,
@@ -702,12 +702,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(width: Space.lg),
               Flexible(
-                child: Txt(
-                  folder ?? 'Choose',
-                  TextStyles.body,
-                  color: folder == null ? p.accent : p.fg2,
-                  maxLines: 1,
-                ),
+                child: folder == null
+                    ? FitTxt('Choose', TextStyles.body, color: p.accent)
+                    : Txt(folder, TextStyles.body, color: p.fg2, maxLines: 1),
               ),
             ],
           ),

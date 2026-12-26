@@ -218,14 +218,11 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
               top: Space.xxl,
               bottom: Space.sm,
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Txt('Lifts', TextStyles.footnote, color: p.fg2),
-                ),
-                if (mine.any(logs.containsKey))
-                  Txt('Estimated 1RM', TextStyles.footnote, color: p.fg2),
-              ],
+            child: BesideOrUnder(
+              lead: Txt('Lifts', TextStyles.footnote, color: p.fg2),
+              trail: mine.any(logs.containsKey)
+                  ? Txt('Estimated 1RM', TextStyles.footnote, color: p.fg2)
+                  : const SizedBox.shrink(),
             ),
           ),
         ),
