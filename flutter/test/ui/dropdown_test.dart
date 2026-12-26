@@ -74,8 +74,7 @@ void main() {
       matchesSemantics(
         label: 'Sort: Newest',
         isButton: true,
-        hasExpandedState: true,
-        isExpanded: true,
+        value: 'Open',
         hasTapAction: true,
       ),
     );

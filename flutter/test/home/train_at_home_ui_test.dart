@@ -490,4 +490,11 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     expect(screen, [('bright', true), ('keepOn', true), ('keepOn', false)]);
   });
+
+  testWidgets('a screen reader finds the sheet Log opens', (tester) async {
+    await pumpHome(tester, []);
+    await tapLabel(tester, 'Log $sidePlank');
+    await tester.pumpAndSettle();
+    expect(find.semantics.byLabel('Timer'), findsOne);
+  });
 }

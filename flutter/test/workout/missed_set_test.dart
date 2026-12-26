@@ -206,4 +206,25 @@ void main() {
       await close(t);
     },
   );
+
+  testWidgets('a screen reader hears the offer, and a weight turned away and '
+      'back shows it again', (t) async {
+    final h = squats([1]);
+    await open(t, h);
+    expect(
+      t.getSemantics(offer),
+      isSemantics(label: 'Go lighter from here?', isLiveRegion: true),
+    );
+    await turn(t, 'Squat set 2 weight', -2);
+    expect(offer, findsNothing);
+    await turn(t, 'Squat set 2 weight', 2);
+    await t.pumpAndSettle();
+    expect(weight(t, 2), '190');
+    expect(offer, findsOneWidget);
+    final lower = 190 - h.state.step('squat');
+    await tapText(t, 'Use $lower lb');
+    await t.pumpAndSettle();
+    expect(weight(t, 2), '$lower');
+    await close(t);
+  });
 }
