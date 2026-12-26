@@ -54,10 +54,11 @@ void main() {
   testWidgets('the camera shows the last photo faintly over its view as a '
       'guide', (tester) async {
     await screen(tester);
-    final shelf = Shelf().seeded();
+    final shelf = Shelf().seeded('Face');
     final lens = FakeLens(shelf);
     await tester.pumpWidget(_page(shelf, lens));
     await settle(tester);
+    await openGroup(tester, 'Face');
     await _openCamera(tester);
     expect(lens.opened, [false]);
     final image = tester.widget<Image>(
@@ -76,26 +77,15 @@ void main() {
   });
 
   testWidgets('a group\'s first photo has no guide, and each next one '
-      'shows the previous photo of the same group; an ungrouped photo\'s '
-      'guide is the last ungrouped one', (tester) async {
+      'shows the previous photo of the same group', (tester) async {
     await screen(tester);
     final shelf = Shelf().seeded();
+    shelf.album.create('Arms');
     final lens = FakeLens(shelf);
     await tester.pumpWidget(_page(shelf, lens));
     await settle(tester);
-    for (final step in [
-      find.bySemanticsLabel('Edit'),
-      find.text('Groups'),
-      find.text('Add group'),
-    ]) {
-      await tester.tap(step);
-      await settle(tester);
-    }
-    await tester.enterText(find.byType(EditableText), 'Biceps');
-    await tester.pump();
-    await tester.tap(find.text('Add group').last);
-    await settle(tester);
-    expect(find.text('No Biceps photos yet'), findsOneWidget);
+    await openGroup(tester, 'Arms');
+    expect(find.text('No Arms photos yet'), findsOneWidget);
 
     await _openCamera(tester);
     expect(_ghostName(tester), isNull);
@@ -106,15 +96,6 @@ void main() {
 
     await _openCamera(tester);
     expect(_ghostName(tester), '20300314T150700-0700.jpg');
-    await tester.tap(find.bySemanticsLabel('Back').last);
-    await settle(tester);
-
-    await tester.tap(find.text('Biceps'));
-    await settle(tester);
-    await tester.tap(find.text('Ungrouped'));
-    await settle(tester);
-    await _openCamera(tester);
-    expect(_ghostName(tester), '20300314T080000-0700.jpg');
   });
 
   testWidgets('the shutter keeps the shot in the private folder and the '
@@ -124,6 +105,7 @@ void main() {
     final lens = FakeLens(shelf);
     await tester.pumpWidget(_page(shelf, lens));
     await settle(tester);
+    await openGroup(tester, 'Face');
     await _openCamera(tester);
     expect(
       find.byWidgetPredicate(
@@ -151,6 +133,7 @@ void main() {
     final lens = FakeLens(shelf)..flips = false;
     await tester.pumpWidget(_page(shelf, lens));
     await settle(tester);
+    await openGroup(tester, 'Face');
     await _openCamera(tester);
     expect(_shutter, findsOneWidget);
     expect(find.bySemanticsLabel('Use the front camera'), findsNothing);
@@ -168,6 +151,7 @@ void main() {
     final shelf = Shelf();
     await tester.pumpWidget(_page(shelf, FakeLens(shelf)));
     await settle(tester);
+    await openGroup(tester, 'Face');
     await _openCamera(tester);
     final view = tester.getRect(
       find.descendant(
@@ -209,6 +193,7 @@ void main() {
     final lens = FakeLens(shelf);
     await tester.pumpWidget(_page(shelf, lens));
     await settle(tester);
+    await openGroup(tester, 'Face');
     await _openCamera(tester);
     expect(find.bySemanticsLabel('Self-timer: Off'), findsOneWidget);
     await tester.tap(find.text('Timer off'));
@@ -261,11 +246,12 @@ void main() {
     final lens = FakeLens(shelf)..fail = true;
     await tester.pumpWidget(_page(shelf, lens));
     await settle(tester);
+    await openGroup(tester, 'Face');
     await _openCamera(tester);
     expect(find.textContaining('The camera could not start'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Back').last);
     await settle(tester);
-    expect(find.text('Progress photos'), findsOneWidget);
+    expect(find.text('No Face photos yet'), findsOneWidget);
     expect(find.textContaining('The camera could not start'), findsNothing);
   });
 

@@ -85,6 +85,7 @@ void main() {
     await screen(tester);
     await tester.pumpWidget(_page(_many()));
     await settle(tester);
+    await openGroup(tester);
     await tester.tap(find.bySemanticsLabel('Edit'));
     await settle(tester);
     await tester.tap(find.text('All photos'));
@@ -120,6 +121,7 @@ void main() {
       File('${shelf.folder.path}/Legs').writeAsStringSync('');
       await tester.pumpWidget(_page(shelf, scale: scale));
       await settle(tester);
+      await openGroup(tester);
       await tester.tap(find.bySemanticsLabel('Edit'));
       await settle(tester);
       await tester.tap(find.text('All photos'));
@@ -170,6 +172,7 @@ void main() {
     await screen(tester);
     await tester.pumpWidget(_page(_many()));
     await settle(tester);
+    await openGroup(tester);
     final frames = find.byWidgetPredicate(
       (w) => w is Image && w.image is TileImage,
     );
@@ -197,6 +200,7 @@ void main() {
       ),
     );
     await settle(tester);
+    await openGroup(tester);
     await tester.tap(find.bySemanticsLabel('Share'));
     await settle(tester);
     final tile = find.descendant(
@@ -304,6 +308,7 @@ void main() {
       ),
     );
     await settle(tester);
+    await openGroup(tester);
     await tester.tap(find.bySemanticsLabel('Edit'));
     await settle(tester);
     await tester.tap(find.text('All photos'));

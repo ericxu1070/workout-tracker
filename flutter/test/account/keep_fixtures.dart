@@ -108,11 +108,15 @@ final class Shelf {
       ..writeAsBytesSync(silhouette(0x2f3b4c, 0xc8b8a6, waist, width: width));
   }
 
-  /// Three photos a month apart, the waist narrowing.
-  Shelf seeded() {
-    shot(today.minusDays(60), 64);
-    shot(today.minusDays(30), 58);
-    shot(today, 52);
+  /// Three photos a month apart, the waist narrowing, in no group or in
+  /// [group].
+  Shelf seeded([String? group]) {
+    for (final (back, waist) in [(60, 64.0), (30, 58.0), (0, 52.0)]) {
+      final photo = shot(today.minusDays(back), waist);
+      if (group == null) continue;
+      final dir = Directory('${folder.path}/$group')..createSync();
+      photo.renameSync('${dir.path}/${photo.uri.pathSegments.last}');
+    }
     return this;
   }
 
@@ -179,6 +183,23 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
   await tester.pump(const Duration(milliseconds: 400));
+}
+
+/// Goes back to the groups, the first page of the progress photos.
+Future<void> openGroups(WidgetTester tester) async {
+  while (find.text('Add group').evaluate().isEmpty) {
+    await tester.tap(find.bySemanticsLabel('Back').last);
+    await settle(tester);
+  }
+}
+
+/// Opens [name] from the groups; unnamed, the photos in no group.
+Future<void> openGroup(WidgetTester tester, [String name = 'No group']) async {
+  await openGroups(tester);
+  await tester.ensureVisible(find.text(name).last);
+  await settle(tester);
+  await tester.tap(find.text(name).last);
+  await settle(tester);
 }
 
 /// Pumps until every picture under [parent] has decoded.

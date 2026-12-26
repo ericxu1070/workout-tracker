@@ -225,6 +225,7 @@ class FilmControls extends StatelessWidget {
   const FilmControls({
     super.key,
     this.start,
+    this.middle,
     required this.label,
     required this.onShutter,
     this.enabled = true,
@@ -235,6 +236,9 @@ class FilmControls extends StatelessWidget {
   });
 
   final Widget? start;
+
+  /// Stands where the shutter does.
+  final Widget? middle;
   final String label;
   final VoidCallback onShutter;
   final bool enabled;
@@ -249,34 +253,37 @@ class FilmControls extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: start ?? const SizedBox.shrink()),
-        Pressable(
-          onTap: onShutter,
-          shape: const CircleBorder(),
-          border: due ? p.accent : p.fg3,
-          enabled: enabled,
-          label: label,
-          child: Padding(
-            padding: const EdgeInsets.all(Space.xs + Sizes.hairline),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: due ? p.accent : p.fill,
-              ),
-              child: SizedBox.square(
-                dimension: Sizes.shutter,
-                child: live
-                    ? null
-                    : Center(
-                        child: GlyphIcon(
-                          glyph,
-                          color: due ? p.onAccent : p.fg,
-                          size: Sizes.bubbleGlyph,
+        if (middle case final m?)
+          Expanded(flex: 2, child: m)
+        else
+          Pressable(
+            onTap: onShutter,
+            shape: const CircleBorder(),
+            border: due ? p.accent : p.fg3,
+            enabled: enabled,
+            label: label,
+            child: Padding(
+              padding: const EdgeInsets.all(Space.xs + Sizes.hairline),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: due ? p.accent : p.fill,
+                ),
+                child: SizedBox.square(
+                  dimension: Sizes.shutter,
+                  child: live
+                      ? null
+                      : Center(
+                          child: GlyphIcon(
+                            glyph,
+                            color: due ? p.onAccent : p.fg,
+                            size: Sizes.bubbleGlyph,
+                          ),
                         ),
-                      ),
+                ),
               ),
             ),
           ),
-        ),
         Expanded(child: end ?? const SizedBox.shrink()),
       ],
     );

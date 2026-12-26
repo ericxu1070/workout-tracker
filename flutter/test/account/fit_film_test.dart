@@ -20,12 +20,25 @@ Widget _film(Shelf shelf) => Overlay.wrap(
   ),
 );
 
+const _arms = 'Arms, 3 photos';
+
 void main() {
-  for (final (name, way, shown) in [
-    ('Progress photos', <String>[], ['Share', 'Edit', 'Add photo']),
-    ('The progress camera', ['Add photo'], ['Library', 'Take photo']),
-    ('All photos', ['Edit', 'All photos'], <String>[]),
-    ('Share', ['Share'], ['Save video', 'Send']),
+  final empty = Shelf.new;
+  Shelf photos() => Shelf().seeded('Arms');
+  Shelf loose() => Shelf().seeded();
+  for (final (name, shelf, way, shown) in [
+    ('Progress photos, empty', empty, <String>[], ['Add group']),
+    ('Progress photos', photos, <String>[], ['Edit', 'Add group']),
+    ('No group', loose, ['No group, 3 photos'], ['Edit', 'Move to group']),
+    ('A group', photos, [_arms], ['Share', 'Edit', 'Add photo']),
+    (
+      'The progress camera',
+      photos,
+      [_arms, 'Add photo'],
+      ['Library', 'Take photo'],
+    ),
+    ('All photos', photos, [_arms, 'Edit', 'All photos'], <String>[]),
+    ('Share', photos, [_arms, 'Share'], ['Save video', 'Send']),
   ]) {
     Future<void> open(WidgetTester tester) async {
       await settle(tester);
@@ -39,7 +52,7 @@ void main() {
     }
 
     testWidgets('$name fits every width and text size', (tester) async {
-      await sweep(tester, _film(Shelf().seeded()), prepare: () => open(tester));
+      await sweep(tester, _film(shelf()), prepare: () => open(tester));
     });
 
     testWidgets('$name fits a phone on its side, its buttons in reach', (
@@ -47,7 +60,7 @@ void main() {
     ) async {
       addTearDown(tester.view.reset);
       tester.view.devicePixelRatio = 2;
-      final film = _film(Shelf().seeded());
+      final film = _film(shelf());
       var first = true;
       for (var height = 320; height <= 440; height += 8) {
         for (final scale in scales) {
@@ -62,8 +75,8 @@ void main() {
           expect(tester.takeException(), isNull, reason: at);
           expectWhole(at, width);
           for (final label in [if (name != 'Share') 'Back', ...shown]) {
-            // A sheet taller than the screen scrolls to its buttons.
-            if (name == 'Share') {
+            // A page or sheet taller than the screen scrolls to its buttons.
+            if (name == 'Share' || label == 'Add group') {
               await tester.ensureVisible(find.bySemanticsLabel(label));
               await tester.pump();
             }

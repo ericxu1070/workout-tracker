@@ -11,7 +11,7 @@ import 'package:repsilon/food_ui/photos.dart' show CopyPhotoWriter;
 
 import '../food/fake_media_store.dart';
 import '../food_ui/fixtures.dart' show FakePhotos, SyncWriter;
-import 'keep_fixtures.dart' show host, now, screen, settle;
+import 'keep_fixtures.dart' show host, now, openGroup, screen, settle;
 
 const _local =
     'content://media/picker/0/com.android.providers.media.photopicker/media/41';
@@ -58,6 +58,7 @@ void main() {
       ),
     );
     await settle(tester);
+    await openGroup(tester, 'Face');
     await tester.tap(find.bySemanticsLabel('Add photo'));
     await settle(tester);
     await tester.tap(find.bySemanticsLabel('Choose photo').last);
@@ -142,6 +143,7 @@ void main() {
       ),
     );
     await settle(tester);
+    await openGroup(tester, 'Face');
     await tester.tap(find.bySemanticsLabel('Add photo'));
     await settle(tester);
     await tester.tap(find.bySemanticsLabel('Choose photo').last);
