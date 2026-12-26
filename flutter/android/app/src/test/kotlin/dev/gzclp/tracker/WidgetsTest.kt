@@ -95,7 +95,7 @@ class WidgetsTest {
         view.findViewById<View>(android.R.id.background).performClick()
         return shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity?.let {
             if (it.component!!.className == PassActivity::class.java.name) return PASS
-            assertEquals(MainActivity::class.java.name, it.component!!.className)
+            assertEquals(AppActivity::class.java.name, it.component!!.className)
             Alarms.take(Intent(it))
         }
     }
@@ -240,7 +240,7 @@ class WidgetsTest {
     private fun tap(flags: Int = 0) = Intent(shadowOf(Alarms.openApp(context, 23, QuickLog.ACTION_WATER)).savedIntent).addFlags(flags)
 
     @Test fun anotherAppCanNotLogACup() {
-        val forged = Intent(context, MainActivity::class.java).setAction(QuickLog.ACTION_WATER)
+        val forged = Intent(context, AppActivity::class.java).setAction(QuickLog.ACTION_WATER)
         Alarms.tapped(context, forged)
         assertNull(Alarms.next())
         Alarms.tapped(context, tap())
@@ -259,7 +259,7 @@ class WidgetsTest {
 
     @Test fun recentsAndARecreatedActivityBringNoOldTapBack() {
         fun started(intent: Intent, saved: Bundle?): String? {
-            Robolectric.buildActivity(MainActivity::class.java, intent).also { runCatching { it.create(saved) } }
+            Robolectric.buildActivity(AppActivity::class.java, intent).also { runCatching { it.create(saved) } }
             return Alarms.next()
         }
         assertEquals(QuickLog.ACTION_WATER, started(tap(), null))
@@ -283,11 +283,11 @@ class WidgetsTest {
         assertFalse(channel.canShowBadge())
         assertTrue(n.notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
         assertNull(n.notification.group)
-        assertEquals(MainActivity::class.java.name, shadowOf(n.notification.contentIntent).savedIntent.component!!.className)
+        assertEquals(AppActivity::class.java.name, shadowOf(n.notification.contentIntent).savedIntent.component!!.className)
         val actions = n.notification.actions.map { it.title.toString() to shadowOf(it.actionIntent).savedIntent }
         assertEquals(listOf("Log weight", "Log food", "+ cup"), actions.map { it.first })
         assertEquals(listOf(Reminders.ACTION_LOG, QuickLog.ACTION_FOOD, QuickLog.ACTION_WATER), actions.map { Alarms.take(it.second) })
-        actions.forEach { assertEquals(MainActivity::class.java.name, it.second.component!!.className) }
+        actions.forEach { assertEquals(AppActivity::class.java.name, it.second.component!!.className) }
     }
 
     @Test fun withAPassQuickLogsBodyOpensOnlyThePass() {

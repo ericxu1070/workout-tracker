@@ -144,6 +144,40 @@ final class RunnerTests: XCTestCase {
     XCTAssertLessThan(Date().timeIntervalSince(start), 45)
   }
 
+  func testAnIconPickedDuringAChangeIsSetOnceTheAppIsActive() async {
+    var shown: String?
+    var asked: [String?] = []
+    var end: ((Error?) -> Void)?
+    var active: (() -> Void)?
+    let waits = expectation(description: "each change waits for the app to be active")
+    waits.expectedFulfillmentCount = 2
+    let icons = AppIcon(
+      shown: { shown },
+      change: { icon, done in
+        asked.append(icon)
+        shown = icon
+        end = done
+      },
+      whenActive: { work in
+        active = work
+        waits.fulfill()
+        if asked.count == 2 { work() }
+      })
+    let ended = expectation(description: "the first pick ends")
+    icons.pick("AppIconTeal") { _ in ended.fulfill() }
+    end?(nil)
+    while active == nil { await Task.yield() }
+    icons.pick("AppIconBlue") { _ in }
+    icons.pick(nil) { _ in }
+    XCTAssertEqual(asked, ["AppIconTeal"])
+    active?()
+    XCTAssertEqual(asked, ["AppIconTeal", nil])
+    end?(nil)
+    await fulfillment(of: [waits, ended], timeout: 5)
+    icons.pick(nil) { _ in }
+    XCTAssertEqual(asked.count, 2)
+  }
+
   func testUnknownKindsAndBadTimesPostNothing() {
     XCTAssertTrue(Notices.reminderRequests(kind: "NAP", times: ["2026-12-14T10:00"]).isEmpty)
     XCTAssertTrue(Notices.reminderRequests(kind: "MEAL", times: ["tomorrow"]).isEmpty)

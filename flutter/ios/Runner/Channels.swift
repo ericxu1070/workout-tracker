@@ -145,6 +145,17 @@ final class Channels {
     FlutterMethodChannel(name: "dev.gzclp.tracker/screen", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in Screen.shared.handle(call, result) }
 
+    FlutterMethodChannel(name: "dev.gzclp.tracker/app_icon", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in
+        let icons: [String: String?] = ["iris": nil, "graphite": "AppIconBlue", "pine": "AppIconTeal"]
+        guard call.method == "set", let tint = call.arguments as? String, let icon = icons[tint] else {
+          return result(FlutterMethodNotImplemented)
+        }
+        AppIcon.shared.pick(icon) { error in
+          result(error.map { FlutterError(code: "icon", message: $0.localizedDescription, details: nil) })
+        }
+      }
+
     FlutterMethodChannel(name: "dev.gzclp.tracker/widgets", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in
         guard call.method == "passes", let list = call.arguments as? [[String: Any]] else {
@@ -184,5 +195,56 @@ final class Channels {
       DispatchQueue.main.async { available.invokeMethod("available", arguments: nil) }
     }
     network.start(queue: DispatchQueue(label: "dev.gzclp.tracker.network"))
+  }
+}
+
+/// One icon change at a time. iOS cancels any other until its message about the last one is gone and the app is active again, so a pick made meanwhile waits for that.
+final class AppIcon {
+  static let shared = AppIcon(
+    shown: { UIApplication.shared.alternateIconName },
+    change: { UIApplication.shared.setAlternateIconName($0, completionHandler: $1) },
+    whenActive: { work in
+      if UIApplication.shared.applicationState == .active { return work() }
+      var seen: NSObjectProtocol?
+      seen = NotificationCenter.default.addObserver(
+        forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+      ) { _ in
+        NotificationCenter.default.removeObserver(seen!)
+        work()
+      }
+    })
+
+  private let shown: () -> String?
+  private let change: (String?, @escaping (Error?) -> Void) -> Void
+  private let whenActive: (@escaping () -> Void) -> Void
+  private var picked: String?
+  private var changing = false
+
+  init(
+    shown: @escaping () -> String?, change: @escaping (String?, @escaping (Error?) -> Void) -> Void,
+    whenActive: @escaping (@escaping () -> Void) -> Void
+  ) {
+    self.shown = shown
+    self.change = change
+    self.whenActive = whenActive
+  }
+
+  func pick(_ icon: String?, _ done: @escaping (Error?) -> Void) {
+    picked = icon
+    guard !changing, shown() != icon else { return done(nil) }
+    set(icon, done)
+  }
+
+  private func set(_ icon: String?, _ done: @escaping (Error?) -> Void) {
+    changing = true
+    change(icon) { error in
+      DispatchQueue.main.async {
+        self.whenActive {
+          self.changing = false
+          guard error == nil, self.picked != icon else { return done(error) }
+          self.set(self.picked, done)
+        }
+      }
+    }
   }
 }

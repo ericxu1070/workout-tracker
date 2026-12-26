@@ -57,7 +57,7 @@ object Alarms {
         if (intent!!.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) taps += action
     }
 
-    /** Whether [openApp] made [intent]: any app can open the exported [MainActivity], but only this one can make a [PendingIntent] of its own. */
+    /** Whether [openApp] made [intent]: any app can open the exported [AppActivity], but only this one can make a [PendingIntent] of its own. */
     @Suppress("DEPRECATION")
     private fun ours(context: Context, intent: Intent) = intent.getParcelableExtra<PendingIntent>(FROM)?.creatorPackage == context.packageName
 
@@ -72,7 +72,7 @@ object Alarms {
 
     fun openApp(context: Context, code: Int, action: String? = null): PendingIntent = PendingIntent.getActivity(
         context, code,
-        Intent(context, MainActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply {
+        Intent(context, AppActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply {
             if (action == QuickLog.ACTION_WATER) putExtra(FROM, openApp(context, 24))
         },
         PendingIntent.FLAG_IMMUTABLE,

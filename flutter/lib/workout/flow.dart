@@ -352,6 +352,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   Timer? _tick;
   Stamp? _endAt;
   Stamp? _lastIdle;
+  bool _askingIdle = false;
   bool _starting = false;
   bool _left = false;
   final _keep = KeepOn();
@@ -417,13 +418,17 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     super.dispose();
   }
 
-  /// Shows [s]. A question that comes by itself takes no tap for its first
-  /// second, so a second tap meant for Log cannot answer it.
-  void _open(_Ask s) {
+  /// Starts the first second of a question, [byItself] when no tap asked for
+  /// it: it then takes no tap, so one meant for Log cannot answer it.
+  void _asked({required bool byItself}) {
     _justAsked?.cancel();
-    _justAsked = s is _Effort || s is _Warm
+    _justAsked = byItself
         ? Timer(const Duration(seconds: 1), () => setState(() {}))
         : null;
+  }
+
+  void _open(_Ask s) {
+    _asked(byItself: s is _Effort || s is _Warm);
     setState(() => _sheet = _last = s);
   }
 
@@ -906,6 +911,9 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     final idle = widget.stillLifting();
     if (idle != null) _lastIdle = idle;
     final last = idle ?? _lastIdle;
+    final askIdle = idle != null && _sheet == null;
+    if (askIdle && !_askingIdle) _asked(byItself: true);
+    _askingIdle = askIdle;
     final keep = widget.onKeepGoing;
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
@@ -915,39 +923,44 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
         children: [
           Positioned.fill(child: _page()),
           AbsorbPointer(
-            absorbing: _sheet != null && (_justAsked?.isActive ?? false),
-            child: Sheet(
-              visible: _sheet != null,
-              onDismiss: _dismiss,
-              children: _content(_sheet ?? _last),
-            ),
-          ),
-          Sheet(
-            visible: idle != null && _sheet == null,
-            onDismiss: keep,
-            children: [
-              if (last != null) ...[
-                SheetTitle(
-                  'Still lifting?',
-                  body:
-                      '${a?.sets.isNotEmpty ?? true ? 'Last set' : 'Started, no sets logged'}: '
-                      '${dayTimeText(last, _now.toLocalDate())}.',
+            absorbing:
+                (_sheet != null || askIdle) && (_justAsked?.isActive ?? false),
+            child: Stack(
+              children: [
+                Sheet(
+                  visible: _sheet != null,
+                  onDismiss: _dismiss,
+                  children: _content(_sheet ?? _last),
                 ),
-                TwoUp(
-                  fit: TwoUpFit.halvesOrStacked,
-                  gap: Space.md,
+                Sheet(
+                  visible: askIdle,
+                  onDismiss: keep,
                   children: [
-                    PillButton('Keep going', keep, onSurface: true),
-                    PillButton(
-                      'Finish workout',
-                      () => _finishAt(last),
-                      primary: true,
-                      writes: true,
-                    ),
+                    if (last != null) ...[
+                      SheetTitle(
+                        'Still lifting?',
+                        body:
+                            '${a?.sets.isNotEmpty ?? true ? 'Last set' : 'Started, no sets logged'}: '
+                            '${dayTimeText(last, _now.toLocalDate())}.',
+                      ),
+                      TwoUp(
+                        fit: TwoUpFit.halvesOrStacked,
+                        gap: Space.md,
+                        children: [
+                          PillButton('Keep going', keep, onSurface: true),
+                          PillButton(
+                            'Finish workout',
+                            () => _finishAt(last),
+                            primary: true,
+                            writes: true,
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ],
-            ],
+            ),
           ),
           Positioned.fill(
             child: Listener(

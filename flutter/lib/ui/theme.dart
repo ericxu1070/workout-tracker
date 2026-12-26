@@ -200,7 +200,8 @@ enum Mode {
 }
 
 /// A theme's color: pages tinted toward [hue] (Oklch degrees), with its own
-/// accent. Graphite has neither: its palettes are fixed.
+/// accent. Azure, once called Graphite and still saved under that name, has
+/// neither: its palettes are fixed.
 enum Tint {
   iris(
     'Iris',
@@ -209,7 +210,7 @@ enum Tint {
     dark: (0.76, 0.14, 292),
     light: (0.5, 0.18, 290),
   ),
-  graphite('Graphite', null),
+  graphite('Azure', null),
   pine(
     'Pine',
     70,
@@ -248,15 +249,10 @@ final class Appearance {
   int get hashCode => Object.hash(mode, tint);
 }
 
-/// What [tint]'s swatch shows of [p]: its page color, dotted with its
-/// accent; Graphite's dot is its text color, since its accent is a blue.
-({Color page, Color dot}) swatchOf(Tint tint, Palette p) =>
-    (page: p.bg, dot: tint.hue == null ? p.fg : p.accent);
-
 abstract final class Palettes {
   static final _darkGraphite = Palette._(
     'dark-graphite',
-    'Dark · Graphite',
+    'Dark · Azure',
     true,
     const Color(0xFF000000),
     const Color(0xFF1C1C1E),
@@ -268,7 +264,7 @@ abstract final class Palettes {
   );
   static final _lightGraphite = Palette._(
     'light-graphite',
-    'Light · Graphite',
+    'Light · Azure',
     false,
     const Color(0xFFF2F2F7),
     const Color(0xFFFFFFFF),

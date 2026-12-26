@@ -648,7 +648,7 @@ void main() {
     expect(find.text('Still lifting?', findRichText: true), findsOneWidget);
     final want = lines(Commands.end(h.state, last, null));
     await guard(tester);
-    await tapText(tester, 'Finish workout');
+    await answer(tester, 'Finish workout');
     expect(h.batches.last, want);
     expect(
       h.state.sessions.last.durationSec,
@@ -670,7 +670,7 @@ void main() {
       find.textContaining('Started, no sets logged', findRichText: true),
       findsOneWidget,
     );
-    await tapText(tester, 'Keep going');
+    await answer(tester, 'Keep going');
     await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Still lifting?', findRichText: true), findsNothing);
