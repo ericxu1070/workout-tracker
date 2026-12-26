@@ -59,7 +59,7 @@ import 'ui/sheets.dart';
 import 'ui/theme.dart';
 import 'water/water_screen.dart' show Apply;
 import 'workout/top_sets.dart' show TopSetsSheet;
-import 'workout/pickers.dart' show QuickLogSheet, quickLogged;
+import 'workout/pickers.dart' show QuickLogSheet;
 
 final _phone = Platform.isAndroid || Platform.isIOS;
 
@@ -507,22 +507,17 @@ class _RepsilonState extends State<Repsilon>
     int reps,
     int? weight,
     int? right,
-  ) async {
-    final before = model.state;
-    final written = await model.apply(
-      Commands.quickLog(
-        before,
-        name,
-        sets,
-        reps,
-        weight,
-        model.now(),
-        right: right,
-      ),
-    );
-    if (!mounted) return;
-    if (quickLogged(before, written) case final saved?) showUndo(saved);
-  }
+  ) => quickLog(
+    (state) => Commands.quickLog(
+      state,
+      name,
+      sets,
+      reps,
+      weight,
+      model.now(),
+      right: right,
+    ),
+  );
 
   Widget _logLayer() => Positioned.fill(
     child: Sheet(
@@ -822,6 +817,7 @@ class _RepsilonState extends State<Repsilon>
               onSelect: _select,
               onTrack: () => _go(_place.toggleTrack()),
               hold: hold,
+              onSettings: () => pages.settings.open(context),
               child: Stack(
                 fit: StackFit.expand,
                 children: [

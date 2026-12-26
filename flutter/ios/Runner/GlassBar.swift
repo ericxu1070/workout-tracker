@@ -21,11 +21,39 @@ final class GlassBar: NSObject, FlutterPlatformViewFactory {
   }
 }
 
-/// Keeps VoiceOver off its disabled item, the gap for the Track button.
+/// Keeps VoiceOver off its disabled item, the gap for the Track button, and
+/// gives its last item [lastAction].
 private final class GapTabBar: UITabBar {
+  var lastAction: UIAccessibilityCustomAction?
+
   override func layoutSubviews() {
     super.layoutSubviews()
     skip(self)
+    if let lastAction { last.forEach { $0.accessibilityCustomActions = [lastAction] } }
+  }
+
+  /// A page that opens under a held tab takes the bar away before UIKit ends
+  /// the tabs' pressed scale.
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    tabs(self).forEach { $0.transform = .identity }
+  }
+
+  /// UIKit stacks two copies of each tab, and VoiceOver reads only one of them.
+  private var last: [UIView] {
+    let all = tabs(self)
+    let end = all.map(x).max() ?? 0
+    return all.filter { abs(x($0) - end) < 1 }
+  }
+
+  private func x(_ view: UIView) -> CGFloat { view.convert(view.bounds, to: self).midX }
+
+  private func tabs(_ view: UIView) -> [UIView] {
+    view is UIControl ? [view] : view.subviews.flatMap(tabs)
+  }
+
+  func lastHolds(_ point: CGPoint) -> Bool {
+    last.contains { $0.convert($0.bounds, to: self).contains(point) }
   }
 
   private func skip(_ view: UIView) {
@@ -39,11 +67,14 @@ private final class GapTabBar: UITabBar {
 }
 
 @available(iOS 26.0, *)
-private final class GlassBarView: NSObject, FlutterPlatformView, UITabBarDelegate {
+private final class GlassBarView: NSObject, FlutterPlatformView, UITabBarDelegate,
+  UIGestureRecognizerDelegate
+{
   private let box: UIView
   private let bar = GapTabBar()
   private let channel: FlutterMethodChannel
   private var selected = 0
+  private var holding = false
 
   init(_ frame: CGRect, _ args: [String: Any], _ channel: FlutterMethodChannel) {
     box = UIView(frame: frame)
@@ -67,6 +98,16 @@ private final class GlassBarView: NSObject, FlutterPlatformView, UITabBarDelegat
       bar.leadingAnchor.constraint(equalTo: box.leadingAnchor),
       bar.trailingAnchor.constraint(equalTo: box.trailingAnchor),
     ])
+    if let name = args["holdLabel"] as? String {
+      let press = UILongPressGestureRecognizer(target: self, action: #selector(pressed))
+      press.minimumPressDuration = args["holdSeconds"] as? Double ?? 0.5
+      press.delegate = self
+      bar.addGestureRecognizer(press)
+      bar.lastAction = UIAccessibilityCustomAction(name: name) { [weak self] _ in
+        self?.channel.invokeMethod("hold", arguments: nil)
+        return true
+      }
+    }
     show(args)
     channel.setMethodCallHandler { [weak self] call, result in
       self?.show(call.arguments as? [String: Any] ?? [:])
@@ -91,8 +132,27 @@ private final class GlassBarView: NSObject, FlutterPlatformView, UITabBarDelegat
     if let item = bar.items?[selected], bar.selectedItem !== item { bar.selectedItem = item }
   }
 
+  func gestureRecognizer(_ press: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+    bar.lastHolds(touch.location(in: bar))
+  }
+
+  func gestureRecognizer(
+    _ press: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+  ) -> Bool { true }
+
+  @objc private func pressed(_ press: UILongPressGestureRecognizer) {
+    switch press.state {
+    case .began:
+      holding = true
+      channel.invokeMethod("hold", arguments: nil)
+    case .ended, .cancelled, .failed:
+      DispatchQueue.main.async { self.holding = false }
+    default: break
+    }
+  }
+
   func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
-    guard item.isEnabled else { return DispatchQueue.main.async(execute: select) }
+    guard item.isEnabled, !holding else { return DispatchQueue.main.async(execute: select) }
     selected = item.tag
     channel.invokeMethod("select", arguments: item.tag)
   }

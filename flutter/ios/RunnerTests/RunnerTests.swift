@@ -114,17 +114,89 @@ final class RunnerTests: XCTestCase {
     XCTAssertEqual(try Data(contentsOf: log), Data("{}\n".utf8))
     try FileManager.default.removeItem(at: log)
   }
+
+  @available(iOS 26.0, *)
+  func testOnlyTheAccountTabOffersOpenSettings() throws {
+    try turnOnAccessibility()
+    let messenger = Messenger()
+    let args: [String: Any] = [
+      "tabs": ["Home", "Progress", "", "Exercises", "Account"], "selected": 0,
+      "holdSeconds": 0.4, "holdLabel": "Open settings",
+    ]
+    let frame = CGRect(x: 0, y: 0, width: 402, height: 120)
+    let shown = GlassBar(messenger).create(withFrame: frame, viewIdentifier: 1, arguments: args)
+    let window = UIWindow(frame: frame)
+    window.addSubview(shown.view())
+    window.isHidden = false
+    window.layoutIfNeeded()
+
+    func offers(_ view: UIView) -> [UIView] {
+      if view.accessibilityElementsHidden { return [] }
+      return (view.accessibilityCustomActions?.isEmpty == false ? [view] : [])
+        + view.subviews.flatMap(offers)
+    }
+    let tab = try XCTUnwrap(offers(window).first)
+    XCTAssertEqual(offers(window).count, 1)
+    wait(
+      for: [
+        expectation(
+          for: NSPredicate { _, _ in tab.accessibilityLabel == "Account" }, evaluatedWith: nil)
+      ], timeout: 10)
+    XCTAssertTrue(tab.isAccessibilityElement)
+    let action = try XCTUnwrap(tab.accessibilityCustomActions?.first)
+    XCTAssertEqual(action.name, "Open settings")
+    XCTAssertEqual(action.actionHandler?(action), true)
+    XCTAssertEqual(messenger.sent, ["hold"])
+  }
+
+  /// Until it is on, iOS 27.1 says that no tab is an element.
+  private func turnOnAccessibility() throws {
+    let library = try XCTUnwrap(dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW))
+    let get = try XCTUnwrap(dlsym(library, "_AXSApplicationAccessibilityEnabled"))
+    let set = try XCTUnwrap(dlsym(library, "_AXSApplicationAccessibilitySetEnabled"))
+    let isOn = unsafeBitCast(get, to: (@convention(c) () -> Int32).self)
+    let turn = unsafeBitCast(set, to: (@convention(c) (Int32) -> Void).self)
+    let before = isOn()
+    turn(1)
+    addTeardownBlock { turn(before) }
+  }
+
+  @available(iOS 26.0, *)
+  func testATabHeldAsThePageLeftIsItsOwnSizeWhenThePageReturns() {
+    let args: [String: Any] = ["tabs": ["Home", "Progress", "", "Exercises", "Account"]]
+    let frame = CGRect(x: 0, y: 0, width: 402, height: 120)
+    let bar = GlassBar(Messenger())
+      .create(withFrame: frame, viewIdentifier: 1, arguments: args).view()
+    let window = UIWindow(frame: frame)
+    window.addSubview(bar)
+    window.isHidden = false
+    window.layoutIfNeeded()
+    func tabs(_ view: UIView) -> [UIView] {
+      view is UIControl ? [view] : view.subviews.flatMap(tabs)
+    }
+    XCTAssertFalse(tabs(bar).isEmpty)
+    tabs(bar).forEach { $0.transform = CGAffineTransform(scaleX: 1.16, y: 1.16) }
+
+    bar.removeFromSuperview()
+    window.addSubview(bar)
+
+    XCTAssertTrue(tabs(bar).allSatisfy { $0.transform.isIdentity })
+  }
 }
 
 private final class Messenger: NSObject, FlutterBinaryMessenger {
   var answer: Data?
+  var sent: [String] = []
   var taps: [String] = []
 
-  func send(onChannel channel: String, message: Data?) {}
+  func send(onChannel channel: String, message: Data?) {
+    send(onChannel: channel, message: message, binaryReply: nil)
+  }
 
   func send(onChannel channel: String, message: Data?, binaryReply callback: FlutterBinaryReply?) {
     let call = FlutterStandardMethodCodec.sharedInstance().decodeMethodCall(message!)
-    taps.append(call.arguments as! String)
+    sent.append(call.method)
+    if let tap = call.arguments as? String { taps.append(tap) }
     if let answer { callback?(answer) }
   }
 

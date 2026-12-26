@@ -127,7 +127,7 @@ void main() {
     tester.view.padding = const FakeViewPadding(top: statusBar * 2);
     addTearDown(tester.view.resetPadding);
     await launch(tester, weighed());
-    tester.view.physicalSize = const Size(720, 480);
+    tester.view.physicalSize = const Size(720, 440);
     await settle(tester);
     for (final (tab, screen) in [
       ('Home', HomeScreen),
