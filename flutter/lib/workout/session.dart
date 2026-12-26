@@ -907,7 +907,6 @@ class Warmups extends StatelessWidget {
               l,
               TextStyles.tabularOf(TextStyles.footnote),
               color: p.fg2,
-              maxLines: 1,
             ),
           ),
       ],

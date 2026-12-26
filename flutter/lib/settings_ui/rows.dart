@@ -324,22 +324,6 @@ class StepRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyles.tabularOf(TextStyles.body);
-    final shown = math.max(
-      valueWidth,
-      textWidth(context, value, style) + Space.sm * 2,
-    );
-    final stepper = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        MiniStep(Glyph.minus, less, onLess),
-        SizedBox(
-          width: shown,
-          child: Txt(value, style, maxLines: 1, align: TextAlign.center),
-        ),
-        MiniStep(Glyph.plus, more, onMore),
-      ],
-    );
     final lead = glyph == null ? 0.0 : Sizes.icon + Space.sm;
     final named = switch (glyph) {
       null => FitTxt(label, TextStyles.body),
@@ -359,13 +343,34 @@ class StepRow extends StatelessWidget {
         Expanded(
           child: LayoutBuilder(
             builder: (context, box) {
-              final room =
-                  box.maxWidth -
-                  lead -
-                  shown -
-                  Sizes.tapTarget * 2 -
-                  Space.sm -
-                  1;
+              const steps = Sizes.tapTarget * 2;
+              final style = fitLabels(
+                context,
+                [value],
+                TextStyles.tabularOf(TextStyles.body),
+                box.maxWidth - steps - Space.sm * 2,
+              );
+              final shown = math.max(
+                valueWidth,
+                textWidth(context, value, style) + Space.sm * 2,
+              );
+              final stepper = Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  MiniStep(Glyph.minus, less, onLess),
+                  SizedBox(
+                    width: shown,
+                    child: Txt(
+                      value,
+                      style,
+                      maxLines: 1,
+                      align: TextAlign.center,
+                    ),
+                  ),
+                  MiniStep(Glyph.plus, more, onMore),
+                ],
+              );
+              final room = box.maxWidth - lead - shown - steps - Space.sm - 1;
               final fits = [
                 label,
                 ...alike,

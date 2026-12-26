@@ -113,13 +113,11 @@ void main() {
     await tester.pumpWidget(plain.app(cardio.cardio(log)));
     await settle(tester);
     final page = reached(tester);
-    final past = find.text('Log past session').last;
-    await tester.ensureVisible(past);
-    await tester.tap(past);
+    await tapText(tester, 'Start cardio');
     await settle(tester);
     final picker = reached(tester);
     expect(picker, contains('Search'));
-    expect(picker, isNot(contains('Start cardio')));
+    expect(picker, isNot(contains('This week')));
     await tester.tap(find.bySemanticsLabel('Back').last);
     await settle(tester);
     expect(reached(tester), page);
