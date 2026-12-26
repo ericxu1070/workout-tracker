@@ -52,18 +52,20 @@ class WorkoutPage extends StatelessWidget {
   );
 }
 
-/// A heavier weight the recent sets support than the plan: a sentence and a
-/// button that takes it, under the sentence above 130% text.
-class Suggestion extends StatelessWidget {
-  const Suggestion(this.weight, this.onUse, {super.key});
+const recentEasy = 'Recent sets were easy.';
 
+/// A weight offered instead of the planned one: [text] and a button that
+/// takes it, under the text above 130% text.
+class Suggestion extends StatelessWidget {
+  const Suggestion(this.weight, this.onUse, {super.key, required this.text});
+
+  final String text;
   final int weight;
   final VoidCallback onUse;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    const text = 'Recent sets were easy.';
     final use = SmallPill('Use ${lb(weight)}', onUse);
     if (largeText(context)) {
       return Column(

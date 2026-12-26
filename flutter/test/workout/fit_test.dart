@@ -109,6 +109,18 @@ void main() {
     await sweep(tester, h, checks: 11);
   });
 
+  testWidgets('a missed set with its lower weight offered fits', (
+    tester,
+  ) async {
+    final h = gzclp();
+    h.seed(Commands.start(h.state, h.clock));
+    final squat = h.state.sessionExercises().first;
+    h.seed(Commands.logSet(h.state, squat, 1, 1, 190, h.clock, h.restTargets));
+    await open(tester, h);
+    expect(find.text('Go lighter from here?'), findsOneWidget);
+    await sweep(tester, h, checks: 11);
+  });
+
   testWidgets('the Swap sheet fits', (tester) async {
     final h = gzclp();
     h.seed(Commands.start(h.state, h.clock));

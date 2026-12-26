@@ -199,7 +199,11 @@ class UpcomingScreen extends StatelessWidget {
                             when state.shouldSuggest(ex, w))
                           Padding(
                             padding: const EdgeInsets.only(top: Space.xs),
-                            child: Suggestion(w, () => onUseSuggestion(ex, w)),
+                            child: Suggestion(
+                              w,
+                              () => onUseSuggestion(ex, w),
+                              text: recentEasy,
+                            ),
                           ),
                       ],
                     ),
