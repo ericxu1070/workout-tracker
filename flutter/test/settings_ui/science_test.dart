@@ -39,6 +39,21 @@ void main() {
     }
   });
 
+  test('the rows on a raise from total reps say what a missed set does', () {
+    for (final source in ['Lefever', 'r/Fitness Basic Beginner Routine']) {
+      expect(
+        scienceRules.where(
+          (r) =>
+              r.source.startsWith(source) &&
+              r.rule.contains('After a missed set') &&
+              r.rule.endsWith("the app's own choice."),
+        ),
+        hasLength(1),
+        reason: source,
+      );
+    }
+  });
+
   test('every group has a rule', () {
     for (final g in ScienceGroup.values) {
       expect(

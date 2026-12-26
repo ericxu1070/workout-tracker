@@ -612,6 +612,7 @@ List<String> play(
 const rules = {
   'barbell_from_45',
   'gzclp_total_reps',
+  'no_raise_after_miss',
   'one_sided_hold',
   'unlogged_not_failed',
 };
@@ -691,11 +692,17 @@ List<int> _reseq(List<int> line, int drops) {
 
 /// Kotlin's line numbers [mine] leaves out, when it writes Kotlin's lines
 /// less some, each kept one in place or changed: the ones that leave the
-/// most lines the same but for their `seq`.
+/// most lines the same but for their `seq`, then the most about the same thing.
 Set<int> droppedFrom(List<String> mine, List<String> kotlin) {
   String key(String l) => l.replaceFirst(_seq, '');
   final a = [for (final l in mine) key(l)];
   final b = [for (final l in kotlin) key(l)];
+  String about(String l) => l.split(',"kind"').first;
+  int like(String x, String y) => x == y
+      ? 1 << 16
+      : about(x) == about(y)
+      ? 1
+      : 0;
   final n = a.length, m = b.length;
   if (n >= m) return const {};
   const none = -1 << 30;
@@ -705,7 +712,7 @@ Set<int> droppedFrom(List<String> mine, List<String> kotlin) {
     for (var i = n; i >= 0; i--) {
       var v = none;
       if (i < n && best[i + 1][j + 1] > none) {
-        v = best[i + 1][j + 1] + (a[i] == b[j] ? 1 : 0);
+        v = best[i + 1][j + 1] + like(a[i], b[j]);
       }
       if (m - j > n - i && best[i][j + 1] > v) v = best[i][j + 1];
       best[i][j] = v;
@@ -715,7 +722,7 @@ Set<int> droppedFrom(List<String> mine, List<String> kotlin) {
   var i = 0;
   for (var j = 0; j < m; j++) {
     final keep = i < n && best[i + 1][j + 1] > none
-        ? best[i + 1][j + 1] + (a[i] == b[j] ? 1 : 0)
+        ? best[i + 1][j + 1] + like(a[i], b[j])
         : none;
     if (keep == best[i][j] && keep > none) {
       i++;
@@ -757,7 +764,8 @@ Map<int, int> _done(
 /// Why Dart may leave out [kotlin], a line of Kotlin's that follows
 /// [before], under [rules]; null when no rule explains it. Kotlin dropped a
 /// stage or reset the lift for sets that were never logged, or its line
-/// follows such a change, in [moved], for the same exercise.
+/// follows such a change, in [moved], for the same exercise; or a set missed
+/// its reps and a later one was lighter, which raises nothing.
 String? explainedDrop(
   Args kotlin,
   List<String> rules,
@@ -765,13 +773,8 @@ String? explainedDrop(
   Map<Object?, String> moved,
 ) {
   if (kotlin['type'] != 'progression') return null;
-  if (moved[kotlin['exercise']] case final rule?) return rule;
-  if (!rules.contains('unlogged_not_failed') ||
-      !{'stage_change', 'reset'}.contains(kotlin['kind'])) {
-    return null;
-  }
   final (sets, reps) = _stage(kotlin.str('from_stage'));
-  final done = <int, int>{};
+  final logged = <int, Args>{};
   for (final l in before) {
     if (l['session_id'] != kotlin['session_id'] ||
         l['exercise'] != kotlin['exercise'] ||
@@ -781,15 +784,33 @@ String? explainedDrop(
     }
     switch (l['type']) {
       case 'set':
-        done[l.integer('set_index')] = l.integer('actual_reps');
+        logged[l.integer('set_index')] = l;
       case 'set_clear':
-        done.remove(l.integer('set_index'));
+        logged.remove(l.integer('set_index'));
     }
   }
-  final total = done.values.fold(0, (a, b) => a + b);
-  return done.length < sets && total < sets * reps
-      ? 'unlogged_not_failed'
-      : null;
+  int count(Args l) => l.integer('actual_reps');
+  final total = logged.values.fold(0, (a, l) => a + count(l));
+  if (rules.contains('unlogged_not_failed') &&
+      {'stage_change', 'reset'}.contains(kotlin['kind']) &&
+      logged.length < sets &&
+      total < sets * reps) {
+    return 'unlogged_not_failed';
+  }
+  final lighter = logged.entries.any(
+    (m) =>
+        count(m.value) < m.value.integer('target_reps') &&
+        logged.entries.any(
+          (l) =>
+              l.key > m.key &&
+              l.value.integer('weight') < m.value.integer('weight'),
+        ),
+  );
+  return rules.contains('no_raise_after_miss') &&
+          lighter &&
+          total >= sets * reps
+      ? 'no_raise_after_miss'
+      : moved[kotlin['exercise']];
 }
 
 /// Why [dart] may stand in for [kotlin] at the same place in [log] under
@@ -924,7 +945,10 @@ void main() {
         ..parent.createSync()
         ..writeAsStringSync(
           '${const JsonEncoder.withIndent('  ').convert({
-            'rules': [...?c?.rules, if (dropped.isNotEmpty && !(c?.rules.contains('unlogged_not_failed') ?? false)) 'unlogged_not_failed'],
+            'rules': [
+              ...?c?.rules,
+              if (dropped.isNotEmpty && !(c?.rules.any({'unlogged_not_failed', 'no_raise_after_miss'}.contains) ?? false)) 'unlogged_not_failed',
+            ],
             'lines': lines,
             if (dropped.isNotEmpty) 'dropped': dropped.toList(),
             'steps': changedSteps,
@@ -1025,6 +1049,7 @@ void main() {
       if (c.steps.isNotEmpty &&
           !c.rules.contains('barbell_from_45') &&
           !c.rules.contains('gzclp_total_reps') &&
+          !c.rules.contains('no_raise_after_miss') &&
           !c.rules.contains('unlogged_not_failed')) {
         wrong.add('$name: query results change with no progression change');
       }
