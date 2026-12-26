@@ -12,7 +12,7 @@ class SceneDelegate: FlutterSceneDelegate {
   }
 
   /// An entry of the app icon's menu (`UIApplicationShortcutItems`), picked while the app is open.
-  func windowScene(
+  override func windowScene(
     _ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem,
     completionHandler: @escaping (Bool) -> Void
   ) {

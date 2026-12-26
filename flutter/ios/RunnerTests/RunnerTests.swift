@@ -25,6 +25,17 @@ final class RunnerTests: XCTestCase {
       c.minute ?? 0)
   }
 
+  func testTheIconMenuHasTheActionsOfTheApp() throws {
+    let items = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "UIApplicationShortcutItems") as? [[String: String]])
+    XCTAssertEqual(
+      items.map { $0["UIApplicationShortcutItemType"] }, ["LOG_WATER", "LOG_FOOD", "SCAN_FOOD", "START_WORKOUT"])
+    XCTAssertEqual(
+      items.map { $0["UIApplicationShortcutItemTitle"] }, ["Water", "Meal photo", "Scan barcode", "Start workout"])
+    for item in items {
+      XCTAssertNotNil(UIImage(named: try XCTUnwrap(item["UIApplicationShortcutItemIconFile"])))
+    }
+  }
+
   func testRestFiresAtItsEndWithItsLabel() {
     let now = Date(timeIntervalSince1970: 1_800_000_000)
     let request = Notices.restRequest(end: now.addingTimeInterval(90), label: "Squat set 2", now: now)
