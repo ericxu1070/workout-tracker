@@ -81,13 +81,56 @@ final class RunnerTests: XCTestCase {
   func testATapGoesToTheAppAndEndsWithNoAnswer() async {
     let app = Messenger()
     let channel = FlutterMethodChannel(name: "test", binaryMessenger: app)
+    var shown: [LiveAttributes.ContentState?] = []
+    let workout = LiveAttributes.ContentState(title: "Workout A", start: Date())
+    let notices = LiveNotices(onScreen: { workout }, show: { _, state in shown.append(state) })
     app.answer = FlutterStandardMethodCodec.sharedInstance().encodeSuccessEnvelope(nil)
-    await LiveNotices.shared.tap("log|1", on: channel, within: 60)
+    await notices.tap("log|1", on: channel, within: 60)
     XCTAssertEqual(app.taps, ["log|1"])
+    XCTAssertTrue(shown.isEmpty)
     app.answer = nil
-    await LiveNotices.shared.tap("log|2", on: channel, within: 0.1)
+    await notices.tap("log|2", on: channel, within: 0.1)
     XCTAssertEqual(app.taps, ["log|1", "log|2"])
-    await LiveNotices.shared.tap("log|3", on: nil, within: 60)
+    await notices.tap("log|3", on: nil, within: 60)
+    XCTAssertEqual(shown.map { $0?.lost }, [true, true])
+  }
+
+  @available(iOS 16.1, *)
+  func testATapEndsWhileIOSDoesNotAnswerAboutTheNotice() async {
+    let (answers, iOS) = AsyncStream<Void>.makeStream()
+    let ended = expectation(description: "the notice ended")
+    let notices = LiveNotices(
+      onScreen: {
+        for await _ in answers {}
+        return nil
+      }, show: { _, state in if state == nil { ended.fulfill() } })
+    let start = Date()
+    await notices.tap("log|1", on: nil, within: 0.1)
+    XCTAssertLessThan(Date().timeIntervalSince(start), 30)
+    await MainActor.run { notices.syncWorkout(title: nil, start: nil, next: nil) }
+    iOS.finish()
+    await fulfillment(of: [ended], timeout: 30)
+  }
+
+  @available(iOS 16.1, *)
+  func testATapEndsAndTheNoticeIsAnsweredWhileNotificationCallsHang() async {
+    let hang = DispatchSemaphore(value: 0)
+    Notices.queue.async { _ = hang.wait(timeout: .now() + 60) }
+    defer { hang.signal() }
+    let start = Date()
+    let answered = expectation(description: "the notice is answered")
+    await MainActor.run {
+      Notices.shared.handle(FlutterMethodCall(methodName: "syncWorkout", arguments: nil)) { _ in
+        answered.fulfill()
+      }
+    }
+    await fulfillment(of: [answered], timeout: 30)
+    var lost: [Bool?] = []
+    let workout = LiveAttributes.ContentState(title: "Workout A", start: Date())
+    let notices = LiveNotices(onScreen: { workout }, show: { _, state in lost.append(state?.lost) })
+    await notices.tap("log|1", on: nil, within: 60)
+    XCTAssertEqual(lost, [true])
+    XCTAssertLessThan(Date().timeIntervalSince(start), 45)
   }
 
   func testUnknownKindsAndBadTimesPostNothing() {
