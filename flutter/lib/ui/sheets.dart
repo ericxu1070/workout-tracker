@@ -266,10 +266,11 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
       ),
     );
     return frame == null
-        ? sheet
+        ? BlockSemantics(blocking: widget.visible, child: sheet)
         : OverlayPortal(
             controller: _portal,
             overlayChildBuilder: (_) => MediaQuery(data: frame, child: sheet),
+            child: SheetPlace(open: widget.visible),
           );
   }
 }

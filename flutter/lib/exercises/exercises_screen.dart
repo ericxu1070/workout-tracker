@@ -128,7 +128,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
               const SizedBox(height: Space.sm),
             Semantics(
               header: true,
-              child: Txt('Exercises', TextStyles.largeTitle),
+              child: FitTxt('Exercises', TextStyles.largeTitle),
             ),
             const SizedBox(height: Space.md),
           ],

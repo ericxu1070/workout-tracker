@@ -185,6 +185,7 @@ private struct Clock: View {
   var body: some View {
     if context.over {
       Text("Rest over").font(.caption2.weight(.semibold)).foregroundColor(Shade.accent)
+        .lineLimit(1).minimumScaleFactor(0.5)
     } else if let rest = context.state.rest {
       Countdown(rest)
     } else {

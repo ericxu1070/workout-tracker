@@ -68,9 +68,12 @@ class Segmented extends StatelessWidget {
           frame: DecoratedBox(
             decoration: ShapeDecoration(color: p.fill, shape: Radii.control),
           ),
-          cellHeight: wraps
-              ? math.max(Sizes.segment, tall + Space.sm * 2)
-              : Sizes.segment,
+          cellHeight: glyphs != null && !worded
+              ? Sizes.segment
+              : math.max(
+                  Sizes.segment,
+                  tall + (wraps ? Space.sm * 2 : Space.xs),
+                ),
           labels: said ?? options,
           segment: (i, thumb) {
             final text = Txt(
@@ -524,25 +527,116 @@ class TabFrame extends StatelessWidget {
           ),
       ],
     );
-    return Stack(
-      children: [
-        Positioned.fill(child: hold?.page(screen) ?? screen),
-        if (hold case final h?) Positioned.fill(child: h.layer),
-        if (bar)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: TabBar(
-              tab,
-              onSelect,
-              onTrack,
-              hold: hold,
-              onSettings: onSettings,
+    return SheetGate(
+      child: Stack(
+        children: [
+          Positioned.fill(child: hold?.page(screen) ?? screen),
+          if (hold case final h?) Positioned.fill(child: h.layer),
+          if (bar)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: TabBar(
+                tab,
+                onSelect,
+                onTrack,
+                hold: hold,
+                onSettings: onSettings,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
+  }
+}
+
+/// Hides [child], a tab's page and its bar, from a screen reader while a
+/// [Sheet] is open over it.
+class SheetGate extends SingleChildRenderObjectWidget {
+  const SheetGate({super.key, required super.child});
+
+  @override
+  RenderSheetGate createRenderObject(BuildContext context) => RenderSheetGate();
+}
+
+class RenderSheetGate extends RenderProxyBox {
+  final _open = <RenderSheetPlace>[];
+
+  /// A screen reader finds an overlay's child through its portal's node, which
+  /// is hidden with the page, so the gate stands in for it.
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    if (_open.isEmpty) return;
+    config
+      ..isSemanticBoundary = true
+      ..traversalParentIdentifier = _open.last.portal;
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    if (_open.isEmpty) super.visitChildrenForSemantics(visitor);
+  }
+}
+
+/// The child of a [Sheet]'s [OverlayPortal]: tells the [SheetGate] above it
+/// that the sheet is [open].
+class SheetPlace extends SingleChildRenderObjectWidget {
+  const SheetPlace({super.key, required this.open});
+
+  final bool open;
+
+  @override
+  RenderSheetPlace createRenderObject(BuildContext context) => RenderSheetPlace(
+    open,
+    context.findAncestorStateOfType<State<OverlayPortal>>()!,
+  );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderSheetPlace renderObject,
+  ) => renderObject.open = open;
+}
+
+class RenderSheetPlace extends RenderProxyBox {
+  RenderSheetPlace(this._open, this.portal);
+
+  final State<OverlayPortal> portal;
+  RenderSheetGate? _gate;
+  bool _open;
+  set open(bool open) {
+    if (open == _open) return;
+    _open = open;
+    _tell(open);
+  }
+
+  void _tell(bool open) {
+    if (open) {
+      _gate?._open.add(this);
+    } else {
+      _gate?._open.remove(this);
+    }
+    _gate?.markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    var up = parent;
+    while (up != null && up is! RenderSheetGate) {
+      up = up.parent;
+    }
+    _gate = up as RenderSheetGate?;
+    if (_open) _tell(true);
+  }
+
+  @override
+  void detach() {
+    if (_open) _tell(false);
+    _gate = null;
+    super.detach();
   }
 }
 

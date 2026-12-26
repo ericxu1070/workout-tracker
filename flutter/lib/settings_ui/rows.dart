@@ -120,17 +120,27 @@ class PageRow extends StatelessWidget {
       children: [
         Expanded(
           child: switch (value) {
-            null || '' => Txt(title, TextStyles.body),
-            final v => BesideOrUnder(
-              lead: Padding(
-                padding: const EdgeInsetsDirectional.only(end: Space.sm),
-                child: Txt(title, TextStyles.body),
-              ),
-              trail: Txt(
-                v,
-                TextStyles.body,
-                color: valueColor ?? p.fg2,
-                align: TextAlign.end,
+            null || '' => FitTxt(title, TextStyles.body),
+            final v => LayoutBuilder(
+              builder: (context, box) => BesideOrUnder(
+                lead: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: Space.sm),
+                  child: Txt(
+                    title,
+                    fitWords(
+                      context,
+                      title,
+                      TextStyles.body,
+                      box.maxWidth - Space.sm,
+                    ),
+                  ),
+                ),
+                trail: Txt(
+                  v,
+                  TextStyles.body,
+                  color: valueColor ?? p.fg2,
+                  align: TextAlign.end,
+                ),
               ),
             ),
           },

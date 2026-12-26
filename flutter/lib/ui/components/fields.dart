@@ -27,21 +27,35 @@ TextStyle _shrunk(BuildContext context, TextStyle style, double k) {
   return style.copyWith(fontSize: size);
 }
 
-/// [text] in [style], shrunk until no word breaks, never below its size at
-/// 100% text.
+/// [style] shrunk until no word of [text] breaks in [width], never below its
+/// size at 100% text.
+TextStyle fitWords(
+  BuildContext context,
+  String text,
+  TextStyle style,
+  double width,
+) {
+  final widest = widestWord(context, text, style);
+  return widest <= width
+      ? style
+      : _shrunk(context, style, width / widest * 0.98);
+}
+
+/// [text] in [style], shrunk as [fitWords] does to the width it gets.
 class FitTxt extends StatelessWidget {
-  const FitTxt(this.text, this.style, {super.key});
+  const FitTxt(this.text, this.style, {super.key, this.maxLines});
 
   final String text;
   final TextStyle style;
+  final int? maxLines;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, c) {
-      final widest = widestWord(context, text, style);
-      if (widest <= c.maxWidth) return Txt(text, style);
-      return Txt(text, _shrunk(context, style, c.maxWidth / widest * 0.98));
-    },
+    builder: (context, c) => Txt(
+      text,
+      fitWords(context, text, style, c.maxWidth),
+      maxLines: maxLines,
+    ),
   );
 }
 
