@@ -473,7 +473,15 @@ void main() {
             )
             ..parent.createSync(recursive: true)
             ..writeAsBytesSync([5]);
-      final part = File('${kept.path}.part')..writeAsBytesSync([6]);
+      final parts = [
+        for (final end in [
+          'part',
+          'copy.part.raw',
+          'copy.part.part',
+          'copy.part.part-a1B2c3',
+        ])
+          File('${kept.path}.$end')..writeAsBytesSync([6]),
+      ];
       linksJson().writeAsStringSync('{"links": [');
       store.phone[_local] = [1];
       final a = open();
@@ -481,10 +489,12 @@ void main() {
       await load(a);
       await load(open());
       expect(kept.readAsBytesSync(), [5]);
-      expect(part.existsSync(), isFalse);
+      expect(parts.where((f) => f.existsSync()), isEmpty);
       linksJson().deleteSync();
-      await load(open());
+      final b = open();
+      await load(b);
       expect(kept.readAsBytesSync(), [5]);
+      expect(b.photos.meals(), hasLength(2));
     });
 
     File keptCopy(String folder, [List<int> bytes = const [5]]) =>
