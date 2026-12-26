@@ -569,7 +569,9 @@ class RenderSheetGate extends RenderProxyBox {
   void describeSemanticsConfiguration(SemanticsConfiguration config) {
     super.describeSemanticsConfiguration(config);
     if (_open.isEmpty) return;
-    config.traversalParentIdentifier = _open.last.portal.currentState;
+    config
+      ..isSemanticBoundary = true
+      ..traversalParentIdentifier = _open.last.portal.currentState;
   }
 
   @override

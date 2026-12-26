@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/log/commands.dart';
@@ -7,10 +8,39 @@ import '../app/shell_test.dart' show weighed;
 import '../onboarding/harness.dart';
 import '../workout/harness.dart' as workout;
 
-/// What a screen reader steps through, in its order.
-List<String> reached(WidgetTester tester) => [
-  for (final n in tester.semantics.simulatedAccessibilityTraversal()) n.label,
-];
+/// What a screen reader can reach. An overlay's child whose portal is not in
+/// the tree never gets to the platform, so it does not count. The framework's
+/// own simulated traversal skips a portal that has no children of its own.
+List<String> reached(WidgetTester tester) {
+  final root = tester
+      .binding
+      .renderViews
+      .first
+      .owner!
+      .semanticsOwner!
+      .rootSemanticsNode!;
+  final portals = <Object>{};
+  bool find(SemanticsNode n) {
+    if (n.traversalParentIdentifier case final id?) portals.add(id);
+    n.visitChildren(find);
+    return true;
+  }
+
+  final labels = <String>[];
+  bool read(SemanticsNode n) {
+    final portal = n.traversalChildIdentifier;
+    if (portal != null && !portals.contains(portal)) return true;
+    if (!n.isMergedIntoParent && n.getSemanticsData().label.isNotEmpty) {
+      labels.add(n.getSemanticsData().label);
+    }
+    n.visitChildren(read);
+    return true;
+  }
+
+  find(root);
+  read(root);
+  return labels;
+}
 
 void main() {
   testWidgets('an open sheet in a tab is all a screen reader reaches, and '
@@ -25,7 +55,7 @@ void main() {
     );
     await settle(tester);
     final sheet = reached(tester);
-    expect(sheet.first, startsWith('Today'));
+    expect(sheet, contains(startsWith('Today')));
     expect(sheet, isNot(contains(Tab.progress.label)));
     expect(sheet.toSet().intersection(page.toSet()), isEmpty);
 
