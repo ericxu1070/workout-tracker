@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Tab, TabBar;
@@ -17,6 +18,7 @@ import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/store.dart';
+import 'package:repsilon/settings_ui/settings_screen.dart';
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/sheets.dart';
 import 'package:repsilon/ui/theme.dart';
@@ -185,6 +187,106 @@ void main() {
     await tapText(tester, 'Exercises');
     expect(offset(tester, ExercisesScreen), exercises);
     expect(nav(tester).canPop(), isFalse);
+  });
+
+  testWidgets('every tab starts just under the status bar, clear of its fade', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(top: 48);
+    addTearDown(tester.view.resetPadding);
+    await launch(tester, weighed());
+    for (final (tab, first) in [
+      ('Home', find.bySemanticsLabel('Settings')),
+      ('Progress', find.text('Progress').first),
+      ('Exercises', find.text('Exercises').first),
+    ]) {
+      await tapText(tester, tab);
+      expect(
+        tester.getTopLeft(first.hitTestable().first).dy,
+        24 + Space.sm,
+        reason: tab,
+      );
+    }
+  });
+
+  testWidgets('holding the Account tab opens Settings once over Account, and '
+      'a tap or a hold on another tab does not', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await launch(tester, weighed());
+    final settings = find.byType(SettingsScreen);
+    Future<void> press(String tab, Duration time) async {
+      final g = await tester.startGesture(
+        tester.getCenter(find.text(tab).last),
+      );
+      await tester.pump(time);
+      await g.up();
+      await settle(tester);
+    }
+
+    await press('Progress', const Duration(seconds: 1));
+    await press('Account', const Duration(milliseconds: 100));
+    expect(settings, findsNothing);
+    for (final from in ['Account', 'Home']) {
+      await press(from, const Duration(milliseconds: 50));
+      await press('Account', const Duration(seconds: 1));
+      expect(settings.hitTestable(), findsOneWidget, reason: 'from $from');
+      await back(tester);
+      expect(nav(tester).canPop(), isFalse);
+      expect(find.byType(AccountTab).hitTestable(), findsOneWidget);
+    }
+    final action = CustomSemanticsAction.getIdentifier(
+      const CustomSemanticsAction(label: 'Open settings'),
+    );
+    final node = tester.getSemantics(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            w.properties.label == 'Account' &&
+            w.properties.customSemanticsActions != null,
+      ),
+    );
+    expect(node.getSemanticsData().customSemanticsActionIds, [action]);
+    tester.binding.performSemanticsAction(
+      SemanticsActionEvent(
+        type: SemanticsAction.customAction,
+        viewId: tester.view.viewId,
+        nodeId: node.id,
+        arguments: action,
+      ),
+    );
+    await settle(tester);
+    expect(settings.hitTestable(), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets("a quick log's Again logs the same once more, a double tap too, "
+      'and Undo clears only the last', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final rig = weighed();
+    await launch(tester, rig, width: 320);
+    final home = tester.widget<HomeScreen>(find.byType(HomeScreen));
+    home.onQuickLog('Romanian Deadlift', 3, 10, 135, null);
+    await settle(tester);
+    final first = rig.store.state.oneOffs.keys.single;
+    final again = find.text('Again');
+    final bar = undoRect(tester);
+    for (final label in ['Again', 'Undo']) {
+      final r = tester.getRect(find.text(label));
+      expect(bar.contains(r.topLeft) && bar.contains(r.bottomRight), isTrue);
+    }
+    await tester.tap(again);
+    await tester.tap(again);
+    await settle(tester);
+    expect(rig.store.state.oneOffs, hasLength(2));
+    expect(find.textContaining('Saved again: Romanian'), findsOneWidget);
+    String sets(String id) =>
+        '${rig.store.state.oneOffs[id]!.sets.map((s) => (s.exercise, s.weight, s.actualReps))}';
+    expect(sets(rig.store.state.oneOffs.keys.last), sets(first));
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    expect(rig.store.state.oneOffs.keys, [first]);
+    await tester.pump(const Duration(seconds: 9));
   });
 
   testWidgets('a quick log from Home says Saved with Undo, which clears the '

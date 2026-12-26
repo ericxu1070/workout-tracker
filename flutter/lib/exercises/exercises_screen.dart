@@ -125,7 +125,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
             if (widget.onBack case final back?)
               NavRow(onBack: back)
             else
-              const SizedBox(height: 52),
+              const SizedBox(height: Space.sm),
             Semantics(
               header: true,
               child: Txt('Exercises', TextStyles.largeTitle),

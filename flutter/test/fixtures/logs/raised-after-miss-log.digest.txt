@@ -1,0 +1,137 @@
+lines=140 decoded=140 undecodable=0
+event "exercise_define"=117
+event "increments"=1
+event "program_start"=1
+event "progression"=14
+event "session_end"=1
+event "session_start"=1
+event "set"=5
+started=true program="gzclp" lastSeq=140
+nextDay "B1" title="Workout B1"
+fiveRm "bench"=155
+fiveRm "deadlift"=275
+fiveRm "ohp"=105
+fiveRm "squat"=225
+increments upper=5 lower=10 bump=5
+move "assisted_pistol_squat" name="Assisted pistol squat" lower=true equipment=null oneSided=false hold=false
+move "back_extension" name="Back extension" lower=false equipment=null oneSided=false hold=false
+move "barbell_curl" name="Barbell curl" lower=false equipment=null oneSided=false hold=false
+move "barbell_row" name="Barbell row" lower=false equipment=null oneSided=false hold=false
+move "bench" name="Bench press" lower=false equipment=null oneSided=false hold=false
+move "bulgarian_split_squat" name="Bulgarian split squat" lower=true equipment=null oneSided=false hold=false
+move "cable_crunch" name="Cable crunch" lower=false equipment=null oneSided=false hold=false
+move "cable_curl" name="Cable curl" lower=false equipment=null oneSided=false hold=false
+move "cable_lateral_raise" name="Cable lateral raise" lower=false equipment=null oneSided=false hold=false
+move "cable_rear_delt_fly" name="Cable rear delt fly" lower=false equipment=null oneSided=false hold=false
+move "calf_raise" name="Calf raise" lower=false equipment=null oneSided=false hold=false
+move "chest_fly" name="Cable fly" lower=false equipment=null oneSided=false hold=false
+move "chest_supported_row" name="Chest-supported row" lower=false equipment=null oneSided=false hold=false
+move "close_grip_bench_press" name="Close-grip bench press" lower=false equipment=null oneSided=false hold=false
+move "dead_hang" name="Dead hang" lower=false equipment=null oneSided=false hold=false
+move "deadlift" name="Deadlift" lower=true equipment=null oneSided=false hold=false
+move "dumbbell_bench_press" name="Dumbbell bench press" lower=false equipment=null oneSided=false hold=false
+move "dumbbell_curl" name="Dumbbell curl" lower=false equipment=null oneSided=false hold=false
+move "dumbbell_fly" name="Dumbbell fly" lower=false equipment=null oneSided=false hold=false
+move "dumbbell_row" name="Dumbbell row" lower=false equipment=null oneSided=false hold=false
+move "dumbbell_shoulder_press" name="Dumbbell shoulder press" lower=false equipment=null oneSided=false hold=false
+move "face_pull" name="Face pull" lower=false equipment=null oneSided=false hold=false
+move "flexed_arm_hang" name="Flexed-arm hang" lower=false equipment=null oneSided=false hold=false
+move "front_squat" name="Front squat" lower=true equipment=null oneSided=false hold=false
+move "glute_bridge_hold" name="Glute bridge hold" lower=true equipment=null oneSided=false hold=false
+move "goblet_squat" name="Goblet squat" lower=true equipment=null oneSided=false hold=false
+move "hack_squat" name="Hack squat" lower=true equipment=null oneSided=false hold=false
+move "hammer_curl" name="Hammer curl" lower=false equipment=null oneSided=false hold=false
+move "hip_abduction" name="Hip abduction" lower=false equipment=null oneSided=false hold=false
+move "hip_adduction" name="Hip adduction" lower=false equipment=null oneSided=false hold=false
+move "hip_thrust" name="Hip thrust" lower=true equipment=null oneSided=false hold=false
+move "hollow_hold" name="Hollow hold" lower=false equipment=null oneSided=false hold=false
+move "incline_bench_press" name="Incline bench press" lower=false equipment=null oneSided=false hold=false
+move "incline_db_press" name="Incline dumbbell press" lower=false equipment=null oneSided=false hold=false
+move "incline_dumbbell_curl" name="Incline dumbbell curl" lower=false equipment=null oneSided=false hold=false
+move "l_sit" name="L-sit" lower=false equipment=null oneSided=false hold=false
+move "lat_pulldown" name="Lat pulldown" lower=false equipment=null oneSided=false hold=false
+move "lateral_raise" name="Lateral raise" lower=false equipment=null oneSided=false hold=false
+move "leg_curl" name="Leg curl" lower=false equipment=null oneSided=false hold=false
+move "leg_extension" name="Leg extension" lower=false equipment=null oneSided=false hold=false
+move "leg_press" name="Leg press" lower=true equipment=null oneSided=false hold=false
+move "lunge" name="Lunge" lower=true equipment=null oneSided=false hold=false
+move "machine_chest_press" name="Machine chest press" lower=false equipment=null oneSided=false hold=false
+move "machine_shoulder_press" name="Machine shoulder press" lower=false equipment=null oneSided=false hold=false
+move "ohp" name="Overhead press" lower=false equipment=null oneSided=false hold=false
+move "one_arm_pull_up" name="One-arm pull-up" lower=false equipment=null oneSided=false hold=false
+move "one_arm_push_up" name="One-arm push-up" lower=false equipment=null oneSided=false hold=false
+move "overhead_tricep_extension" name="Overhead tricep extension" lower=false equipment=null oneSided=false hold=false
+move "pec_deck" name="Pec deck" lower=false equipment=null oneSided=false hold=false
+move "pistol_squat" name="Pistol squat" lower=true equipment=null oneSided=false hold=false
+move "plank" name="Plank" lower=false equipment=null oneSided=false hold=false
+move "preacher_curl" name="Preacher curl" lower=false equipment=null oneSided=false hold=false
+move "rear_delt_fly" name="Rear delt fly" lower=false equipment=null oneSided=false hold=false
+move "reverse_pec_deck" name="Reverse pec deck" lower=false equipment=null oneSided=false hold=false
+move "romanian_deadlift" name="Romanian deadlift" lower=true equipment=null oneSided=false hold=false
+move "seated_cable_row" name="Seated cable row" lower=false equipment=null oneSided=false hold=false
+move "seated_calf_raise" name="Seated calf raise" lower=false equipment=null oneSided=false hold=false
+move "seated_leg_curl" name="Seated leg curl" lower=false equipment=null oneSided=false hold=false
+move "shrimp_squat" name="Shrimp squat" lower=true equipment=null oneSided=false hold=false
+move "shrug" name="Shrug" lower=false equipment=null oneSided=false hold=false
+move "side_plank" name="Side plank" lower=false equipment=null oneSided=false hold=false
+move "single_arm_cable_curl" name="Single-arm cable curl" lower=false equipment=null oneSided=false hold=false
+move "single_arm_cable_lateral_raise" name="Single-arm cable lateral raise" lower=false equipment=null oneSided=false hold=false
+move "single_arm_cable_rear_delt_fly" name="Single-arm cable rear delt fly" lower=false equipment=null oneSided=false hold=false
+move "single_arm_dumbbell_curl" name="Single-arm dumbbell curl" lower=false equipment=null oneSided=false hold=false
+move "single_arm_lateral_raise" name="Single-arm lateral raise" lower=false equipment=null oneSided=false hold=false
+move "single_arm_rear_delt_fly" name="Single-arm rear delt fly" lower=false equipment=null oneSided=false hold=false
+move "single_leg_calf_raise" name="Single-leg calf raise" lower=false equipment=null oneSided=false hold=false
+move "single_leg_deadlift" name="Single-leg deadlift" lower=true equipment=null oneSided=false hold=false
+move "skullcrusher" name="Skullcrusher" lower=false equipment=null oneSided=false hold=false
+move "squat" name="Squat" lower=true equipment=null oneSided=false hold=false
+move "straight_arm_pulldown" name="Straight-arm pulldown" lower=false equipment=null oneSided=false hold=false
+move "superman_hold" name="Superman hold" lower=false equipment=null oneSided=false hold=false
+move "t_bar_row" name="T-bar row" lower=false equipment=null oneSided=false hold=false
+move "tricep_pushdown" name="Tricep pushdown" lower=false equipment=null oneSided=false hold=false
+move "wall_handstand_hold" name="Wall handstand hold" lower=false equipment=null oneSided=false hold=false
+move "wall_sit" name="Wall sit" lower=true equipment=null oneSided=false hold=false
+move "weighted_pistol_squat" name="Weighted pistol squat" lower=true equipment=null oneSided=false hold=false
+gz "bench" "t1" weight=130 stage=0 cycleStart=130
+gz "bench" "t2" weight=100 stage=0 cycleStart=100
+gz "deadlift" "t1" weight=235 stage=0 cycleStart=235
+gz "deadlift" "t2" weight=180 stage=0 cycleStart=180
+gz "lat_pulldown" "t3" weight=60 stage=0 cycleStart=60
+gz "ohp" "t1" weight=90 stage=0 cycleStart=90
+gz "ohp" "t2" weight=70 stage=0 cycleStart=70
+gz "squat" "t1" weight=200 stage=0 cycleStart=190
+gz "squat" "t2" weight=145 stage=0 cycleStart=145
+cycle "bench" base=100 week=0
+cycle "deadlift" base=180 week=0
+cycle "ohp" base=70 week=0
+cycle "squat" base=145 week=0
+next "gzclp"="B1"
+active=null
+session "s1899475470" program="gzclp" programName="GZCLP" day="A1" title="Workout A1" started=2030-03-11T09:04:30-07:00 durationSec=1050 clock=true top=false quick=false afterLastSet=600
+ set "squat" "t1" "5x3+" #1 reps=3/3 weight=190/190 amrap=false at=2030-03-11T09:06:00-07:00 gap=90
+ set "squat" "t1" "5x3+" #2 reps=2/3 weight=190/190 amrap=false rest=90/null at=2030-03-11T09:07:30-07:00 gap=90
+ set "squat" "t1" "5x3+" #3 reps=3/3 weight=180/190 amrap=false rest=90/null at=2030-03-11T09:09:00-07:00 gap=90
+ set "squat" "t1" "5x3+" #4 reps=3/3 weight=180/190 amrap=false rest=90/null at=2030-03-11T09:10:30-07:00 gap=90
+ set "squat" "t1" "5x3+" #5 reps=8/3 weight=180/190 amrap=true rest=90/null at=2030-03-11T09:12:00-07:00 gap=90
+record "s1899475470"
+cardioActive=null
+estimate "bench"=151.666667
+estimate "deadlift"=274.166667
+estimate "ohp"=105
+estimate "squat"=224.2
+margin "squat" "*"=1.090909
+remappedFrom []
+muscles7 ADDUCTORS sets=5 load=2.5
+muscles7 GLUTES sets=5 load=5
+muscles7 LOWER_BACK sets=5 load=2.5
+muscles7 QUADS sets=5 load=5
+musclesAll ADDUCTORS sets=5 load=2.5
+musclesAll GLUTES sets=5 load=5
+musclesAll LOWER_BACK sets=5 load=2.5
+musclesAll QUADS sets=5 load=5
+dayMix 2030-03-11 LIFT sec=1050 share=1 intensity=0.233333
+streak days=0 ended=null meal=false water=false weighIn=false workout=false
+week 2030-03-11 gymSec=1050/0 workouts=1 cardioSec=0/0 cardioSessions=0 stretchSec=0/0 stretches=0 bodyWeight=null/null days=1 lifts=1
+ day 2030-03-11 LIFT sec=1050 share=1 intensity=0.233333
+ lift "squat" "t1" stage="5x3+" first=true
+  now at=2030-03-11T09:04:30-07:00 weight=190 reps=3 e1rm=228 topOnly=false sides=null/null hold=false
+  prev null

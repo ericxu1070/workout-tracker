@@ -26,6 +26,10 @@ const scienceNote =
     'research behind it. Where no study sets the number, the rule says so. '
     'Tap a rule to read its source.';
 
+const _noRaise =
+    'After a missed set and then a lighter one the weight does not go up, '
+    "the app's own choice.";
+
 const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.strength,
@@ -107,7 +111,7 @@ const List<ScienceRule> scienceRules = [
         "GZCLP's stages and resets follow the program as its author wrote it: "
         'a stage passes when its reps add up to its sets × reps. Starting '
         "weights of 85% and 65% of a 5RM come from the same post's reset and "
-        'T2 guidance.',
+        'T2 guidance. $_noRaise',
     source: 'Lefever, GZCL Applications & Adaptations, 2016',
     url: 'https://swoleateveryheight.blogspot.com/2016/02/gzcl-applications-adaptations.html',
   ),
@@ -246,7 +250,7 @@ const List<ScienceRule> scienceRules = [
     group: ScienceGroup.strength,
     rule:
         'The Basic beginner routine adds weight every workout whose 3 sets '
-        'reach 15 reps, and takes 10% off when they fall short.',
+        'reach 15 reps, and takes 10% off when they fall short. $_noRaise',
     source: 'r/Fitness Basic Beginner Routine, The Fitness Wiki',
     url: 'https://thefitness.wiki/routines/r-fitness-basic-beginner-routine/',
   ),
