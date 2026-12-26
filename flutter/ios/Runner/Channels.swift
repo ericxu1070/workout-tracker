@@ -39,14 +39,7 @@ final class Channels {
   func register(_ messenger: FlutterBinaryMessenger) {
     let alarms = FlutterMethodChannel(name: "dev.gzclp.tracker/alarms", binaryMessenger: messenger)
     alarms.setMethodCallHandler { call, result in
-      switch call.method {
-      case "openNotificationSettings", "takeAction":
-        Notices.shared.handle(call, result)
-      default:
-        Notices.queue.async {
-          Notices.shared.handle(call) { value in DispatchQueue.main.async { result(value) } }
-        }
-      }
+      Notices.shared.handle(call) { value in DispatchQueue.main.async { result(value) } }
     }
     Notices.shared.channel = alarms
 
