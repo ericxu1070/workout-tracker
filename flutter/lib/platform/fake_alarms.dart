@@ -1,5 +1,6 @@
 import '../log/app_state.dart';
 import '../remind/habit.dart';
+import '../ui/theme.dart';
 import 'alarms.dart';
 
 /// [Alarms] held in memory for tests: what the phone would show and arm.
@@ -14,6 +15,10 @@ final class FakeAlarms implements Alarms {
   String? next;
   NoticeButton? log;
   NoticeButton? undo;
+
+  /// What the workout and the cardio notice were last drawn in.
+  Palette? workoutColors;
+  Palette? cardioColors;
   bool quickLog = false;
   bool allowed;
 
@@ -41,11 +46,13 @@ final class FakeAlarms implements Alarms {
     String? next,
     NoticeButton? log,
     NoticeButton? undo,
+    Palette? colors,
   ]) async {
     this.workout = workout?.clock == true ? workout : null;
     this.next = this.workout == null ? null : next;
     this.log = log;
     this.undo = undo;
+    workoutColors = colors;
     if (this.workout == null) rest = null;
   }
 
@@ -62,7 +69,10 @@ final class FakeAlarms implements Alarms {
   Future<void> dismissReminder(HabitKind kind) async => dismissed.add(kind);
 
   @override
-  Future<void> syncCardio(CardioRun? run) async => cardio = run;
+  Future<void> syncCardio(CardioRun? run, [Palette? colors]) async {
+    cardio = run;
+    cardioColors = colors;
+  }
 
   @override
   Future<void> syncQuickLog(bool on) async => quickLog = on && allowed;
