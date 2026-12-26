@@ -103,7 +103,10 @@ void main() {
       ),
     );
     final squat = h.state.sessionExercises().first;
-    expect(said(tester), contains('Next set: Squat, 190 lb × 3, 11 sets left, 0 min'));
+    expect(
+      said(tester),
+      contains('Next set: Squat, 190 lb × 3, 11\u00a0sets left, 0 min'),
+    );
     h.wait(600);
     await tester.pump(const Duration(seconds: 1));
     expect(said(tester), contains('10 min'));
