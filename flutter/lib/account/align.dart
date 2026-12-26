@@ -9,7 +9,6 @@ import 'package:flutter/widgets.dart';
 import '../food/food_log.dart';
 import '../ui/components.dart';
 import '../ui/theme.dart';
-import 'landmarks.dart';
 import 'progress_camera.dart' show progressAspect;
 import 'progress_photos.dart' show PhotoAlbum;
 
@@ -141,9 +140,8 @@ const startAnchors = (Offset(0.5, 0.35), Offset(0.5, 0.65));
 /// Steps through [shots], oldest first, for the user to set two points on
 /// each, with the reference photo as a ghost over it: Next and Back keep
 /// the points, Skip leaves the photo unaligned, Done keeps them and closes,
-/// and "Align to this photo" makes the photo the reference. With [find],
-/// Keep fixed places both points on every photo it is sure of, all but
-/// those the user set, which Replace takes too, and leaves the rest
+/// and "Align to this photo" makes the photo the reference. With [automatic]
+/// the app has looked for the points itself, and a photo without any stays
 /// unaligned until the user moves both.
 class AlignEditor extends StatefulWidget {
   const AlignEditor({
@@ -152,7 +150,7 @@ class AlignEditor extends StatefulWidget {
     required this.shots,
     required this.dateOf,
     required this.onClose,
-    this.find,
+    this.automatic = false,
   });
 
   final PhotoAlbum album;
@@ -161,7 +159,7 @@ class AlignEditor extends StatefulWidget {
   final List<Meal> shots;
   final String Function(Meal shot) dateOf;
   final VoidCallback onClose;
-  final FindLandmarks? find;
+  final bool automatic;
 
   @override
   State<AlignEditor> createState() => _AlignEditorState();
@@ -175,13 +173,7 @@ class _AlignEditorState extends State<AlignEditor> {
   /// The points the user moved on this photo.
   final _moved = <int>{};
 
-  /// What the page says until this photo has points.
-  var _unset = _notAligned;
   static const _notAligned = 'Not aligned until you drag 1 and 2.';
-  Fixed? _fixed;
-  int? _placing;
-  var _run = 0;
-  final _changed = <String>{};
 
   File get _file => widget.shots[_at].file;
 
@@ -211,10 +203,9 @@ class _AlignEditorState extends State<AlignEditor> {
 
   void _go(int to, {bool keep = true}) {
     if (!keep) {
-      _changed.add(_file.path);
       widget.album.anchor(_file, null);
+      if (widget.automatic) widget.album.placeFound(_file, null);
     } else {
-      if (!_set && _moved.isNotEmpty) _changed.remove(_file.path);
       _keep();
     }
     if (to >= widget.shots.length) return widget.onClose();
@@ -222,30 +213,29 @@ class _AlignEditorState extends State<AlignEditor> {
     _read();
   }
 
-  /// Whether the points showing are this photo's own. Once Keep fixed has
-  /// run on these photos, one without points has only stand-ins until the
-  /// user moves both; before that, leaving a photo that shows them confirms
-  /// them.
+  /// Whether the points showing are this photo's own. Where the app looks for
+  /// them, one without points has only stand-ins until the user moves both;
+  /// elsewhere, leaving a photo that shows them confirms them.
   bool get _set => _moved.length == 2 || _own;
 
-  bool get _own =>
-      widget.album.anchors(_file) != null ||
-      _size != null &&
-          _fixed == null &&
-          !widget.shots.any((s) => widget.album.passed(s.file));
+  bool get _own => widget.album.anchors(_file) != null || !_looks;
+
+  bool get _looks =>
+      _size == null ||
+      widget.automatic ||
+      widget.shots.any((s) => widget.album.passed(s.file));
 
   void _keep() {
     if (_moved.isEmpty && widget.album.anchors(_file) != null) return;
-    if (_set) widget.album.anchor(_file, _points);
+    if (!_set) return;
+    widget.album.anchor(_file, _points);
+    if (widget.automatic) widget.album.placeFound(_file, null);
   }
 
   void _show(int i) {
     if (i != _at || widget.album.anchors(_file) != null) _moved.clear();
     _at = i;
     _points = _start(i, _points);
-    _unset = _fixed == null || _changed.contains(_file.path)
-        ? _notAligned
-        : '${_fixed!.label} not found. $_notAligned';
   }
 
   /// Moves point [which] by [d] on the frame, never off it. A frame can
@@ -260,61 +250,7 @@ class _AlignEditorState extends State<AlignEditor> {
     );
     _points = which == 1 ? (to, _points.$2) : (_points.$1, to);
     _moved.add(which);
-    _changed.add(_file.path);
   });
-
-  int get _byHand =>
-      widget.shots.where((s) => widget.album.setByHand(s.file)).length;
-
-  FutureOr<Size?> _sizeOf(File photo) =>
-      knownSize(photo) ??
-      photoSize(photo).then<Size?>((s) => s, onError: (_) => null);
-
-  /// Places [fixed]'s points on every photo, then shows the first one left
-  /// without any, or stays put when the user changed a photo meanwhile,
-  /// which keeps that change. A later pick, or leaving, drops one still
-  /// running.
-  Future<void> _place(Fixed fixed, {bool replaceHand = false}) async {
-    final run = ++_run;
-    _changed.clear();
-    setState(() {
-      _fixed = fixed;
-      _placing = 0;
-    });
-    final found = <File, Anchors?>{};
-    for (final (i, shot) in widget.shots.indexed) {
-      final marks = await widget.find!(shot.file, face: fixed == Fixed.face);
-      final points = anchorsFor(fixed, marks);
-      final size = points == null ? null : await _sizeOf(shot.file);
-      if (!mounted || run != _run) return;
-      found[shot.file] =
-          size != null && inFrame(size, points!.$1) && inFrame(size, points.$2)
-          ? points
-          : null;
-      setState(() => _placing = i + 1);
-    }
-    if (_moved.isNotEmpty) _keep();
-    widget.album.anchorAll(found, replaceHand: replaceHand, changed: _changed);
-    final left = widget.shots.indexWhere(
-      (s) => widget.album.anchors(s.file) == null,
-    );
-    setState(() {
-      _placing = null;
-      _show(left < 0 || _changed.isNotEmpty ? _at : left);
-    });
-    _read();
-  }
-
-  String? get _status {
-    final all = widget.shots.length;
-    if (_placing case final n?) return 'Placing points, $n of $all';
-    if (!_set) return _size == null ? null : _unset;
-    if (_fixed == null) return null;
-    final set = widget.shots.where(
-      (s) => s.file.path == _file.path || widget.album.anchors(s.file) != null,
-    );
-    return 'Points on ${set.length} of $all';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -324,7 +260,6 @@ class _AlignEditorState extends State<AlignEditor> {
     final ref = widget.album.reference(widget.shots);
     final last = _at == widget.shots.length - 1;
     final large = MediaQuery.textScalerOf(context).scale(10) > 13;
-    final status = TextStyles.tabularOf(TextStyles.footnote);
     Widget photo(File f) => Image.file(
       f,
       fit: BoxFit.cover,
@@ -397,46 +332,16 @@ class _AlignEditorState extends State<AlignEditor> {
             color: p.fg2,
           ),
         ),
-        if (widget.find != null)
+        if (_size != null && _looks)
           Padding(
-            padding: const EdgeInsets.fromLTRB(Space.lg, Space.sm, Space.lg, 0),
-            child: Wrap(
-              spacing: Space.md,
-              runSpacing: Space.sm,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Dropdown<Fixed?>(
-                  label: 'Keep fixed',
-                  text: _fixed?.label ?? 'Keep fixed',
-                  options: [for (final f in Fixed.values) (f, f.label)],
-                  selected: _fixed,
-                  onPick: (f) => _place(f!),
-                  active: _fixed != null,
-                ),
-                if (_status case final s?)
-                  Semantics(
-                    liveRegion: _placing == null,
-                    child: Stack(
-                      children: [
-                        // Holds the photo still while a drag changes the text.
-                        if (_placing == null && _size != null && !_own)
-                          Visibility(
-                            visible: false,
-                            maintainSize: true,
-                            maintainAnimation: true,
-                            maintainState: true,
-                            child: Txt(_unset, status),
-                          ),
-                        Txt(s, status, color: p.fg2),
-                      ],
-                    ),
-                  ),
-                if (_fixed case final f? when _placing == null && _byHand > 0)
-                  SmallPill(
-                    'Replace $_byHand set by hand',
-                    () => _place(f, replaceHand: true),
-                  ),
-              ],
+            padding: const EdgeInsets.fromLTRB(Space.lg, Space.xs, Space.lg, 0),
+            // Holds the photo still when a drag takes the text away.
+            child: Visibility(
+              visible: !_set,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: Txt(_notAligned, TextStyles.footnote, color: p.fg2),
             ),
           ),
         large ? image : Expanded(child: image),

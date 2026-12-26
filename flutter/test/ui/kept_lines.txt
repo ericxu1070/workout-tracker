@@ -11,6 +11,7 @@ empty: No lifts in common yet
 value: ${_format.label} cannot hold this number. ${_format.takes}
 value: A group has that name.
 empty: No sessions yet
+value: Not aligned
 value: Not set
 value: Later that day, not counted
 label: Lifts
