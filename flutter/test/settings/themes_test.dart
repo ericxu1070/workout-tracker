@@ -43,7 +43,7 @@ void main() {
       mode: prefs.Mode.dark,
       tint: prefs.Tint.graphite,
     );
-    expect(store.get<String>('tint'), 'Graphite');
+    expect(store['tint'], 'Graphite');
     expect(Tint.graphite.label, 'Azure');
   });
 
