@@ -265,27 +265,30 @@ class _GalleryState extends State<Gallery> {
             _section('Sheet', [
               SizedBox(
                 height: MediaQuery.textScalerOf(context).scale(340),
-                child: ClipRect(
-                  child: Stack(
-                    children: [
-                      Positioned.fill(child: ColoredBox(color: p.bg)),
-                      Sheet(
-                        visible: _sheet,
-                        onDismiss: () => setState(() => _sheet = false),
-                        children: [
-                          const SheetTitle(
-                            'End workout?',
-                            body: '3 sets not logged',
-                          ),
-                          PillPair(
-                            'Resume workout',
-                            () => setState(() => _sheet = false),
-                            'End workout',
-                            noop,
-                          ),
-                        ],
-                      ),
-                    ],
+                child: Semantics(
+                  container: true,
+                  child: ClipRect(
+                    child: Stack(
+                      children: [
+                        Positioned.fill(child: ColoredBox(color: p.bg)),
+                        Sheet(
+                          visible: _sheet,
+                          onDismiss: () => setState(() => _sheet = false),
+                          children: [
+                            const SheetTitle(
+                              'End workout?',
+                              body: '3 sets not logged',
+                            ),
+                            PillPair(
+                              'Resume workout',
+                              () => setState(() => _sheet = false),
+                              'End workout',
+                              noop,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

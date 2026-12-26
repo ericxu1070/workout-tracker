@@ -244,6 +244,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
+    final date = '${monthNames[today.month - 1]} ${today.day}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -259,15 +260,17 @@ class _Header extends StatelessWidget {
             IconButton(Glyph.settings, 'Settings', onSettings, tint: p.fg2),
           ],
         ),
-        BesideOrUnder(
-          lead: Semantics(
-            header: true,
-            child: Txt(
-              '${monthNames[today.month - 1]} ${today.day}',
-              TextStyles.largeTitle,
+        LayoutBuilder(
+          builder: (context, box) => BesideOrUnder(
+            lead: Semantics(
+              header: true,
+              child: Txt(
+                date,
+                fitWords(context, date, TextStyles.largeTitle, box.maxWidth),
+              ),
             ),
+            trail: _Known(known, _StreakChip(streak, log)),
           ),
-          trail: _Known(known, _StreakChip(streak, log)),
         ),
       ],
     );

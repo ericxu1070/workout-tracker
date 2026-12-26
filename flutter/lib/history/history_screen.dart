@@ -361,7 +361,7 @@ class _HistoryScreenState extends State<HistoryScreen>
                                           const SizedBox(height: Space.sm),
                                         Semantics(
                                           header: true,
-                                          child: Txt(
+                                          child: FitTxt(
                                             'Progress',
                                             TextStyles.largeTitle,
                                           ),

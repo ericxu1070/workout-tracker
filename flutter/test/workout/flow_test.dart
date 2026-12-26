@@ -346,7 +346,7 @@ void main() {
     await tester.tapAt(at);
     await tester.tapAt(at);
     await tester.pump();
-    expect(find.bySemanticsLabel('Clear Squat set 1'), findsOneWidget);
+    expect(find.text('How was that set?', findRichText: true), findsOneWidget);
     await tester.tapAt(at);
     expect(clock.elapsedMilliseconds, lessThan(400));
     await tester.pump(const Duration(milliseconds: 100));
