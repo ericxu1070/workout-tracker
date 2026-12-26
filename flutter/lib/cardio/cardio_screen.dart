@@ -252,20 +252,22 @@ class _CardioScreenState extends State<CardioScreen> {
         ),
         if (_picking case final mode?)
           Positioned.fill(
-            child: PopScope(
-              canPop: false,
-              onPopInvokedWithResult: (didPop, _) {
-                if (!didPop) _picked(null);
-              },
-              child: ActivitiesScreen(
-                state: widget.state,
-                title: switch (mode) {
-                  _Picking.log => 'Log past session',
-                  _Picking.change => 'Activity',
-                  _Picking.start => 'Start cardio',
+            child: BlockSemantics(
+              child: PopScope(
+                canPop: false,
+                onPopInvokedWithResult: (didPop, _) {
+                  if (!didPop) _picked(null);
                 },
-                onBack: () => _picked(null),
-                onPick: _picked,
+                child: ActivitiesScreen(
+                  state: widget.state,
+                  title: switch (mode) {
+                    _Picking.log => 'Log past session',
+                    _Picking.change => 'Activity',
+                    _Picking.start => 'Start cardio',
+                  },
+                  onBack: () => _picked(null),
+                  onPick: _picked,
+                ),
               ),
             ),
           ),
@@ -796,23 +798,22 @@ class CardioStopSheet extends StatelessWidget {
             children: [
               ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: Sizes.tapTarget),
-                child: Row(
-                  children: [
-                    Txt('Activity', TextStyles.body),
-                    const SizedBox(width: Space.md),
-                    Expanded(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: _accent(
-                          context,
-                          s.run.name,
-                          'Change activity',
-                          onActivity,
-                          style: TextStyles.headline,
-                        ),
+                child: LayoutBuilder(
+                  builder: (context, box) => BesideOrUnder(
+                    lead: Txt('Activity', TextStyles.body),
+                    trail: _accent(
+                      context,
+                      s.run.name,
+                      'Change activity',
+                      onActivity,
+                      style: fitLabels(
+                        context,
+                        [s.run.name],
+                        TextStyles.headline,
+                        box.maxWidth,
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
               Row(

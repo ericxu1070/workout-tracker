@@ -5,7 +5,9 @@ import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/ui/components.dart' show Tab;
 
 import '../app/shell_test.dart' show weighed;
+import '../cardio/fixtures.dart' as cardio;
 import '../onboarding/harness.dart';
+import '../stretch_ui/harness.dart' as plain;
 import '../workout/harness.dart' as workout;
 
 /// What a screen reader can reach. An overlay's child whose portal is not in
@@ -100,6 +102,25 @@ void main() {
     expect(sheet.length, lessThan(page.length));
     expect(sheet, isNot(contains('Back')));
     await tester.pumpWidget(const SizedBox());
+    semantics.dispose();
+  });
+
+  testWidgets('the activity picker over Cardio is reached alone', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final log = cardio.Recorder(() => cardio.now, cardio.cardioSeed);
+    await tester.pumpWidget(plain.app(cardio.cardio(log)));
+    await settle(tester);
+    final page = reached(tester);
+    await tapText(tester, 'Start cardio');
+    await settle(tester);
+    final picker = reached(tester);
+    expect(picker, contains('Search'));
+    expect(picker, isNot(contains('This week')));
+    await tester.tap(find.bySemanticsLabel('Back').last);
+    await settle(tester);
+    expect(reached(tester), page);
     semantics.dispose();
   });
 }
