@@ -10,6 +10,10 @@ const alarmsChannel = MethodChannel('dev.gzclp.tracker/alarms');
 /// rest belongs to, or the gym pass.
 enum NoticeAction { logWeight, logFood, stopCardio, openWorkout, openPass }
 
+/// A button on the workout notification: what it says, and the [tap] it sends
+/// back to the app, which names the one set it is about.
+typedef NoticeButton = ({String label, String tap});
+
 /// The phone's notifications and alarms, posted by the Android app even
 /// while the Flutter engine is not running.
 abstract interface class Alarms {
@@ -22,8 +26,14 @@ abstract interface class Alarms {
 
   /// Shows the silent workout notification for [workout] while it runs on
   /// a clock, its time so far, its [next] set and any rest counting down;
-  /// clears it, and its rest, for null or a top-sets session.
-  Future<void> syncWorkout(ActiveSession? workout, [String? next]);
+  /// clears it, and its rest, for null or a top-sets session. [log] and
+  /// [undo] are its buttons.
+  Future<void> syncWorkout(
+    ActiveSession? workout, [
+    String? next,
+    NoticeButton? log,
+    NoticeButton? undo,
+  ]);
 
   /// Replaces the times [kind]'s reminder posts at, each within a 10 minute
   /// window: local date-times, read in the phone's zone when armed, so a
@@ -93,17 +103,23 @@ final class ChannelAlarms implements Alarms {
       channel.invokeMethod('cancelRest', {'label': label});
 
   @override
-  Future<void> syncWorkout(ActiveSession? workout, [String? next]) =>
-      channel.invokeMethod(
-        'syncWorkout',
-        workout == null || !workout.clock
-            ? <String, Object?>{}
-            : {
-                'title': workout.day.title,
-                'start': workout.startedAt.epochSecond * 1000,
-                'next': ?next,
-              },
-      );
+  Future<void> syncWorkout(
+    ActiveSession? workout, [
+    String? next,
+    NoticeButton? log,
+    NoticeButton? undo,
+  ]) => channel.invokeMethod(
+    'syncWorkout',
+    workout == null || !workout.clock
+        ? <String, Object?>{}
+        : {
+            'title': workout.day.title,
+            'start': workout.startedAt.epochSecond * 1000,
+            'next': ?next,
+            for (final (name, b) in [('log', log), ('undo', undo)])
+              if (b != null) name: {'label': b.label, 'tap': b.tap},
+          },
+  );
 
   @override
   Future<void> scheduleReminder(HabitKind kind, List<DateTime> times) =>
