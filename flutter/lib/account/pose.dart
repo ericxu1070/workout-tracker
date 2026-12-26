@@ -42,29 +42,23 @@ typedef _Face = ({
   double sure,
 });
 
-/// [FindLandmarks] by the MoveNet and BlazeFace models the app carries; a
-/// photo it cannot read shows no one.
+/// [FindLandmarks] by the MoveNet and BlazeFace models the app carries.
 Future<Map<String, Landmark>> findLandmarks(
   File photo, {
   required bool face,
 }) async {
+  final codec = await ui.instantiateImageCodec(await photo.readAsBytes());
+  final image = (await codec.getNextFrame()).image;
+  codec.dispose();
   try {
-    final codec = await ui.instantiateImageCodec(await photo.readAsBytes());
-    final image = (await codec.getNextFrame()).image;
-    codec.dispose();
-    try {
-      final body = await _body(image);
-      return {
-        for (final MapEntry(:key, value: (at, sure))
-            in (face ? await _eyes(image, body) : body).entries)
-          key: (Offset(at.dx / image.width, at.dy / image.height), sure),
-      };
-    } finally {
-      image.dispose();
-    }
-  } on Object catch (e) {
-    debugPrint('Landmarks not read: $e');
-    return const {};
+    final body = await _body(image);
+    return {
+      for (final MapEntry(:key, value: (at, sure))
+          in (face ? await _eyes(image, body) : body).entries)
+        key: (Offset(at.dx / image.width, at.dy / image.height), sure),
+    };
+  } finally {
+    image.dispose();
   }
 }
 

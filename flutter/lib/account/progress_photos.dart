@@ -103,9 +103,8 @@ final class PhotoAlbum with ChangeNotifier {
     } on Object {
       _frames.clear();
     }
-    try {
-      for (final MapEntry(:key, :value)
-          in (json['anchors'] as Map<String, Object?>? ?? {}).entries) {
+    if (json['anchors'] case final Map<String, Object?> all) {
+      for (final MapEntry(:key, :value) in all.entries) {
         if (value case [
           final num x1,
           final num y1,
@@ -118,22 +117,17 @@ final class PhotoAlbum with ChangeNotifier {
           );
         }
       }
-      _references.addAll([
-        for (final r in json['references'] as List<Object?>? ?? [])
-          r! as String,
-      ]);
-      _found.addAll([
-        for (final f in json['found'] as List<Object?>? ?? []) f! as String,
-      ]);
-      _passed.addAll([
-        for (final f in json['passed'] as List<Object?>? ?? []) f! as String,
-      ]);
-    } on Object {
-      _anchors.clear();
-      _found.clear();
-      _passed.clear();
-      _references.clear();
     }
+    for (final (names, key) in [
+      (_references, 'references'),
+      (_found, 'found'),
+      (_passed, 'passed'),
+    ]) {
+      if (json[key] case final List<Object?> all) {
+        names.addAll(all.whereType<String>());
+      }
+    }
+    _settled = json.isEmpty || json['settled'] == true;
   }
 
   static const version = 2;
@@ -147,6 +141,9 @@ final class PhotoAlbum with ChangeNotifier {
   final _references = <String>{};
   final _found = <String>{};
   final _passed = <String>{};
+
+  /// Whether [_settle] ran on this album.
+  late bool _settled;
   var _version = version;
   var _renaming = false;
 
@@ -233,7 +230,9 @@ final class PhotoAlbum with ChangeNotifier {
           (a) => a == GalleryAccess.full,
           onError: (_) => false,
         );
-    if (!await photos.load() || !full || _renaming) return;
+    if (!await photos.load() || _renaming) return;
+    _settle();
+    if (!full) return;
     if (shelf.inner.items.isEmpty) return;
     final keep = {
       for (final s in photos.shelf.items) _name(s.file),
@@ -255,6 +254,29 @@ final class PhotoAlbum with ChangeNotifier {
     _found.removeWhere((k) => !keep.contains(k));
     _passed.removeWhere((k) => !keep.contains(k));
     if (count() != before) _save();
+  }
+
+  /// Once per album: in a group of one of the five names that the user aligned
+  /// by hand before the app found points in it, passes the photos already there
+  /// that have none, so only new ones are looked at.
+  void _settle() {
+    if (_settled) return;
+    for (final g in _groups.where((g) => Fixed.named(g.name) != null)) {
+      final key = _key(_folder(g.id));
+      final names = {
+        for (final s in of(g.id)) _name(s.file),
+        for (final u in photos.shelf.unseen)
+          if (_key(u.folder) == key) u.name,
+      };
+      if (names.any(_found.contains)) continue;
+      final (placed, bare) = (
+        names.where(_anchors.containsKey),
+        names.where((n) => !_anchors.containsKey(n)),
+      );
+      if (placed.any((n) => !_passed.contains(n))) _passed.addAll(bare);
+    }
+    _settled = true;
+    _save();
   }
 
   int get _next => _groups.fold(0, (m, g) => math.max(m, g.id)) + 1;
@@ -316,7 +338,7 @@ final class PhotoAlbum with ChangeNotifier {
   bool setByHand(File photo) =>
       _anchors.containsKey(_name(photo)) && !_found.contains(_name(photo));
 
-  /// Whether [anchorAll] has looked for [photo]'s points, found or not.
+  /// Whether the app has looked for [photo]'s points, found or not.
   bool passed(File photo) => _passed.contains(_name(photo));
 
   /// Keeps [to] as [photo]'s points, set by hand unless they are the ones it
@@ -332,42 +354,67 @@ final class PhotoAlbum with ChangeNotifier {
     _save();
   }
 
-  /// Keeps the points found on each photo of [found], and leaves one with
-  /// none unaligned. A photo set by hand keeps its points unless
-  /// [replaceHand] and some were found; one the user set or skipped, in
-  /// [changed] by path, stays as it is. The rest of these photos' groups lose
-  /// points found earlier, so all found in a group are of the same parts.
-  void anchorAll(
-    Map<File, Anchors?> found, {
-    bool replaceHand = false,
-    Set<String> changed = const {},
-  }) {
-    for (final MapEntry(key: photo, value: to) in found.entries) {
-      _passed.add(_name(photo));
-      if (changed.contains(photo.path) && !_found.contains(_name(photo))) {
-        continue;
-      }
-      if (setByHand(photo) && (!replaceHand || to == null)) continue;
-      if (to == null) {
-        _anchors.remove(_name(photo));
-        _found.remove(_name(photo));
-      } else {
-        _anchors[_name(photo)] = to;
-        _found.add(_name(photo));
-      }
-    }
-    final looked = {for (final f in found.keys) _name(f)};
-    for (final g in [null, for (final g in _groups) g.id]) {
-      final names = {for (final s in of(g)) _name(s.file)};
-      if (names.any(looked.contains)) {
-        names.difference(looked).forEach(_dropFound);
-      }
+  /// The part [group]'s photos align by without a question, from its name;
+  /// null for a name of the user's own.
+  Fixed? fixedIn(int? group) =>
+      switch (_groups.where((g) => g.id == group).firstOrNull) {
+        final g? => Fixed.named(g.name),
+        null => null,
+      };
+
+  /// [group]'s photos whose points the user set without the app having looked
+  /// there first, so they can mark other places than the app's do.
+  List<File> ownPoints(int? group) => [
+    for (final s in of(group))
+      if (setByHand(s.file) && !passed(s.file) && !missing(s.file)) s.file,
+  ];
+
+  /// A photo of [group] whose points the app found, or null.
+  File? found(int? group) =>
+      of(group)
+          .map((s) => s.file)
+          .where((f) => _found.contains(_name(f)) && !missing(f))
+          .firstOrNull;
+
+  /// [group]'s photos to look for points on, newest first.
+  List<Meal> toPlace(int? group) => [
+    if (_settled && fixedIn(group) != null)
+      for (final s in of(group).reversed)
+        if (!passed(s.file) && anchors(s.file) == null && !missing(s.file)) s,
+  ];
+
+  /// Keeps [to] as the points found on [photo], or with null that none were;
+  /// points it has stay.
+  void placeFound(File photo, Anchors? to) {
+    _passed.add(_name(photo));
+    if (to != null && anchors(photo) == null) {
+      _anchors[_name(photo)] = to;
+      _found.add(_name(photo));
     }
     _save();
   }
 
-  void _dropFound(String name) {
-    if (_found.remove(name)) _anchors.remove(name);
+  /// Forgets what the app found on the photos [names], so it looks again, and
+  /// returns it; points set by hand stay.
+  Map<String, Anchors> _dropFound(Iterable<String> names) {
+    final dropped = <String, Anchors>{};
+    for (final n in names) {
+      _passed.remove(n);
+      if (!_found.remove(n)) continue;
+      if (_anchors.remove(n) case final a?) dropped[n] = a;
+    }
+    return dropped;
+  }
+
+  /// Gives the photos [names] that did not move after all what [_dropFound]
+  /// took from them.
+  void _giveBack(Map<String, Anchors> dropped, Set<String> names) {
+    for (final MapEntry(:key, :value) in dropped.entries) {
+      if (!names.contains(key) || _anchors.containsKey(key)) continue;
+      _anchors[key] = value;
+      _found.add(key);
+      _passed.add(key);
+    }
   }
 
   /// The photo of [shots] the others align to: the one made the reference
@@ -494,6 +541,12 @@ final class PhotoAlbum with ChangeNotifier {
         if (_folderOf(s) != to) ...s.photos,
       if (chosen(id) case final t? when _folder(id) != to) t,
     ];
+    final part = Fixed.named(name);
+    final again = part != null && part != fixedIn(id)
+        ? {for (final s in of(id)) _name(s.file)}
+        : <String>{};
+    final dropped = _dropFound(again);
+    if (again.isNotEmpty) _save();
     _renaming = true;
     var moved = false;
     try {
@@ -507,6 +560,10 @@ final class PhotoAlbum with ChangeNotifier {
     if (moved) {
       final i = _groups.indexWhere((g) => g.id == id);
       _groups[i] = (id: id, name: name.trim());
+      _dropFound(again);
+      _save();
+    } else if (dropped.isNotEmpty) {
+      _giveBack(dropped, {for (final s in of(id)) _name(s.file)});
       _save();
     }
     sync();
@@ -519,7 +576,7 @@ final class PhotoAlbum with ChangeNotifier {
   }
 
   /// Moves [shots] into [group], or with null out of every group; one new to
-  /// it loses points found, not set by hand, on the photos it was with.
+  /// it loses points the app found, not those set by hand.
   Future<bool> moveTo(List<Meal> shots, int? group) async {
     final to = _folder(group);
     final before = {for (final s in of(group)) _name(s.file)};
@@ -527,6 +584,13 @@ final class PhotoAlbum with ChangeNotifier {
       for (final s in shots)
         if (_folderOf(s) != to) s,
     ];
+    final fresh = {
+      for (final s in shots)
+        for (final f in s.photos)
+          if (!before.contains(_name(f))) _name(f),
+    };
+    final dropped = _dropFound(fresh);
+    if (fresh.isNotEmpty) _save();
     final moved = moving.isEmpty || await photos.move(moving, to);
     final there = {
       for (final s in photos.shelf.items)
@@ -535,8 +599,9 @@ final class PhotoAlbum with ChangeNotifier {
     for (final f in [for (final s in shots) ...s.photos]) {
       if (!there.contains(_name(f))) continue;
       _of.remove(_name(f));
-      if (!before.contains(_name(f))) _dropFound(_name(f));
     }
+    _dropFound(fresh.where(there.contains));
+    _giveBack(dropped, fresh.difference(there));
     _save();
     return moved;
   }
@@ -605,6 +670,7 @@ final class PhotoAlbum with ChangeNotifier {
           'references': [..._references],
           'found': [..._found],
           'passed': [..._passed],
+          'settled': _settled,
         }),
         flush: true,
       );
@@ -734,8 +800,13 @@ class _ProgressScreenState extends State<ProgressScreen>
     super.initState();
     _album.sync();
     _album.photos.addListener(_changed);
-    unawaited(_album.load());
+    _load();
     _readSizes();
+  }
+
+  Future<void> _load() async {
+    await _album.load();
+    if (mounted) _changed();
   }
 
   Future<void> _readSizes() async {
@@ -775,6 +846,88 @@ class _ProgressScreenState extends State<ProgressScreen>
       if (_group == null && _shots.isEmpty && _deleted == null) _toGroups();
     });
     _readSizes();
+    _alignNew();
+  }
+
+  bool _unaligned(Meal shot) =>
+      _album.fixedIn(_group) != null &&
+      (_album.passed(shot.file) || _unread.contains(shot.file.path)) &&
+      _album.anchors(shot.file) == null;
+
+  /// Photos the search failed on, to be looked at again when their group
+  /// opens next.
+  final _unread = <String>{};
+
+  Future<void>? _finding;
+
+  /// The search on the one photo [_finding] is at.
+  Future<void>? _looking;
+
+  /// Places the points on the open group's photos that have none, one after
+  /// another, while Align is not open.
+  Future<void> _alignNew() =>
+      _finding ??= _findPoints().whenComplete(() => _finding = null);
+
+  Future<void> _findPoints() async {
+    final find = widget.findLandmarks;
+    if (find == null) return;
+    final parts = <(int?, Fixed), Fixed?>{};
+    final tried = <String>{};
+    while (mounted && !_aligning) {
+      final group = _group;
+      final shot = _album
+          .toPlace(group)
+          .where((s) => !tried.contains(s.file.path))
+          .where((s) => !_unread.contains(s.file.path))
+          .firstOrNull;
+      if (shot == null) return;
+      tried.add(shot.file.path);
+      await (_looking = _still(() async {
+        final file = _now(shot).file;
+        final named = _album.fixedIn(group);
+        if (named == null) return;
+        final Anchors? points;
+        try {
+          if (!parts.containsKey((group, named))) {
+            parts[(group, named)] = await _partIn(group, named, find);
+          }
+          final part = parts[(group, named)];
+          points = part == null
+              ? null
+              : anchorsFor(part, await find(file, face: part == Fixed.face));
+        } on Object catch (e) {
+          debugPrint('Landmarks not read: $e');
+          tried.remove(shot.file.path);
+          if (mounted) setState(() => _unread.add(file.path));
+          return;
+        }
+        final size = points == null
+            ? null
+            : await photoSize(file).then<Size?>((s) => s, onError: (_) => null);
+        if (!mounted || _aligning || _album.fixedIn(group) != named) return;
+        if (!_album.toPlace(group).any((s) => s.file.path == file.path)) return;
+        final inside =
+            size != null &&
+            inFrame(size, points!.$1) &&
+            inFrame(size, points.$2);
+        _album.placeFound(file, inside ? points : null);
+        setState(() {});
+      }));
+    }
+  }
+
+  /// The part to align [group]'s photos by: the one the app found there, else
+  /// [named]; null when points the user set there mark other places, which a
+  /// photo aligned by [named] would jump against.
+  Future<Fixed?> _partIn(int? group, Fixed named, FindLandmarks find) async {
+    if (_album.found(group) case final f?) {
+      return partOf(f, _album.anchors(f)!, named, find);
+    }
+    for (final f in _album.ownPoints(group)) {
+      final same = await marks(named, f, _album.anchors(f)!, find);
+      if (same != null) return same ? named : null;
+    }
+    return named;
   }
 
   void _toGroups() {
@@ -850,7 +1003,9 @@ class _ProgressScreenState extends State<ProgressScreen>
     _page = null;
     _selected = null;
     _note = null;
+    _unread.clear();
     _readSizes();
+    _alignNew();
   });
 
   Future<void> _saveName(({int? id, String name, List<Meal>? shots}) n) async {
@@ -1002,6 +1157,7 @@ class _ProgressScreenState extends State<ProgressScreen>
 
   Future<void> _shot(File shot) async {
     final thumbnail = _forThumbnail;
+    final group = _group;
     setState(() {
       _shooting = false;
       _forThumbnail = false;
@@ -1009,17 +1165,27 @@ class _ProgressScreenState extends State<ProgressScreen>
     if (thumbnail) return _choose(_group!, shot);
     var saved = true;
     try {
-      await _album.add(_group, shot, widget.now());
+      await _album.add(group, shot, widget.now());
     } on Object {
       saved = false;
       if (mounted) _say('Photo not saved.', bad: true);
     }
     if (!mounted) return;
-    _on = null;
+    if (_group == group) _on = null;
     _changed();
-    if (!saved || _film.length < 2 || !Motion.on(context)) return;
+    if (!saved || _group != group) return;
+    final at = _shots.firstOrNull?.at;
+    bool waits() => switch (_album.toPlace(group).firstOrNull) {
+      final s? => s.at == at && !_unread.contains(s.file.path),
+      null => false,
+    };
+    while (mounted && _group == group && _finding != null && waits()) {
+      await _looking;
+    }
+    if (!mounted || _film.length < 2 || !Motion.on(context)) return;
     await readSizes(_film);
-    if (mounted && !_covered && !_menu && !_sharing) _play(auto: true);
+    if (!mounted || _group != group || _covered || _menu || _sharing) return;
+    _play(auto: true);
   }
 
   /// Moves [shots] into the group [to] names, made first when it has no id.
@@ -1161,9 +1327,16 @@ class _ProgressScreenState extends State<ProgressScreen>
     _t = _slot * at;
   });
 
+  /// The photo Align opens on: the one showing when it is not aligned, else
+  /// the first.
+  var _alignFrom = 0;
+
   void _align() => setState(() {
+    final film = _film;
+    final shown = film.isEmpty ? 0 : _at(film);
+    _alignFrom = film.isNotEmpty && _unaligned(film[shown]) ? shown : 0;
     _halt();
-    _kept = _film.reversed.toList();
+    _kept = film.reversed.toList();
     _aligning = true;
     _shots = _list();
   });
@@ -1280,6 +1453,7 @@ class _ProgressScreenState extends State<ProgressScreen>
       _forThumbnail = false;
     } else if (_aligning) {
       _leave();
+      _alignNew();
     } else if (_comparing) {
       _leave();
     } else if (_viewing != null) {
@@ -1387,9 +1561,12 @@ class _ProgressScreenState extends State<ProgressScreen>
               child: AlignEditor(
                 album: _album,
                 shots: film,
+                start: _alignFrom,
                 dateOf: _dateOf,
                 onClose: _back,
-                find: widget.findLandmarks,
+                automatic:
+                    widget.findLandmarks != null &&
+                    _album.fixedIn(_group) != null,
               ),
             ),
           if (_shooting)
@@ -1687,7 +1864,7 @@ class _ProgressScreenState extends State<ProgressScreen>
       onSurface: onSurface,
       onChanged: () {
         setState(() => _access = false);
-        _album.load();
+        _load();
       },
     ),
     null => null,
@@ -1781,7 +1958,9 @@ class _ProgressScreenState extends State<ProgressScreen>
                   ],
                 ),
                 if (_note case final n?)
-                  Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2),
+                  Txt(n, TextStyles.footnote, color: _noteBad ? p.red : p.fg2)
+                else if (!playing && _unaligned(shot))
+                  Txt('Not aligned', TextStyles.footnote, color: p.fg2),
                 if (showsNote && widget.gallery != null)
                   Align(
                     alignment: AlignmentDirectional.centerStart,
