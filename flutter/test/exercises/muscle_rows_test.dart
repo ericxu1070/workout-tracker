@@ -299,7 +299,7 @@ void main() {
               expect(p.didExceedMaxLines, isFalse, reason: at);
               expect(
                 p.getMinIntrinsicWidth(double.infinity),
-                lessThanOrEqualTo(p.size.width + 0.5),
+                lessThanOrEqualTo(p.size.width + 0.01),
                 reason: '"${p.text.toPlainText()}" $at',
               );
             }

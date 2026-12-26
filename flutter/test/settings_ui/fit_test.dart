@@ -85,7 +85,7 @@ Future<void> sweep(WidgetTester tester, Host host, WidgetBuilder page) async {
           expect(p.didExceedMaxLines, isFalse, reason: 'cut: $why');
           expect(
             p.getMinIntrinsicWidth(double.infinity),
-            lessThanOrEqualTo(p.size.width + 0.5),
+            lessThanOrEqualTo(p.size.width + 0.01),
             reason: 'word broken: $why',
           );
           final scroll = e.findAncestorWidgetOfExactType<Scrollable>();

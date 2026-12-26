@@ -282,7 +282,7 @@ class ToggleRow extends StatelessWidget {
     first: first,
     glyph: glyph,
     children: [
-      Expanded(child: Txt(label, TextStyles.body)),
+      Expanded(child: FitTxt(label, TextStyles.body)),
       const SizedBox(width: Space.sm),
       Toggle(on, spoken, onChange),
     ],
@@ -342,12 +342,12 @@ class StepRow extends StatelessWidget {
     );
     final lead = glyph == null ? 0.0 : Sizes.icon + Space.sm;
     final named = switch (glyph) {
-      null => Txt(label, TextStyles.body),
+      null => FitTxt(label, TextStyles.body),
       final g => Row(
         spacing: Space.sm,
         children: [
           GlyphIcon(g, color: RepsilonTheme.of(context).fg2),
-          Expanded(child: Txt(label, TextStyles.body)),
+          Expanded(child: FitTxt(label, TextStyles.body)),
         ],
       ),
     };
@@ -421,12 +421,23 @@ class TimeRow extends StatelessWidget {
     first: false,
     onTap: onTap,
     children: [
-      Expanded(child: _tagged(Txt(label, TextStyles.body), tag)),
-      const SizedBox(width: Space.sm),
-      Txt(
-        Fmt.clockTime(minutes ~/ 60, minutes % 60),
-        TextStyles.tabularOf(TextStyles.body),
-        color: RepsilonTheme.of(context).accent,
+      Expanded(
+        child: LayoutBuilder(
+          builder: (context, box) => BesideOrUnder(
+            lead: _tagged(
+              Txt(
+                label,
+                fitWords(context, label, TextStyles.body, box.maxWidth),
+              ),
+              tag,
+            ),
+            trail: Txt(
+              Fmt.clockTime(minutes ~/ 60, minutes % 60),
+              TextStyles.tabularOf(TextStyles.body),
+              color: RepsilonTheme.of(context).accent,
+            ),
+          ),
+        ),
       ),
     ],
   );

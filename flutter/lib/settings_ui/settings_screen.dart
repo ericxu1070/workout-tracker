@@ -686,29 +686,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
             first: true,
             onTap: model.chooseFolder,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Txt('Folder', TextStyles.body),
-                    if (status case final s?)
-                      Txt(
-                        s,
-                        TextStyles.footnote,
-                        color: error != null ? p.red : p.fg2,
+              if (folder == null)
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, box) => BesideOrUnder(
+                      lead: Txt(
+                        'Folder',
+                        fitWords(
+                          context,
+                          'Folder',
+                          TextStyles.body,
+                          box.maxWidth,
+                        ),
                       ),
-                  ],
+                      trail: Txt('Choose', TextStyles.body, color: p.accent),
+                    ),
+                  ),
+                )
+              else ...[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FitTxt('Folder', TextStyles.body),
+                      if (status case final s?)
+                        Txt(
+                          s,
+                          TextStyles.footnote,
+                          color: error != null ? p.red : p.fg2,
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: Space.lg),
-              Flexible(
-                child: Txt(
-                  folder ?? 'Choose',
-                  TextStyles.body,
-                  color: folder == null ? p.accent : p.fg2,
-                  maxLines: 1,
+                const SizedBox(width: Space.lg),
+                Flexible(
+                  child: Txt(
+                    folder,
+                    TextStyles.body,
+                    color: p.fg2,
+                    maxLines: 1,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
           if (!model.state.started || refused)

@@ -369,7 +369,9 @@ class _StreakChipState extends State<_StreakChip> {
                           widget.log[m]!();
                         },
                         children: [
-                          Expanded(child: Txt(_names[m]!.$1, TextStyles.body)),
+                          Expanded(
+                            child: FitTxt(_names[m]!.$1, TextStyles.body),
+                          ),
                           GlyphIcon(
                             Glyph.chevronRight,
                             color: p.fg3,
@@ -756,14 +758,24 @@ class _Row extends StatelessWidget {
       glyph: glyph,
       children: [
         Expanded(
-          child: BesideOrUnder(
-            lead: Padding(
-              padding: const EdgeInsetsDirectional.only(end: Space.md),
-              child: Txt(label, TextStyles.body),
-            ),
-            trail: _Known(
-              known,
-              Txt(value, TextStyles.tabularOf(TextStyles.body), color: p.fg2),
+          child: LayoutBuilder(
+            builder: (context, box) => BesideOrUnder(
+              lead: Padding(
+                padding: const EdgeInsetsDirectional.only(end: Space.md),
+                child: Txt(
+                  label,
+                  fitWords(
+                    context,
+                    label,
+                    TextStyles.body,
+                    box.maxWidth - Space.md,
+                  ),
+                ),
+              ),
+              trail: _Known(
+                known,
+                Txt(value, TextStyles.tabularOf(TextStyles.body), color: p.fg2),
+              ),
             ),
           ),
         ),

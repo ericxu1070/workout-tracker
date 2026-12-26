@@ -28,7 +28,7 @@ void expectWords(Finder at, String why) {
     final p = e.renderObject! as RenderParagraph;
     expect(
       p.getMinIntrinsicWidth(double.infinity),
-      lessThanOrEqualTo(p.size.width + 0.5),
+      lessThanOrEqualTo(p.size.width + 0.01),
       reason: '"${p.text.toPlainText()}" on $why',
     );
   }
