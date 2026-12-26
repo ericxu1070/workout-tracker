@@ -752,6 +752,7 @@ final class Pages {
       onBody: model.prefs.profileBody || !model.prefs.profileDue
           ? null
           : () => settings.push(context, (_) => ProfileBodyPage(model: model)),
+      onNewSplit: () => settings.buildProgram(context),
     ),
   );
 
