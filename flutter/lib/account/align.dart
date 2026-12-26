@@ -137,7 +137,7 @@ Size? knownSize(File photo) => _known[photo.path];
 /// Where each points marker starts on a photo no earlier one has placed.
 const startAnchors = (Offset(0.5, 0.35), Offset(0.5, 0.65));
 
-/// Steps through [shots], oldest first, for the user to set two points on
+/// Steps through [shots], oldest first, from [start], for the user to set two points on
 /// each, with the reference photo as a ghost over it: Next and Back keep
 /// the points, Skip leaves the photo unaligned, Done keeps them and closes,
 /// and "Align to this photo" makes the photo the reference. With [automatic]
@@ -150,6 +150,7 @@ class AlignEditor extends StatefulWidget {
     required this.shots,
     required this.dateOf,
     required this.onClose,
+    this.start = 0,
     this.automatic = false,
   });
 
@@ -159,6 +160,9 @@ class AlignEditor extends StatefulWidget {
   final List<Meal> shots;
   final String Function(Meal shot) dateOf;
   final VoidCallback onClose;
+
+  /// The index in [shots] of the photo it opens on.
+  final int start;
   final bool automatic;
 
   @override
@@ -166,8 +170,8 @@ class AlignEditor extends StatefulWidget {
 }
 
 class _AlignEditorState extends State<AlignEditor> {
-  var _at = 0;
-  late Anchors _points = _start(0, startAnchors);
+  late int _at = widget.start;
+  late Anchors _points = _start(_at, startAnchors);
   Size? _size;
 
   /// The points the user moved on this photo.
@@ -229,7 +233,6 @@ class _AlignEditorState extends State<AlignEditor> {
     if (_moved.isEmpty && widget.album.anchors(_file) != null) return;
     if (!_set) return;
     widget.album.anchor(_file, _points);
-    if (widget.automatic) widget.album.placeFound(_file, null);
   }
 
   void _show(int i) {

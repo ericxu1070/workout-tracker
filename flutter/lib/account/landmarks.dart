@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 
@@ -85,6 +86,22 @@ Future<Fixed> partOf(
     if (off < nearest) (part, nearest) = (f, off);
   }
   return part;
+}
+
+/// Whether [points], set by hand on [photo], mark the places that hold [fixed]
+/// still, near enough that a photo aligned by it does not visibly jump; null
+/// when those are not found there.
+Future<bool?> marks(
+  Fixed fixed,
+  File photo,
+  Anchors points,
+  FindLandmarks find,
+) async {
+  final at = anchorsFor(fixed, await find(photo, face: fixed == Fixed.face));
+  if (at == null) return null;
+  final most = math.min(0.05, (at.$1 - at.$2).distance * 0.15);
+  return (at.$1 - points.$1).distance <= most &&
+      (at.$2 - points.$2).distance <= most;
 }
 
 const landmarksChannel = MethodChannel('dev.gzclp.tracker/landmarks');

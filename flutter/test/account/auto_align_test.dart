@@ -1,9 +1,12 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/align.dart';
 import 'package:repsilon/account/landmarks.dart';
+import 'package:repsilon/account/progress_camera.dart' show Lens;
 import 'package:repsilon/account/progress_photos.dart';
 
 import 'keep_fixtures.dart';
@@ -35,13 +38,33 @@ final class _Finder {
   final asked = <String>[];
   final nobody = <String>{};
   final broken = <String>{};
+  Completer<void>? gate;
 
   Future<Map<String, Landmark>> call(File photo, {required bool face}) async {
     asked.add(photo.path);
+    await gate?.future;
     if (broken.contains(photo.path)) throw StateError('no detector');
     if (nobody.contains(photo.path)) return const {};
     return face ? _eyes : _body();
   }
+}
+
+/// Makes [shelf]'s file one saved before the app aligned by a group's name.
+void _asBefore(Shelf shelf) => _edit(shelf, (json) => json.remove('settled'));
+
+void _edit(Shelf shelf, void Function(Map<String, Object?> json) edit) {
+  final file = File('${shelf.folder.path}/$categoriesFile');
+  final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+  edit(json);
+  file.writeAsStringSync(jsonEncode(json));
+}
+
+/// Adds a photo a day older than the oldest to the group [name].
+File _addOld(Shelf shelf, String name) {
+  final photo = shelf.shot(today.minusDays(90), 60);
+  return photo.renameSync(
+    '${shelf.folder.path}/$name/${photo.uri.pathSegments.last}',
+  );
 }
 
 Future<void> _open(
@@ -49,6 +72,7 @@ Future<void> _open(
   Shelf shelf,
   _Finder finder, [
   String? group,
+  Lens? lens,
 ]) async {
   await screen(tester);
   await tester.pumpWidget(
@@ -59,6 +83,7 @@ Future<void> _open(
         now: () => now,
         takenAt: (_) async => null,
         findLandmarks: finder.call,
+        lens: lens,
         onBack: () {},
       ),
     ),
@@ -128,13 +153,23 @@ void main() {
     expect(find.text('Not aligned'), findsNothing);
   });
 
-  testWidgets('the app looks for nothing in a group of another name, in no '
-      'group, or in one of the five the user aligned by hand', (tester) async {
-    for (final group in ['Arms', null, 'Torso']) {
+  testWidgets('a failed search is not repeated until the group opens next', (
+    tester,
+  ) async {
+    final shelf = Shelf().seeded('Torso');
+    final finder = _Finder()..broken.add(shelf.album.shots.last.file.path);
+    await _open(tester, shelf, finder, 'Torso');
+    finder.asked.clear();
+    await tester.runAsync(shelf.photos.load);
+    await _found(tester);
+    expect(finder.asked, isEmpty);
+    expect(find.text('Not aligned'), findsOneWidget);
+  });
+
+  testWidgets('the app looks for nothing in a group of another name or in no '
+      'group', (tester) async {
+    for (final group in ['Arms', null]) {
       final shelf = Shelf().seeded(group)..album.sync();
-      if (group == 'Torso') {
-        shelf.album.anchor(shelf.album.shots.first.file, _hand);
-      }
       final before = points(shelf);
       final finder = _Finder();
       await _open(tester, shelf, finder, group ?? 'No group');
@@ -143,6 +178,97 @@ void main() {
       expect(find.text('Not aligned'), findsNothing);
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('in a group aligned by hand before, the photos there stay as '
+      'they are and say so, and a new one is aligned unless it would jump', (
+    tester,
+  ) async {
+    final near = (_torso.$1 + const Offset(0.02, 0), _torso.$2);
+    for (final (mine, theirs) in [(near, _torso), (_hand, null)]) {
+      final shelf = Shelf().seeded('Torso');
+      shelf.album.anchor(shelf.album.shots.first.file, mine);
+      _asBefore(shelf);
+      final finder = _Finder();
+      await _open(tester, shelf, finder, 'Torso');
+      expect(finder.asked, isEmpty);
+      expect(points(shelf), [mine, null, null]);
+      expect(find.text('Not aligned'), findsOneWidget);
+      _addOld(shelf, 'Torso');
+      await tester.runAsync(shelf.photos.load);
+      await _found(tester);
+      expect(points(shelf), [theirs, mine, null, null]);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('correcting the one photo the app placed does not stop it from '
+      'placing the next', (tester) async {
+    final shelf = Shelf().seeded('Torso')..album.sync();
+    final [_, _, last] = shelf.album.shots;
+    shelf.album
+      ..placeFound(last.file, _torso)
+      ..anchor(last.file, _hand);
+    await _open(tester, shelf, _Finder(), 'Torso');
+    expect(points(shelf), [_torso, _torso, _hand]);
+  });
+
+  testWidgets('Align opens on the photo that shows when it is not aligned', (
+    tester,
+  ) async {
+    final shelf = Shelf().seeded('Torso');
+    final finder = _Finder()..nobody.add(shelf.album.shots.last.file.path);
+    await _open(tester, shelf, finder, 'Torso');
+    expect(find.text('Not aligned'), findsOneWidget);
+    await tester.tap(find.text('Align'));
+    await settle(tester);
+    expect(find.textContaining('3 of 3'), findsOneWidget);
+  });
+
+  testWidgets('a photo taken plays the timelapse once it is aligned itself, '
+      'and never in a group opened meanwhile', (tester) async {
+    for (final leaves in [false, true]) {
+      final shelf = Shelf().seeded('Face');
+      Directory('${shelf.folder.path}/Arms').createSync();
+      for (final d in [3, 4, 5]) {
+        final f = shelf.shot(today.minusDays(d), 60);
+        f.renameSync('${shelf.folder.path}/Arms/${f.uri.pathSegments.last}');
+      }
+      final finder = _Finder();
+      final playing = find.semantics.byLabel(RegExp('^Stop|^Pause'));
+      await _open(tester, shelf, finder, 'Face', FakeLens(shelf));
+      finder.gate = Completer<void>();
+      await tester.tap(find.bySemanticsLabel('Add photo'));
+      await settle(tester);
+      await tester.tap(find.bySemanticsLabel(RegExp('Take')).first);
+      await _found(tester);
+      expect(finder.asked, isNotEmpty);
+      expect(playing, findsNothing);
+      if (leaves) {
+        await openGroups(tester);
+        await openGroup(tester, 'Arms');
+      }
+      finder.gate!.complete();
+      await _found(tester);
+      expect(playing, leaves ? findsNothing : findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  test('one bad entry in the file costs only itself', () {
+    final shelf = Shelf().seeded('Face')..album.sync();
+    final [first, second, last] = shelf.album.shots;
+    shelf.album
+      ..anchor(first.file, _hand)
+      ..anchor(second.file, _hand)
+      ..placeFound(last.file, _face);
+    _edit(shelf, (json) {
+      json['references'] = [7];
+      json['passed'] = 'x';
+      (json['anchors']! as Map)[second.file.uri.pathSegments.last] = [1];
+    });
+    expect(points(shelf), [_hand, null, _face]);
+    expect(shelf.album.setByHand(last.file), isFalse);
   });
 
   testWidgets('points set by hand among found ones stay', (tester) async {
@@ -217,5 +343,37 @@ void main() {
     final legs = album.create('Legs').id;
     expect(await album.moveTo(album.shots, legs), isTrue);
     expect(points(shelf), [null, _hand, null]);
+  });
+
+  test('a photo aligned by hand, moved or renamed into one of the five, does '
+      'not keep the others from being looked at', () async {
+    final shelf = Shelf().seeded('Front');
+    final album = shelf.album..sync();
+    final front = album.groups.single.id;
+    album.anchor(album.shots.first.file, _hand);
+    final face = album.create('Face').id;
+    await album.moveTo([album.shots.first], face);
+    await album.moveTo([album.shots.last], face);
+    expect(album.toPlace(face), hasLength(1));
+    expect(await album.rename(front, 'Legs'), isTrue);
+    expect(album.toPlace(front), hasLength(1));
+    expect(points(shelf), [_hand, null, null]);
+  });
+
+  test('photos that could not move keep what the app found on them', () async {
+    final shelf = Shelf().seeded('Torso');
+    final album = shelf.album..sync();
+    final id = album.groups.single.id;
+    for (final s in album.shots) {
+      album.placeFound(s.file, _torso);
+    }
+    final legs = album.create('Legs').id;
+    File('${shelf.folder.path}/Legs').writeAsStringSync('in the way');
+    expect(await album.moveTo(album.shots, legs), isFalse);
+    expect(points(shelf), [_torso, _torso, _torso]);
+    File('${shelf.folder.path}/Face').writeAsStringSync('in the way');
+    expect(await album.rename(id, 'Face'), isFalse);
+    expect(points(shelf), [_torso, _torso, _torso]);
+    expect(shelf.album.toPlace(id), isEmpty);
   });
 }
