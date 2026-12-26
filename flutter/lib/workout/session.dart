@@ -275,7 +275,7 @@ class SessionScreen extends StatelessWidget {
         if (up != null) ...[const SizedBox(height: Space.x3), end],
       ],
     );
-    return _NextSet(next, child: page);
+    return _NextSet(next, a.sets.length, child: page);
   }
 }
 
@@ -1406,12 +1406,12 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
       ],
     );
     final wt = _weight();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        StepPill(
-          on: w.current,
-          child: Column(
+    return StepPill(
+      on: w.current,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: Space.sm,
             children: [
@@ -1503,13 +1503,13 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
                 ),
             ],
           ),
-        ),
-        if (w.plates case final pl? when wt != null && wt != w.plateWeight)
-          Padding(
-            padding: EdgeInsetsDirectional.only(start: cols.set + Space.md),
-            child: PlateLine(pl, wt),
-          ),
-      ],
+          if (w.plates case final pl? when wt != null && wt != w.plateWeight)
+            Padding(
+              padding: EdgeInsetsDirectional.only(start: cols.set + Space.md),
+              child: PlateLine(pl, wt),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -31,25 +31,35 @@ class WorkoutPage extends StatelessWidget {
   final Widget? overlay;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-    child: MediaQuery.removeViewInsets(
-      context: context,
-      removeBottom: true,
-      child: PageFrame(
-        top: const StatusEdge(),
-        eager: true,
-        bottom: overlay == null && bottom == null
-            ? null
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [?overlay, ?bottom],
-              ),
-        children: children,
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.paddingOf(context);
+    return ColoredBox(
+      color: RepsilonTheme.of(context).bg,
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: inset.left,
+          right: inset.right,
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: MediaQuery.removeViewInsets(
+          context: context,
+          removeBottom: true,
+          child: PageFrame(
+            top: const StatusEdge(),
+            eager: true,
+            bottom: overlay == null && bottom == null
+                ? null
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [?overlay, ?bottom],
+                  ),
+            children: children,
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 const recentEasy = 'Recent sets were easy.';

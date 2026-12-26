@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/exercises/body_weight_screen.dart';
@@ -223,6 +224,22 @@ void main() {
         ExerciseMeta(exercise: 'push_up', bodyweightFactor: (was + 4) / 100),
       ], now),
     );
+  });
+
+  testWidgets('a screen reader steps the weigh-in slider, never drags it', (
+    tester,
+  ) async {
+    final r = recorder(seed());
+    await show(tester, bodyWeightOf(r));
+    final newest = r.state.weighIns().last;
+    await tester.tap(find.byKey(ValueKey('weighIn/${newest.id}')));
+    await tester.pumpAndSettle();
+    final data = tester
+        .getSemantics(find.bySemanticsLabel(RegExp('Weight\$')))
+        .getSemanticsData();
+    expect(data.hasAction(SemanticsAction.increase), isTrue);
+    expect(data.hasAction(SemanticsAction.scrollLeft), isFalse);
+    expect(data.hasAction(SemanticsAction.scrollRight), isFalse);
   });
 
   testWidgets('a weigh-in shows the slider\'s weight after typed text', (
