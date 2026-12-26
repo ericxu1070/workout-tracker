@@ -21,12 +21,16 @@ object Alarms {
     const val CHANNEL = "dev.gzclp.tracker/alarms"
     val ACTIONS = setOf(Reminders.ACTION_LOG, QuickLog.ACTION_FOOD, CardioNotice.ACTION_STOP, RestAlarm.ACTION_OPEN, PassWidgets.ACTION_OPEN)
 
+    /** The running app's end of [CHANNEL], or null while no Flutter engine runs. */
+    var dart: MethodChannel? = null
+
     fun handle(context: Context, call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "startRest" -> RestAlarm.start(context, call.argument<Number>("end")!!.toLong(), call.argument<String>("label")!!)
             "cancelRest" -> RestAlarm.cancel(context, call.argument<String>("label"))
             "syncWorkout" -> RestAlarm.sync(
                 context, call.argument<String>("title"), call.argument<Number>("start")?.toLong(), call.argument<String>("next"),
+                call.argument<Map<String, String>>("log"), call.argument<Map<String, String>>("undo"),
             )
             "scheduleReminder" -> Reminders.schedule(context, HabitKind.valueOf(call.argument<String>("kind")!!), call.argument<List<String>>("times")!!)
             "dismissReminder" -> Reminders.dismiss(context, HabitKind.valueOf(call.argument<String>("kind")!!))
