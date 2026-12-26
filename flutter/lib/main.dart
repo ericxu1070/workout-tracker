@@ -824,6 +824,7 @@ class _RepsilonState extends State<Repsilon>
             open: _track,
             lift: _barRoom(context, _tab) + _undoRoom,
             options: _trackOptions(context),
+            tab: _tab,
             builder: (context, hold) => TabFrame(
               tab: _tab,
               onSelect: _select,

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -32,8 +33,10 @@ import 'shell_test.dart'
         haptics,
         hold,
         nav,
+        offset,
         platformCalls,
         releaseHaptic,
+        scrollOf,
         tapHaptic,
         tickHaptic,
         trackCenter,
@@ -53,6 +56,39 @@ TrackMotion motion(WidgetTester tester) =>
                 .painter!
             as TrackScrim)
         .motion;
+
+/// The whole screen as drawn.
+Future<Uint8List> pixels(WidgetTester tester) async {
+  final box = tester.renderObject<RenderRepaintBoundary>(
+    find.byType(RepaintBoundary).first,
+  );
+  return (await tester.runAsync(() async {
+    final image = await box.toImage(pixelRatio: 0.5);
+    final bytes = await image.toByteData();
+    image.dispose();
+    return bytes!.buffer.asUint8List();
+  }))!;
+}
+
+/// Bars over clear gaps, which [at] moves down.
+class _Moving extends CustomPainter {
+  _Moving(this.at) : super(repaint: at);
+
+  final ValueNotifier<int> at;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var y = at.value % 97.0; y < size.height; y += 97) {
+      canvas.drawRect(
+        Rect.fromLTWH(0, y, size.width, 30),
+        Paint()..color = const Color(0xffffffff),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Moving old) => false;
+}
 
 Future<void> tapTrack(WidgetTester tester) async {
   await tester.tap(find.bySemanticsLabel('Track').last);
@@ -348,6 +384,147 @@ Future<void> sweepArc(
 }
 
 void main() {
+  for (final reduced in [false, true]) {
+    testWidgets('Track during a fling${reduced ? ', Remove animations' : ''}: '
+        'the page behind stops, shows once, and stays there after', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(disableAnimations: reduced);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await launch(tester, weighed());
+      await tester.fling(scrollOf(HomeScreen), const Offset(0, -200), 1500);
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 48));
+      final before = offset(tester, HomeScreen);
+      await tester.pump(const Duration(milliseconds: 16));
+      final at = offset(tester, HomeScreen);
+      expect(at, greaterThan(before), reason: 'still gliding');
+
+      final g = await tester.startGesture(trackCenter(tester));
+      await tester.pump(const Duration(milliseconds: 60));
+      await g.up();
+      for (var ms = 0; ms < 700; ms += 16) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(offset(tester, HomeScreen), at, reason: 'open for $ms ms');
+      }
+      final open = await pixels(tester);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(await pixels(tester), open);
+
+      await tester.tapAt(const Offset(20, 100));
+      await settle(tester);
+      expect(trackScrim.hitTestable(), findsNothing);
+      expect(offset(tester, HomeScreen), at);
+      await tester.drag(scrollOf(HomeScreen), const Offset(0, 100));
+      await settle(tester);
+      expect(offset(tester, HomeScreen), lessThan(at));
+    });
+  }
+
+  testWidgets('Track over a page that moves by itself: one still page while '
+      'the menu is on screen, on a turn too, and live again after, at once on '
+      'a new tab or a touch', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.reset);
+    final open = ValueNotifier(false);
+    addTearDown(open.dispose);
+    final clock = ValueNotifier(0);
+    addTearDown(clock.dispose);
+    var tab = Tab.home;
+    late StateSetter rebuild;
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery.fromView(
+          view: tester.view,
+          child: RepsilonTheme(
+            palette: Palettes.resolve(Appearance.fallback, systemDark: true),
+            child: RepaintBoundary(
+              child: StatefulBuilder(
+                builder: (context, set) {
+                  rebuild = set;
+                  return TrackMenu(
+                    open: open,
+                    tab: tab,
+                    options: [
+                      for (final l in labels)
+                        TrackOption(l, Glyph.plus, (_) {}),
+                    ],
+                    builder: (context, hold) => TabFrame(
+                      tab: tab,
+                      onSelect: (_) {},
+                      onTrack: () => open.value = !open.value,
+                      hold: hold,
+                      child: CustomPaint(painter: _Moving(clock)),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<bool> moves() async {
+      final a = await pixels(tester);
+      clock.value += 40;
+      await tester.pump();
+      return !listEquals(a, await pixels(tester));
+    }
+
+    Future<void> frames(int ms) async {
+      for (var t = 0; t < ms; t += 16) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    expect(await moves(), isTrue);
+    open.value = true;
+    await tester.pump();
+    await tester.pump();
+    for (var i = 0; i < 4; i++) {
+      await frames(48);
+      expect(await moves(), isFalse, reason: 'opening, step $i');
+    }
+    await frames(700);
+    expect(await moves(), isFalse);
+    tester.view.physicalSize = const Size(800, 360);
+    await tester.pump();
+    await tester.pump();
+    expect(await moves(), isFalse, reason: 'turned');
+    tester.view.physicalSize = const Size(360, 800);
+    await tester.pump();
+    await tester.pump();
+
+    open.value = false;
+    await tester.pump();
+    await frames(96);
+    expect(await moves(), isFalse, reason: 'closing');
+    await frames(400);
+    expect(await moves(), isTrue, reason: 'closed');
+
+    open.value = true;
+    await frames(700);
+    open.value = false;
+    rebuild(() => tab = Tab.account);
+    await tester.pump();
+    expect(await moves(), isTrue, reason: 'a new tab');
+    await frames(400);
+
+    open.value = true;
+    await frames(700);
+    open.value = false;
+    await tester.pump();
+    await tester.tapAt(const Offset(100, 200));
+    await tester.pump();
+    expect(await moves(), isTrue, reason: 'touched');
+    await frames(400);
+  });
+
   testWidgets('Track on a tap: the bubbles pop out of the button one ring '
       'after another, the outer pair first and Workout last', (tester) async {
     await launch(tester, weighed());
