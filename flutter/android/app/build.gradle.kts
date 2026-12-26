@@ -1,5 +1,3 @@
-import com.android.build.api.variant.ResValue
-
 plugins {
     id("com.android.application")
     id("dev.flutter.flutter-gradle-plugin")
@@ -40,7 +38,6 @@ android {
         }
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
     }
-    buildFeatures { resValues = true }
     androidResources { noCompress += "tflite" }
     testOptions { unitTests.isIncludeAndroidResources = true }
     val playtest = project.hasProperty("gzclpPlaytest")
@@ -57,9 +54,25 @@ android {
     }
 }
 
-// For res/xml/shortcuts.xml, which has to name the package and cannot use a manifest placeholder.
+/** The icon's menu as `res/xml/shortcuts.xml`: Android reads the package in it as written, and debug builds have another one. */
+abstract class IconMenu : DefaultTask() {
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val menu: RegularFileProperty
+    @get:Input abstract val app: Property<String>
+    @get:OutputDirectory abstract val res: DirectoryProperty
+
+    @TaskAction
+    fun write() = res.file("xml/shortcuts.xml").get().asFile.run {
+        parentFile.mkdirs()
+        writeText(menu.get().asFile.readText().replace("\${applicationId}", app.get()))
+    }
+}
+
 androidComponents.onVariants { variant ->
-    variant.resValues.put(variant.makeResValueKey("string", "application_id"), variant.applicationId.map { ResValue(it) })
+    val menu = tasks.register<IconMenu>("${variant.name}IconMenu") {
+        menu = file("src/main/menu/shortcuts.xml")
+        app = variant.applicationId
+    }
+    variant.sources.res!!.addGeneratedSourceDirectory(menu, IconMenu::res)
 }
 
 kotlin {

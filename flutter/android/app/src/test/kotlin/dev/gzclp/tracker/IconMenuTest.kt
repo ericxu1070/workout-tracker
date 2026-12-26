@@ -34,7 +34,7 @@ class IconMenuTest {
             if (xml.eventType != XmlPullParser.START_TAG) continue
             if (xml.name == "shortcut") id = xml.getAttributeValue(names, "shortcutId")
             if (xml.name == "intent") {
-                val app = context.getString(xml.getAttributeResourceValue(names, "targetPackage", 0))
+                val app = xml.getAttributeValue(names, "targetPackage")
                 found += id to Intent(xml.getAttributeValue(names, "action")).setClassName(app, xml.getAttributeValue(names, "targetClass"))
             }
         }
