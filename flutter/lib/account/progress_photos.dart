@@ -371,7 +371,7 @@ final class PhotoAlbum with ChangeNotifier {
   /// set by hand stay.
   void _dropFound(String name) {
     if (_found.remove(name)) _anchors.remove(name);
-    _passed.remove(name);
+    if (!_anchors.containsKey(name)) _passed.remove(name);
   }
 
   /// The photo of [shots] the others align to: the one made the reference
