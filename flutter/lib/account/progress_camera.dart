@@ -18,8 +18,14 @@ import 'film.dart';
 /// over the JPEG.
 abstract interface class Lens {
   /// Opens the front camera when [front], else the back one; throws when
-  /// the phone has none or the camera is not allowed.
+  /// the phone has none or the camera is not allowed. The flash is off.
   Future<void> open({required bool front});
+
+  /// Whether the open camera has a flash [flash] can turn on.
+  bool get hasFlash;
+
+  /// Fires the flash with each photo when [on], until the next [open].
+  Future<void> flash(bool on);
 
   /// Whether the phone has both a front and a back camera to flip between.
   Future<bool> canFlip();
@@ -39,6 +45,9 @@ final class PluginLens implements Lens {
   Future<XFile>? _shot;
 
   @override
+  var hasFlash = false;
+
+  @override
   Future<void> open({required bool front}) async {
     await close();
     final want = front ? CameraLensDirection.front : CameraLensDirection.back;
@@ -51,7 +60,21 @@ final class PluginLens implements Lens {
     );
     _camera = camera;
     await camera.initialize();
+    // The plugin starts a camera that has a flash on auto. On iOS it refuses
+    // any flash mode, off too, for a camera without one.
+    try {
+      await camera.setFlashMode(FlashMode.off);
+      // shortcut: the plugin cannot say on Android, so only the back camera
+      // counts; ask CameraCharacteristics if a phone without one turns up.
+      hasFlash = !Platform.isAndroid || !front;
+    } on CameraException {
+      hasFlash = false;
+    }
   }
+
+  @override
+  Future<void> flash(bool on) =>
+      _camera!.setFlashMode(on ? FlashMode.always : FlashMode.off);
 
   @override
   Future<bool> canFlip() async {
@@ -184,7 +207,8 @@ const selfTimers = [0, 3, 5, 10];
 /// Taking a progress photo that lines up with the last one: the camera's
 /// view where the page shows its photo ([FilmFrame]), with [ghost], the last
 /// photo of its category, faintly over it with its outline, and no guide
-/// for a category's first photo. Under it are the self-timer, [strip], and
+/// for a category's first photo. Under it are the flash, off until it is
+/// turned on, on a camera that has one, the self-timer, [strip], and
 /// the shutter between the library and, on a phone with a front and a back
 /// camera, the flip. [onShot] gets the photo; [onBack] leaves without one.
 class CameraView extends StatefulWidget {
@@ -218,6 +242,7 @@ class _CameraViewState extends State<CameraView> {
   var _flips = false;
   var _ready = false;
   var _failed = false;
+  var _flash = false;
   var _timer = 0;
   int? _count;
   Timer? _tick;
@@ -264,6 +289,7 @@ class _CameraViewState extends State<CameraView> {
     setState(() {
       _ready = false;
       _failed = false;
+      _flash = false;
     });
     try {
       await widget.lens.open(front: _front);
@@ -278,6 +304,15 @@ class _CameraViewState extends State<CameraView> {
     _stop();
     _front = !_front;
     _open();
+  }
+
+  Future<void> _flashTo(bool on) async {
+    try {
+      await widget.lens.flash(on);
+      if (mounted) setState(() => _flash = on);
+    } on Object {
+      debugPrint('Flash not changed');
+    }
   }
 
   void _stop() {
@@ -387,16 +422,27 @@ class _CameraViewState extends State<CameraView> {
             ),
         ],
       ),
-      line: Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: Dropdown(
-          label: 'Self-timer',
-          text: _timer == 0 ? 'Timer off' : '$_timer s timer',
-          options: [for (final s in selfTimers) (s, s == 0 ? 'Off' : '$s s')],
-          selected: _timer,
-          onPick: _pickTimer,
-          active: _timer != 0,
-        ),
+      line: Wrap(
+        alignment: WrapAlignment.end,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Space.sm,
+        runSpacing: Space.sm,
+        children: [
+          if (_ready && widget.lens.hasFlash)
+            FilterChip(
+              _flash ? 'Flash on' : 'Flash off',
+              _flash,
+              () => _flashTo(!_flash),
+            ),
+          Dropdown(
+            label: 'Self-timer',
+            text: _timer == 0 ? 'Timer off' : '$_timer s timer',
+            options: [for (final s in selfTimers) (s, s == 0 ? 'Off' : '$s s')],
+            selected: _timer,
+            onPick: _pickTimer,
+            active: _timer != 0,
+          ),
+        ],
       ),
       strip: widget.strip,
       controls: FilmControls(

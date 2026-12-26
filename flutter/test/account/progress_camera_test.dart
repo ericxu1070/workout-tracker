@@ -143,6 +143,30 @@ void main() {
     expect(lens.closed, greaterThan(0));
   });
 
+  testWidgets('the flash is off until it is turned on, off again on the other '
+      'camera, and not offered by a camera without one', (tester) async {
+    await screen(tester);
+    final shelf = Shelf();
+    final lens = FakeLens(shelf);
+    await tester.pumpWidget(_page(shelf, lens));
+    await settle(tester);
+    await _openCamera(tester);
+    expect(lens.lit, isFalse);
+    await tester.tap(find.text('Flash off'));
+    await settle(tester);
+    expect(lens.lit, isTrue);
+    expect(find.text('Flash on'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Use the front camera'));
+    await settle(tester);
+    expect(lens.lit, isFalse);
+    expect(find.text('Flash off'), findsOneWidget);
+    lens.hasFlash = false;
+    await tester.tap(find.bySemanticsLabel('Use the back camera'));
+    await settle(tester);
+    expect(find.textContaining('Flash'), findsNothing);
+    expect(_shutter, findsOneWidget);
+  });
+
   testWidgets('a phone without a front and a back camera shows no flip', (
     tester,
   ) async {
