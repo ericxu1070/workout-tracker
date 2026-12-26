@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import '../app/workout_bar.dart' show noticeNext;
+import '../app/notice_log.dart' show syncNotice;
 import '../engine/plates.dart';
 import '../engine/program.dart';
 import '../log/app_state.dart';
@@ -137,8 +137,9 @@ Rest? restOf(Prefs prefs, Stamp now) {
 Rests _restsOf(AppState state, Prefs prefs) =>
     Rests(LearnedRests.of(state), prefs.restByHand);
 
-/// What Log writes for set [i] of [ex]: the set, after the lift's starting
-/// weight when its first set ever is at another one.
+/// What Log writes for set [i] of [ex], here and on the workout notice: the
+/// set, after the lift's starting weight when its first set ever is at
+/// another one.
 List<Event> setEvents(
   AppState state,
   Prefs prefs,
@@ -488,7 +489,12 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   }
 
   void _syncNotice() => unawaited(
-    widget.alarms.syncWorkout(_state.active, noticeNext(_state, _prefs, _now)),
+    syncNotice(
+      widget.alarms,
+      _state,
+      _prefs,
+      idle: widget.stillLifting() != null,
+    ),
   );
 
   void _dismiss() => switch (_sheet) {

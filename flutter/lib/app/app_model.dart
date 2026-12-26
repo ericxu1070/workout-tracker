@@ -18,10 +18,11 @@ import '../remind/habit.dart';
 import '../settings/prefs.dart';
 import '../settings/store.dart';
 import '../ui/haptics.dart';
+import '../workout/flow.dart';
 import 'log_file.dart';
 import 'mirror.dart';
+import 'notice_log.dart';
 import 'reminders.dart';
-import 'workout_bar.dart';
 
 /// A workout whose newest set, or its start before any set, is longer ago
 /// than this was left open: the longest rest the app times is
@@ -109,6 +110,54 @@ final class AppModel extends ChangeNotifier {
     return written;
   }
 
+  /// Two taps on the workout notification closer than this are one: the first
+  /// changes what its buttons say under the finger.
+  static const _oneTapSec = 3;
+  var _tappedAt = 0;
+
+  /// Log or Undo on the workout notification. [tap] is held against the log
+  /// inside the write queue, once every earlier write is on disk, and writes
+  /// only what the button would still say there: an old notification, a
+  /// second tap, or a tap after the set was logged here or its workout ended
+  /// writes nothing. Either way the notification is set anew.
+  Future<void> noticeTap(String tap) async {
+    final at = now();
+    final undo = tap.startsWith('undo|');
+    late AppState before;
+    NoticeSet? step;
+    try {
+      final written = await _dispatch(at, (s) {
+        if ((at.epochSecond - _tappedAt).abs() < _oneTapSec) return const [];
+        if (stillLifting != null) return const [];
+        step = undo ? noticeUndo(s, prefs) : noticeLog(s, prefs);
+        if (step?.button.tap != tap) return const [];
+        before = s;
+        _tappedAt = at.epochSecond;
+        return noticeEvents(s, prefs, step!, at, undo: undo);
+      });
+      if (written.isEmpty) return;
+      final (:ex, :i, :w, :r, button: _) = step!;
+      if (undo) {
+        forgetEffort(prefs, before, ex, i, w, ex.scheme.reps);
+        cancelRestFor(prefs, alarms, ex, i);
+      } else {
+        forgetEffort(prefs, before, ex, i, w, r);
+        if (_state.active case final a?) {
+          prefs.noticeSets = [
+            for (final m in prefs.noticeSets)
+              if (m.startsWith('${a.id}|')) m,
+            if (a.at(ex, i) case final set?) noticeMark(a, set),
+          ];
+        }
+        restAfterSet(prefs, alarms, before, _state, ex, i, at);
+      }
+      notifyListeners();
+      appended?.call();
+    } finally {
+      await _syncWorkout();
+    }
+  }
+
   /// Runs after [apply] writes a line: the account backs up once logging
   /// pauses, as `AppModel.dispatchAt` calls `backupLater`.
   VoidCallback? appended;
@@ -162,6 +211,7 @@ final class AppModel extends ChangeNotifier {
   void keepGoing() {
     _keptOpen = _state.active?.id;
     notifyListeners();
+    unawaited(_syncWorkout());
   }
 
   /// The sync folder's name, once looked up.
@@ -358,19 +408,22 @@ final class AppModel extends ChangeNotifier {
       r == null ? null : (r.id, r.name, r.startedAt);
 
   Future<void> _syncWorkout() =>
-      alarms.syncWorkout(_state.active, noticeNext(_state, prefs, now()));
+      syncNotice(alarms, _state, prefs, idle: stillLifting != null);
 
-  (String, String, Stamp, bool, String?)? _workout(AppState s) =>
-      switch (s.active) {
-        null => null,
-        final a => (
-          a.id,
-          a.day.title,
-          a.startedAt,
-          a.clock,
-          noticeNext(s, prefs, now()),
-        ),
-      };
+  (String, String, Stamp, bool, String?, Object?, Object?)? _workout(
+    AppState s,
+  ) => switch (s.active) {
+    null => null,
+    final a => (
+      a.id,
+      a.day.title,
+      a.startedAt,
+      a.clock,
+      noticeNext(s, prefs),
+      noticeLog(s, prefs)?.button,
+      noticeUndo(s, prefs)?.button,
+    ),
+  };
 }
 
 /// Runs jobs one after another, in the order they were queued.

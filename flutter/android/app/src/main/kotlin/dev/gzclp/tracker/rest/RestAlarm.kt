@@ -8,6 +8,8 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
@@ -15,6 +17,7 @@ import dev.gzclp.tracker.AlarmStore
 import dev.gzclp.tracker.Alarms
 import dev.gzclp.tracker.Notice
 import dev.gzclp.tracker.R
+import io.flutter.plugin.common.MethodChannel
 import org.json.JSONObject
 
 /**
@@ -30,16 +33,25 @@ object RestAlarm {
 
     /** A tap on the notification: Dart opens the workout. */
     const val ACTION_OPEN = "dev.gzclp.tracker.OPEN_WORKOUT"
+
+    /** A tap on Log or Undo, its set named by the intent's data. */
+    const val ACTION_TAP = "dev.gzclp.tracker.TAP_SET"
     val pattern = longArrayOf(0, 450, 200, 450, 200, 450)
 
-    /** Keeps the open workout, its day's [title], its [start] in epoch milliseconds and its [next] set, or with none ends it and its rest. */
-    fun sync(context: Context, title: String?, start: Long?, next: String? = null) {
+    /** Keeps the open workout, its day's [title], its [start] in epoch milliseconds, its [next] set and its [log] and [undo] buttons, or with none ends it and its rest. */
+    fun sync(
+        context: Context, title: String?, start: Long?, next: String? = null, log: Map<String, String>? = null, undo: Map<String, String>? = null,
+    ) {
         AlarmStore.edit(context) {
             if (title == null || start == null) {
                 it.remove("workout")
                 it.remove("rest")
             } else {
-                it.put("workout", JSONObject().put("title", title).put("start", start).putOpt("next", next))
+                it.put(
+                    "workout",
+                    JSONObject().put("title", title).put("start", start).putOpt("next", next)
+                        .putOpt("log", log?.let(::JSONObject)).putOpt("undo", undo?.let(::JSONObject)),
+                )
             }
         }
         if (title == null || start == null) context.getSystemService(AlarmManager::class.java).cancel(alarmIntent(context))
@@ -83,6 +95,35 @@ object RestAlarm {
         show(context, over = true)
     }
 
+    /**
+     * Hands [tap] to the running app, the only writer of the log, then calls [done]. With no app running, or when it fails to
+     * write, nothing is logged, and the buttons give way to one that opens the workout: a receiver may not open it itself.
+     */
+    internal fun tap(context: Context, tap: String, done: () -> Unit) {
+        fun lost() {
+            AlarmStore.edit(context) { it.optJSONObject("workout")?.put("lost", true) }
+            show(context)
+            done()
+        }
+        val dart = Alarms.dart ?: return lost()
+        dart.invokeMethod("tap", tap, object : MethodChannel.Result {
+            override fun success(result: Any?) = done()
+            override fun error(code: String, message: String?, details: Any?) = lost()
+            override fun notImplemented() = lost()
+        })
+    }
+
+    private fun buttons(context: Context, workout: JSONObject): List<Notification.Action> {
+        fun button(label: String, intent: PendingIntent) =
+            Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_stat_rest), label, intent).build()
+        if (workout.optBoolean("lost")) return listOf(button("Not saved: open workout", Alarms.openApp(context, 0, ACTION_OPEN)))
+        return listOfNotNull(workout.optJSONObject("log"), workout.optJSONObject("undo")).map {
+            val tap = Intent(context, RestAlarmReceiver::class.java).setAction(ACTION_TAP)
+                .setData(Uri.fromParts("set", it.getString("tap"), null)).addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+            button(it.getString("label"), PendingIntent.getBroadcast(context, 0, tap, PendingIntent.FLAG_IMMUTABLE))
+        }
+    }
+
     /** Shows the workout and its rest as [AlarmStore] holds them, [over] as the rest has just run out; clears it with neither. */
     fun show(context: Context, over: Boolean = false) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -111,6 +152,7 @@ object RestAlarm {
             .setOnlyAlertOnce(!over)
             .setOngoing(workout != null || rest != null)
             .setAutoCancel(workout == null)
+        workout?.let { buttons(context, it) }?.forEach(n::addAction)
         if (workout != null || rest != null) {
             n.setStyle(Notification.DecoratedCustomViewStyle()).setCustomContentView(views(context, title, workout, rest, now))
         }
@@ -161,5 +203,9 @@ object RestAlarm {
 }
 
 class RestAlarmReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = RestAlarm.fire(context)
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != RestAlarm.ACTION_TAP) return RestAlarm.fire(context)
+        val pending: PendingResult? = goAsync()
+        RestAlarm.tap(context, intent.data!!.schemeSpecificPart) { pending?.finish() }
+    }
 }
