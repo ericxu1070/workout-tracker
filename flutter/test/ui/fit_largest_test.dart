@@ -67,7 +67,7 @@ void main() {
           Widget page,
           List<Pattern> labels, {
           String? tap,
-          bool clean = false,
+          bool mayOverflow = false,
         }) async {
           await tester.pumpWidget(page);
           await tester.pump(const Duration(seconds: 1));
@@ -76,12 +76,12 @@ void main() {
             await tester.pump(const Duration(seconds: 1));
           }
           final error = tester.takeException();
-          if (clean) expect(error, isNull, reason: '$name at $w');
+          if (!mayOverflow) expect(error, isNull, reason: '$name at $w');
           for (final l in labels) {
             expectLabel(find.textContaining(l), w, '$name at $w');
           }
           await tester.pumpWidget(const SizedBox());
-          tester.takeException();
+          expect(tester.takeException(), isNull, reason: '$name at $w, closed');
         }
 
         Future<void> setting(String name, List<Pattern> labels) {
@@ -101,7 +101,6 @@ void main() {
               page: screens(host)[name]!,
             ),
             labels,
-            clean: true,
           );
         }
 
@@ -119,7 +118,6 @@ void main() {
           'Exercises',
           plain.app(exercisesOf(recorder()), width: w, scale: scale),
           ['Search exercises', 'Lifts', 'Estimated 1RM'],
-          clean: true,
         );
         await show(
           'a lift',
@@ -141,7 +139,7 @@ void main() {
         h.seed(Commands.start(h.state, h.clock));
         await show('a workout', workout.flow(h, width: w, scale: scale), [
           'a side',
-        ]);
+        ], mayOverflow: scale == largest && w <= 360);
         await tester.pump(const Duration(seconds: 9));
       }
     });
