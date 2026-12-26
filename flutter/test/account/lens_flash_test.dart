@@ -12,7 +12,9 @@ final class _Cameras extends CameraPlatform {
 
   final bool flash;
   final modes = <FlashMode>[];
+  final calls = <String>[];
   Completer<void>? stall;
+  var _ids = 0;
 
   @override
   Future<List<CameraDescription>> availableCameras() async => const [
@@ -32,13 +34,16 @@ final class _Cameras extends CameraPlatform {
   Future<int> createCameraWithSettings(
     CameraDescription cameraDescription,
     MediaSettings mediaSettings,
-  ) async => 1;
+  ) async {
+    calls.add('open ${++_ids}');
+    return _ids;
+  }
 
   @override
   Stream<CameraInitializedEvent> onCameraInitialized(int cameraId) =>
       Stream.value(
-        const CameraInitializedEvent(
-          1,
+        CameraInitializedEvent(
+          cameraId,
           1920,
           1080,
           ExposureMode.auto,
@@ -74,7 +79,7 @@ final class _Cameras extends CameraPlatform {
   }
 
   @override
-  Future<void> dispose(int cameraId) async {}
+  Future<void> dispose(int cameraId) async => calls.add('close $cameraId');
 }
 
 void main() {
@@ -123,5 +128,25 @@ void main() {
     await lens.open(front: true);
     expect(lens.hasFlash, isFalse);
     await lens.close();
+  });
+
+  test("another page's camera closes before this one opens, and not after, "
+      'also one still opening', () async {
+    final cameras = _Cameras(flash: true);
+    CameraPlatform.instance = cameras;
+    final progress = PluginLens();
+    final food = PluginLens();
+    await progress.open(front: true);
+    await food.open(front: false);
+    await progress.close();
+    expect(cameras.calls, ['open 1', 'close 1', 'open 2']);
+
+    final late = progress.open(front: true);
+    final refused = expectLater(late, throwsStateError);
+    await food.open(front: false);
+    await refused;
+    await progress.close();
+    expect(cameras.calls.last, startsWith('open'));
+    await food.close();
   });
 }

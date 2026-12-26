@@ -455,10 +455,11 @@ final class Pages {
   var _waiting = false;
 
   /// [_push] for a page of photos, once they are first listed; taps while it
-  /// waits open it once.
+  /// waits open it once, and the food widget's tap opens Food instead.
   Future<void> _pushPhotos(
     BuildContext context,
     WidgetBuilder page, {
+    String? name,
     Offset? from,
   }) async {
     if (_waiting) return;
@@ -466,9 +467,13 @@ final class Pages {
       _waiting = true;
       await reading;
       _waiting = false;
-      if (!context.mounted) return;
+      if (!context.mounted) {
+        shootFood.value = false;
+        return;
+      }
+      if (shootFood.value && name != foodName) return food(context);
     }
-    return _push(context, page, from: from);
+    return _push(context, page, name: name, from: from);
   }
 
   Future<void> _push(
@@ -648,10 +653,17 @@ final class Pages {
     );
   });
 
+  /// The food page's route name.
+  static const foodName = 'food';
+
+  /// True asks the food page for its camera, once: the page open now or the
+  /// next to open sets it back to false.
+  final shootFood = ValueNotifier(false);
+
   /// Home's Meals and Track's Food: the day's water, packaged food and
   /// meals.
   Future<void> food(BuildContext context, {Offset? from}) =>
-      _pushPhotos(context, from: from, (context) {
+      _pushPhotos(context, name: foodName, from: from, (context) {
         final prefs = model.prefs;
         final kit = foods;
         final cup = this.cup();
@@ -667,6 +679,7 @@ final class Pages {
           pickTime: (at) => pickTime(context, at),
           lookup: kit.lookup,
           lens: kit.lens,
+          shoot: shootFood,
           learn: kit.learn,
           forget: kit.forget,
           scanNoticeSeen: prefs.scanNoticeSeen,

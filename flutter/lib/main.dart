@@ -604,18 +604,22 @@ class _RepsilonState extends State<Repsilon>
     if (action == NoticeAction.logWeight && !model.state.started) return;
     _action = null;
     var onWorkout = false;
+    var onFood = false;
     nav.popUntil((r) {
       onWorkout =
           action == NoticeAction.openWorkout &&
           r.settings.name == Pages.workoutName;
-      return onWorkout || r.isFirst;
+      onFood =
+          action == NoticeAction.logFood && r.settings.name == Pages.foodName;
+      return onWorkout || onFood || r.isFirst;
     });
     if (noticeTab(action) case final t?) _select(t);
     switch (action) {
       case NoticeAction.logWeight:
         openWeighIn();
       case NoticeAction.logFood:
-        unawaited(pages.food(nav.context));
+        pages.shootFood.value = true;
+        if (!onFood) unawaited(pages.food(nav.context));
       case NoticeAction.openPass:
         unawaited(
           pages.kept.pass.passes.isEmpty
@@ -1058,12 +1062,14 @@ class _RepsilonState extends State<Repsilon>
                   setState(() => _tab = Tab.home);
                   _act();
                 },
-                onStart: () =>
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (_nav.currentContext case final c?) {
-                        unawaited(_workout(c, start: true));
-                      }
-                    }),
+                onStart: () {
+                  _action = null;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (_nav.currentContext case final c?) {
+                      unawaited(_workout(c, start: true));
+                    }
+                  });
+                },
               )
             : ExercisesAhead(
                 state: model.state,
