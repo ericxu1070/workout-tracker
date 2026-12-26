@@ -1,14 +1,18 @@
 package dev.gzclp.tracker
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class AppIconTest {
@@ -31,5 +35,15 @@ class AppIconTest {
             AppIcon.set(context, tint)
             assertEquals(listOf(AppIcon.ENTRIES[tint]), entries())
         }
+    }
+
+    @Test
+    fun `the icon opens the app in a task that no entry started`() {
+        val tapped = Intent(launcher).setClassName(context, "dev.gzclp.tracker.IconBlue").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val icon = Robolectric.buildActivity(IconActivity::class.java, tapped).create().get()
+        val opened = shadowOf(icon).nextStartedActivity
+        assertEquals(ComponentName(context, AppActivity::class.java), opened.component)
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, opened.flags and Intent.FLAG_ACTIVITY_NEW_TASK)
+        assertTrue(icon.isFinishing)
     }
 }

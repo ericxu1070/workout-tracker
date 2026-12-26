@@ -130,10 +130,11 @@ void main() {
     expect(entries, hasLength(Tint.values.length));
     expect(
       'android.intent.category.LAUNCHER'.allMatches(manifest),
-      hasLength(entries.length),
+      hasLength(entries.length + 1),
+      reason: 'and the one for flutter run, which launchers do not match',
     );
     for (final e in entries) {
-      expect(e, contains('android:targetActivity=".AppActivity"'));
+      expect(e, contains('android:targetActivity=".IconActivity"'));
       expect(e, contains('android.intent.category.LAUNCHER'));
       expect(
         e.contains('android:enabled="true"'),
