@@ -6,103 +6,150 @@ import Foundation
 final class LiveNotices {
   static let shared = LiveNotices()
 
+  private let onScreen: () async -> LiveAttributes.ContentState?
+  private let show: (LiveAttributes.Kind, LiveAttributes.ContentState?) async -> Void
   private var workout: LiveAttributes.ContentState?
-  private lazy var rest = Activity<LiveAttributes>.activities
-    .compactMap { $0.contentState.rest }.first
+  private var rest: LiveAttributes.Rest?
   private var last: Task<Void, Never>?
+
+  init(
+    onScreen: @escaping () async -> LiveAttributes.ContentState? = LiveNotices.onScreen,
+    show: @escaping (LiveAttributes.Kind, LiveAttributes.ContentState?) async -> Void =
+      LiveNotices.show
+  ) {
+    self.onScreen = onScreen
+    self.show = show
+    then { [self] in rest = await onScreen()?.rest }
+  }
+
+  /// Runs [change] after the ones before it. Call it on the main thread, which never waits for iOS.
+  private func then(_ change: @escaping () async -> Void) {
+    let before = last
+    last = Task {
+      await before?.value
+      await change()
+    }
+  }
 
   func syncWorkout(
     title: String?, start: Date?, next: String?, log: LiveAttributes.SetButton? = nil,
     undo: LiveAttributes.SetButton? = nil
   ) {
-    if let title, let start {
-      workout = LiveAttributes.ContentState(
-        title: title, start: start, next: next, log: log, undo: undo)
-    } else {
-      workout = nil
-      rest = nil
+    then { [self] in
+      if let title, let start {
+        workout = LiveAttributes.ContentState(
+          title: title, start: start, next: next, log: log, undo: undo)
+      } else {
+        workout = nil
+        rest = nil
+      }
+      await showWorkout()
     }
-    showWorkout()
   }
 
   func startRest(end: Date, label: String) {
     let now = Date()
-    rest = end > now ? LiveAttributes.Rest(label: label, start: now, end: end) : nil
-    showWorkout()
+    then { [self] in
+      rest = end > now ? LiveAttributes.Rest(label: label, start: now, end: end) : nil
+      await showWorkout()
+    }
   }
 
   func cancelRest(label: String?) {
-    guard label == nil || rest?.label == label else { return }
-    rest = nil
-    showWorkout()
+    then { [self] in
+      guard label == nil || rest?.label == label else { return }
+      rest = nil
+      await showWorkout()
+    }
   }
 
   func syncCardio(name: String?, start: Date?) {
     var cardio: LiveAttributes.ContentState?
     if let name, let start { cardio = LiveAttributes.ContentState(title: name, start: start) }
-    show(.cardio, cardio)
+    then { [self, cardio] in await show(.cardio, cardio) }
   }
 
   func tap(_ tap: String, on channel: FlutterMethodChannel?, within seconds: Double = 8) async {
-    let saved = await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+    let saved = await answer(within: seconds) { finish in
+      guard let channel else { return finish(false) }
+      channel.invokeMethod("tap", arguments: tap) { finish($0 == nil) }
+    }
+    _ = await answer(within: seconds) { [self] finish in
+      if !saved { lose() }
+      let shown = last
+      Task {
+        await shown?.value
+        DispatchQueue.main.async { finish(true) }
+      }
+    }
+  }
+
+  /// What [ask] hands to its callback on the main thread, or false after [seconds].
+  private func answer(
+    within seconds: Double, _ ask: @escaping (@escaping (Bool) -> Void) -> Void
+  ) async -> Bool {
+    await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
       DispatchQueue.main.async {
         var waiting = true
-        func finish(_ saved: Bool) {
+        func finish(_ answer: Bool) {
           guard waiting else { return }
           waiting = false
-          done.resume(returning: saved)
+          done.resume(returning: answer)
         }
-        guard let channel else { return finish(false) }
-        channel.invokeMethod("tap", arguments: tap) { finish($0 == nil) }
+        ask(finish)
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { finish(false) }
       }
     }
-    let shown = Notices.queue.sync { () -> Task<Void, Never>? in
-      if !saved { lose() }
-      return last
-    }
-    await shown?.value
   }
 
   private func lose() {
-    guard var state = workout ?? Activity<LiveAttributes>.activities
-      .first(where: { $0.attributes.kind == .workout })?.contentState
-    else { return }
-    state.rest = nil
-    state.lost = true
-    workout = state
-    showWorkout()
+    then { [self] in
+      var known = workout
+      if known == nil { known = await onScreen() }
+      guard var state = known else { return }
+      state.rest = nil
+      state.lost = true
+      workout = state
+      await showWorkout()
+    }
   }
 
-  private func showWorkout() {
+  private func showWorkout() async {
     var state = workout
     if let rest, rest.end > Date() { state?.rest = rest }
-    show(.workout, state)
+    await show(.workout, state)
   }
 
-  private func show(_ kind: LiveAttributes.Kind, _ state: LiveAttributes.ContentState?) {
-    let before = last
-    last = Task {
-      await before?.value
-      let all = Activity<LiveAttributes>.activities.filter { $0.attributes.kind == kind }
-      let running = state == nil
-        ? nil : all.first { $0.activityState != .ended && $0.activityState != .dismissed }
-      for old in all where old.id != running?.id {
-        await old.end(using: nil, dismissalPolicy: .immediate)
-      }
-      guard let state else { return }
-      if #available(iOS 16.2, *) {
-        let content = ActivityContent(state: state, staleDate: state.rest?.end)
-        if let running {
-          await running.update(content)
-        } else {
-          _ = try? Activity.request(attributes: LiveAttributes(kind: kind), content: content)
-        }
-      } else if let running {
-        await running.update(using: state)
+  /// The first read after a cold start can block for minutes: keep it off Swift's few task threads.
+  private static func activities() async -> [Activity<LiveAttributes>] {
+    await withCheckedContinuation { read in
+      DispatchQueue.global().async { read.resume(returning: Activity<LiveAttributes>.activities) }
+    }
+  }
+
+  private static func onScreen() async -> LiveAttributes.ContentState? {
+    await activities().first { $0.attributes.kind == .workout }?.contentState
+  }
+
+  private static func show(_ kind: LiveAttributes.Kind, _ state: LiveAttributes.ContentState?) async {
+    let all = await activities().filter { $0.attributes.kind == kind }
+    let running = state == nil
+      ? nil : all.first { $0.activityState != .ended && $0.activityState != .dismissed }
+    for old in all where old.id != running?.id {
+      await old.end(using: nil, dismissalPolicy: .immediate)
+    }
+    guard let state else { return }
+    if #available(iOS 16.2, *) {
+      let content = ActivityContent(state: state, staleDate: state.rest?.end)
+      if let running {
+        await running.update(content)
       } else {
-        _ = try? Activity.request(attributes: LiveAttributes(kind: kind), contentState: state)
+        _ = try? Activity.request(attributes: LiveAttributes(kind: kind), content: content)
       }
+    } else if let running {
+      await running.update(using: state)
+    } else {
+      _ = try? Activity.request(attributes: LiveAttributes(kind: kind), contentState: state)
     }
   }
 }
