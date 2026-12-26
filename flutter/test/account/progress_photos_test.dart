@@ -671,6 +671,7 @@ void main() {
         'references': <Object?>[],
         'found': <Object?>[],
         'passed': <Object?>[],
+        'settled': true,
       },
     );
     final back = album.create('Back');

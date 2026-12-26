@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/widgets.dart' show EditableText;
+import 'package:flutter/widgets.dart' show EditableText, Offset;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/linked_shelf.dart';
 import 'package:repsilon/account/progress_photos.dart';
@@ -15,6 +15,9 @@ import 'keep_fixtures.dart';
 
 const _pick =
     'content://media/picker/0/com.android.providers.media.photopicker/media/';
+
+const _byHand = (Offset(0.4, 0.3), Offset(0.6, 0.3));
+const _byApp = (Offset(0.45, 0.35), Offset(0.55, 0.35));
 
 final class _Killed implements Exception {}
 
@@ -202,13 +205,15 @@ void main() {
   Future<void> atEveryStep(
     bool original,
     Future<bool> Function(PhotoAlbum a) run,
-    Future<void> Function(PhotoAlbum a, bool finished) check,
-  ) async {
+    Future<void> Function(PhotoAlbum a, bool finished) check, {
+    Future<void> Function(PhotoAlbum a)? before,
+  }) async {
     for (var step = 0; ; step++) {
       final phone = _Phone();
       final a = await phone.open();
       await phone.fill(a, a.create('Front').id);
       await phone.fill(a, a.create('Side').id);
+      await before?.call(a);
       if (!original) phone.store.phone.clear();
       final kill = _Kill(step);
       await IOOverrides.runWithIOOverrides(() async {
@@ -264,6 +269,63 @@ void main() {
         });
       });
     }
+
+    /// Face and Legs, with points set by hand on photo 1 of Face, points the
+    /// app found on 2 and 3, and no one found on 4.
+    Future<void> aligned(PhotoAlbum a) async {
+      final [front, side] = a.groups;
+      expect(await a.rename(front.id, 'Face'), isTrue);
+      expect(await a.rename(side.id, 'Legs'), isTrue);
+      for (final s in a.of(front.id)) {
+        switch (s.file.readAsBytesSync().single) {
+          case 1:
+            a.anchor(s.file, _byHand);
+          case 4:
+            a.placeFound(s.file, null);
+          default:
+            a.placeFound(s.file, _byApp);
+        }
+      }
+    }
+
+    Future<void> pointsFollow(PhotoAlbum a, bool finished) async {
+      await allThere(a, finished);
+      for (final s in a.photos.shelf.items) {
+        final byte = s.file.readAsBytesSync().single;
+        if (byte > 4) continue;
+        final why = 'photo $byte in ${s.folder}';
+        if (byte == 1) {
+          expect(a.anchors(s.file), _byHand, reason: why);
+          expect(a.setByHand(s.file), isTrue, reason: why);
+        } else if (finished || s.folder != 'Face') {
+          expect(a.anchors(s.file), isNull, reason: why);
+          expect(a.passed(s.file), isFalse, reason: why);
+        }
+      }
+    }
+
+    test('a kill at any step of a rename to another body part keeps points set '
+        'by hand and no others, the originals $with_', () async {
+      await atEveryStep(
+        original,
+        (a) => a.rename(a.groups.first.id, 'Torso'),
+        pointsFollow,
+        before: aligned,
+      );
+    });
+
+    test('a kill at any step of a move to another body part keeps points set '
+        'by hand and no others, the originals $with_', () async {
+      await atEveryStep(
+        original,
+        (a) {
+          final [face, legs] = a.groups;
+          return a.moveTo(a.of(face.id), legs.id);
+        },
+        pointsFollow,
+        before: aligned,
+      );
+    });
 
     test('a group delete killed at any step leaves the other group whole and '
         'can be finished, the originals $with_', () async {
