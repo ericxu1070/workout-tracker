@@ -53,6 +53,10 @@ object AppIcon {
         return TaskDescription(now.label, bitmap, context.getColor(page))
     }
 
+    /** The app's cards in Recents, open or not, the one used last first. */
+    fun tasks(context: Context): List<ActivityManager.AppTask> = context.getSystemService(ActivityManager::class.java).appTasks
+        .filter { it.taskInfo.baseIntent.component == ComponentName(context, AppActivity::class.java) }
+
     private fun component(context: Context, name: String) = ComponentName(context.packageName, "dev.gzclp.tracker.$name")
 
     /** Enables the new entry before it disables the others, so the app always has one. From Android 13 on it is one change, which launchers see as one. */
@@ -72,8 +76,11 @@ object AppIcon {
 class IconActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val open = AppIcon.tasks(this).firstOrNull()
+        // Starting [AppActivity] again closes what is open over it, such as a photo picker.
+        if (open != null) open.moveToFront()
         // Android put its own flags on [intent], one of which would keep the app out of Recents.
-        startActivity(Intent(intent).setClass(this, AppActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        else startActivity(Intent(intent).setClass(this, AppActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         finish()
     }
 }
