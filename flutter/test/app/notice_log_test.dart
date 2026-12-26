@@ -359,8 +359,8 @@ void main() {
   });
 
   for (final (where, weight, set2) in [
-    ('page', 45, 50),
-    ('notice', 45, 50),
+    ('page', 45, 55),
+    ('notice', 45, 55),
     ('page', 65, 65),
     ('notice', 65, 65),
   ]) {
@@ -378,7 +378,7 @@ void main() {
       await tapText(tester, 'Start workout');
       await write('Log Squat set 1');
       await tapText(tester, 'Easy');
-      expect(shownNumber(tester, 'Squat set 2 weight'), '50');
+      expect(shownNumber(tester, 'Squat set 2 weight'), '55');
       await write('Clear Squat set 1');
       expect(model.state.active!.sets, isEmpty);
       if (weight != 45) {
