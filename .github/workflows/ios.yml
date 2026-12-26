@@ -36,4 +36,15 @@ jobs:
           [ -n "$changed" ] || { echo "Nothing under flutter/ios changed."; exit 0; }
           udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("SimRuntime.iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid // empty')
           [ -n "$udid" ] || { echo "::error::No iPhone simulator on this runner."; exit 1; }
-          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$udid"
+          xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$udid" > /tmp/t.log 2>&1 & X=$!
+          for i in $(seq 1 48); do
+            sleep 10; kill -0 $X 2>/dev/null || break
+            p=$(pgrep -f '/Runner.app/Runner' | head -1)
+            if [ -n "$p" ]; then
+              echo "== $(date +%T) load $(sysctl -n vm.loadavg)"
+              ps -axo pid,stat,%cpu,etime,command | grep -E 'liveactivitiesd|chronod' | grep -v grep | cut -c1-60
+              sample $p 1 -file /tmp/s >/dev/null 2>&1; grep -E 'LiveNotices|xpc_connection_send|Activity.*activities' /tmp/s | cut -c1-220 | head -12
+            fi
+          done
+          kill $X 2>/dev/null || true
+          grep -E 'DBG|Test Case' /tmp/t.log || true

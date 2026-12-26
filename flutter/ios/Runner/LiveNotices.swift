@@ -2,6 +2,8 @@ import ActivityKit
 import Flutter
 import Foundation
 
+func dbg(_ s: String) { NSLog("DBG %@", s) }
+
 @available(iOS 16.1, *)
 final class LiveNotices {
   static let shared = LiveNotices()
@@ -45,7 +47,9 @@ final class LiveNotices {
 
   func tap(_ tap: String, on channel: FlutterMethodChannel?, within seconds: Double = 8) async {
     let saved = await withCheckedContinuation { (done: CheckedContinuation<Bool, Never>) in
+      dbg("tap \(tap) asked")
       DispatchQueue.main.async {
+        dbg("tap \(tap) on main")
         var waiting = true
         func finish(_ saved: Bool) {
           guard waiting else { return }
@@ -57,11 +61,15 @@ final class LiveNotices {
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { finish(false) }
       }
     }
+    dbg("tap \(tap) saved=\(saved), wants queue")
     let shown = Notices.queue.sync { () -> Task<Void, Never>? in
+      dbg("tap \(tap) has queue")
       if !saved { lose() }
+      dbg("tap \(tap) lose done")
       return last
     }
     await shown?.value
+    dbg("tap \(tap) end")
   }
 
   private func lose() {
@@ -83,8 +91,11 @@ final class LiveNotices {
   private func show(_ kind: LiveAttributes.Kind, _ state: LiveAttributes.ContentState?) {
     let before = last
     last = Task {
+      dbg("show \(kind) state=\(state != nil) waits before")
       await before?.value
+      dbg("show reads activities")
       let all = Activity<LiveAttributes>.activities.filter { $0.attributes.kind == kind }
+      dbg("show read activities")
       let running = state == nil
         ? nil : all.first { $0.activityState != .ended && $0.activityState != .dismissed }
       for old in all where old.id != running?.id {
