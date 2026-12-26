@@ -4,11 +4,14 @@ import WidgetKit
 private struct Quick {
   static let weight = Quick(title: "Log weight", icon: "scalemass.fill", action: "LOG_WEIGHT")
   static let food = Quick(title: "Log food", icon: "fork.knife", action: "LOG_FOOD")
+  static let water = Quick(
+    title: "+ cup", icon: "drop.fill", action: "LOG_WATER", spoken: "Log a cup of water")
   static let pass = Quick(title: "Gym pass", icon: "barcode", action: "OPEN_PASS")
 
   let title: String
   let icon: String
   let action: String
+  var spoken: String?
 
   var link: URL { AppLink.url(action) }
 
@@ -19,11 +22,11 @@ private struct Quick {
         Image(systemName: icon).font(.system(size: 24, weight: .semibold)).widgetAccentable()
       }
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel(title)
+      .accessibilityLabel(spoken ?? title)
       .widgetURL(link)
       .widgetBackground(.clear)
     }
-    .configurationDisplayName(title)
+    .configurationDisplayName(spoken ?? title)
     .supportedFamilies([.accessoryCircular])
   }
 }
@@ -36,6 +39,10 @@ struct LogFoodWidget: Widget {
   var body: some WidgetConfiguration { Quick.food.lockScreen }
 }
 
+struct LogWaterWidget: Widget {
+  var body: some WidgetConfiguration { Quick.water.lockScreen }
+}
+
 struct GymPassWidget: Widget {
   var body: some WidgetConfiguration { Quick.pass.lockScreen }
 }
@@ -46,7 +53,7 @@ struct QuickLogWidget: Widget {
       QuickLogView()
     }
     .configurationDisplayName("Quick log")
-    .description("Log weight, Log food and Gym pass")
+    .description("Log weight, Log food, a cup of water and Gym pass")
     .supportedFamilies([.systemMedium])
     .contentMarginsDisabled()
   }
@@ -101,7 +108,7 @@ private struct QuickLogView: View {
   var body: some View {
     let shade = WidgetShade(scheme)
     HStack(spacing: 8) {
-      ForEach([Quick.weight, .food, .pass], id: \.action) { quick in
+      ForEach([Quick.weight, .food, .water, .pass], id: \.action) { quick in
         Link(destination: quick.link) {
           VStack(spacing: 8) {
             Image(systemName: quick.icon)
@@ -111,10 +118,11 @@ private struct QuickLogView: View {
               .frame(height: 32)
               .accessibilityHidden(true)
             Text(quick.title)
-              .font(.subheadline.weight(.semibold))
+              .font(.footnote.weight(.semibold))
               .foregroundColor(shade.fg)
               .lineLimit(1)
               .minimumScaleFactor(0.6)
+              .accessibilityLabel(quick.spoken ?? quick.title)
           }
           .padding(4)
           .frame(maxWidth: .infinity, maxHeight: .infinity)

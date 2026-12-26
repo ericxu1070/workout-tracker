@@ -23,6 +23,9 @@ final class FakeAlarms implements Alarms {
   int settingsOpened = 0;
   NoticeAction? action;
 
+  /// Cups tapped and not taken yet.
+  int cups = 0;
+
   @override
   Future<void> startRest(DateTime end, String label) async =>
       rest = (end: end, label: label);
@@ -79,6 +82,10 @@ final class FakeAlarms implements Alarms {
 
   @override
   Future<NoticeAction?> takeAction() async {
+    if (cups > 0) {
+      cups--;
+      return NoticeAction.logWater;
+    }
     final taken = action;
     action = null;
     return taken;

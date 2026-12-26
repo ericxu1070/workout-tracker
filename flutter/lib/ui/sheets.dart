@@ -37,6 +37,13 @@ class Sheet extends StatefulWidget {
   final VoidCallback onDismiss;
   final List<Widget> children;
 
+  static final _sheets = <_SheetState>{};
+
+  /// Whether a sheet is open where the user sees it, a tab's own included.
+  static bool get anyOpen => _sheets.any(
+    (s) => s.widget.visible && TickerMode.valuesOf(s.context).enabled,
+  );
+
   @override
   State<Sheet> createState() => _SheetState();
 }
@@ -63,6 +70,7 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    Sheet._sheets.add(this);
     if (widget.visible) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _open());
     }
@@ -148,6 +156,7 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    Sheet._sheets.remove(this);
     _down.dispose();
     _scrim.dispose();
     super.dispose();

@@ -5,6 +5,16 @@ import XCTest
 @testable import Runner
 
 final class RunnerTests: XCTestCase {
+  func testEachWidgetTapIsHandedOverOnce() {
+    let notices = Notices.shared
+    while notices.takeAction() != nil {}
+    notices.tapped("LOG_WATER")
+    notices.tapped("LOG_WATER")
+    XCTAssertEqual(notices.takeAction(), "dev.gzclp.tracker.LOG_WATER")
+    XCTAssertEqual(notices.takeAction(), "dev.gzclp.tracker.LOG_WATER")
+    XCTAssertNil(notices.takeAction())
+  }
+
   func at(_ request: UNNotificationRequest) -> String {
     guard let c = (request.trigger as? UNCalendarNotificationTrigger)?.dateComponents else {
       return "none"
