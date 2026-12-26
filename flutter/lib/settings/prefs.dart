@@ -212,6 +212,12 @@ final class Prefs {
   List<dynamic> get _efforts =>
       jsonDecode(_get(_p, 'efforts', '[]')) as List<dynamic>;
 
+  /// The sets of the open workout logged from its notification, each named by
+  /// `noticeMark`.
+  List<String> get noticeSets =>
+      (jsonDecode(_get(_p, 'notice_sets', '[]')) as List).cast();
+  set noticeSets(List<String> v) => _set(_p, 'notice_sets', jsonEncode(v));
+
   bool get warmups => _get(_p, 'warmups', true);
   set warmups(bool v) => _set(_p, 'warmups', v);
 

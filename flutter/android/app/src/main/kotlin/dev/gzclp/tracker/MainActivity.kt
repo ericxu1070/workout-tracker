@@ -18,6 +18,7 @@ class MainActivity : FlutterActivity() {
     private val galleryReplies = mutableListOf<MethodChannel.Result>()
     private val photoReplies = mutableListOf<MethodChannel.Result>()
     private var consent: Pair<MethodChannel.Result, () -> Boolean>? = null
+    private var alarms: MethodChannel? = null
     private var network: ConnectivityManager.NetworkCallback? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,7 +39,9 @@ class MainActivity : FlutterActivity() {
                 else -> result.success(LegacyPrefs.read(applicationContext, file!!))
             }
         }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, Alarms.CHANNEL).setMethodCallHandler { call, result ->
+        alarms = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, Alarms.CHANNEL)
+        Alarms.dart = alarms
+        alarms!!.setMethodCallHandler { call, result ->
             when (call.method) {
                 "requestNotifications" -> requestNotifications(result)
                 "openNotificationSettings" -> {
@@ -67,6 +70,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        if (Alarms.dart === alarms) Alarms.dart = null
         network?.let { Network.unregister(applicationContext, it) }
         network = null
         super.cleanUpFlutterEngine(flutterEngine)

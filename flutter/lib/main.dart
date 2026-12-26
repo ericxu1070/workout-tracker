@@ -632,6 +632,7 @@ class _RepsilonState extends State<Repsilon>
     });
     alarmsChannel.setMethodCallHandler((call) async {
       if (call.method == 'action') await _takeAction();
+      if (call.method == 'tap') await model.noticeTap(call.arguments as String);
     });
     account.refresh();
     _milestone();
