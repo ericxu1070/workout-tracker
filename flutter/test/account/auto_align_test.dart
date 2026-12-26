@@ -34,9 +34,11 @@ const _hand = (Offset(0.45, 0.3), Offset(0.55, 0.7));
 final class _Finder {
   final asked = <String>[];
   final nobody = <String>{};
+  final broken = <String>{};
 
   Future<Map<String, Landmark>> call(File photo, {required bool face}) async {
     asked.add(photo.path);
+    if (broken.contains(photo.path)) throw StateError('no detector');
     if (nobody.contains(photo.path)) return const {};
     return face ? _eyes : _body();
   }
@@ -108,6 +110,21 @@ void main() {
     await openGroup(tester, 'Torso');
     await _found(tester);
     expect(finder.asked, isEmpty);
+  });
+
+  testWidgets('a photo the search fails on says so, and is looked at again '
+      'when its group opens next', (tester) async {
+    final shelf = Shelf().seeded('Torso');
+    final finder = _Finder()..broken.add(shelf.album.shots.last.file.path);
+    await _open(tester, shelf, finder, 'Torso');
+    expect(points(shelf), [_torso, _torso, null]);
+    expect(find.text('Not aligned'), findsOneWidget);
+    finder.broken.clear();
+    await openGroups(tester);
+    await openGroup(tester, 'Torso');
+    await _found(tester);
+    expect(points(shelf), [_torso, _torso, _torso]);
+    expect(find.text('Not aligned'), findsNothing);
   });
 
   testWidgets('the app looks for nothing in a group of another name, in no '

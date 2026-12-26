@@ -781,8 +781,12 @@ class _ProgressScreenState extends State<ProgressScreen>
 
   bool _unaligned(Meal shot) =>
       _album.fixedIn(_group) != null &&
-      _album.passed(shot.file) &&
+      (_album.passed(shot.file) || _unread.contains(shot.file.path)) &&
       _album.anchors(shot.file) == null;
+
+  /// Photos the search failed on, to be looked at again when their group
+  /// opens next.
+  final _unread = <String>{};
 
   Future<void>? _finding;
 
@@ -808,14 +812,18 @@ class _ProgressScreenState extends State<ProgressScreen>
         final file = _now(shot).file;
         final named = _album.fixedIn(group);
         if (named == null) return;
-        final part = parts[(group, named)] ??= switch (_album.found(group)) {
-          final f? => await partOf(f, _album.anchors(f)!, named, find),
-          null => named,
-        };
-        final points = anchorsFor(
-          part,
-          await find(file, face: part == Fixed.face),
-        );
+        final Anchors? points;
+        try {
+          final part = parts[(group, named)] ??= switch (_album.found(group)) {
+            final f? => await partOf(f, _album.anchors(f)!, named, find),
+            null => named,
+          };
+          points = anchorsFor(part, await find(file, face: part == Fixed.face));
+        } on Object catch (e) {
+          debugPrint('Landmarks not read: $e');
+          if (mounted) setState(() => _unread.add(file.path));
+          return;
+        }
         final size = points == null
             ? null
             : await photoSize(file).then<Size?>((s) => s, onError: (_) => null);
