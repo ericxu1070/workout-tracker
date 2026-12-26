@@ -608,10 +608,10 @@ void main() {
       await page(tester, host, SettingsPage.appearance);
       await tapText(tester, 'Light');
       expect(p.theme.mode, prefs.Mode.light);
-      await tapLabel(tester, 'Graphite');
+      await tapLabel(tester, 'Azure');
       expect(p.theme, lightTheme);
-      final graphite = tester.getSemantics(find.bySemanticsLabel('Graphite'));
-      expect(graphite, isSemantics(isSelected: true));
+      final azure = tester.getSemantics(find.bySemanticsLabel('Azure'));
+      expect(azure, isSemantics(isSelected: true));
       await tapText(tester, 'Female');
       expect(p.bodyFemale, isTrue);
       await tapText(tester, 'Normal');

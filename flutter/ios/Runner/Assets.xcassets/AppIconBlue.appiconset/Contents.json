@@ -1,7 +1,7 @@
 {
   "images" : [
     {
-      "filename" : "AppIconGraphite.png",
+      "filename" : "AppIconBlue.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -13,7 +13,7 @@
           "value" : "dark"
         }
       ],
-      "filename" : "AppIconGraphite-dark.png",
+      "filename" : "AppIconBlue-dark.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -25,7 +25,7 @@
           "value" : "tinted"
         }
       ],
-      "filename" : "AppIconGraphite-tinted.png",
+      "filename" : "AppIconBlue-tinted.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"

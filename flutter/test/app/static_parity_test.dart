@@ -90,15 +90,16 @@ void main() {
         ),
         reason: name,
       );
-      expect(vector, contains('android:fillColor="#FF$fill"'), reason: name);
+      expect(vector, contains('android:fillColor="$fill"'), reason: name);
       paths.add(
         RegExp(r'android:pathData="([^"]+)"').firstMatch(vector)!.group(1)!,
       );
     }
 
+    const names = {Tint.graphite: 'blue', Tint.pine: 'teal'};
     for (final tint in Tint.values) {
-      final end = tint == Appearance.fallback.tint ? '' : '_${tint.name}';
-      final colors = swatchOf(tint, Palettes.of(true, tint));
+      final end = tint == Appearance.fallback.tint ? '' : '_${names[tint]}';
+      final p = Palettes.of(true, tint);
       final icon = read('mipmap-anydpi/ic_launcher$end.xml');
       for (final layer in [
         '<background android:drawable="@color/launcher_bg$end" />',
@@ -107,13 +108,17 @@ void main() {
       ]) {
         expect(icon, contains(layer));
       }
-      mark('ic_launcher${end}_foreground', hex(colors.dot));
-      expect(
-        read('values/colors.xml'),
-        contains('<color name="launcher_bg$end">#${hex(colors.page)}</color>'),
-      );
+      mark('ic_launcher${end}_foreground', '@color/launcher_mark$end');
+      for (final (values, bg, mark) in [
+        ('values', p.accent, p.bg),
+        ('values-night', p.bg, p.accent),
+      ]) {
+        final colors = read('$values/colors.xml');
+        expect(colors, contains('"launcher_bg$end">#${hex(bg)}<'));
+        expect(colors, contains('"launcher_mark$end">#${hex(mark)}<'));
+      }
     }
-    mark('ic_launcher_monochrome', 'FFFFFF');
+    mark('ic_launcher_monochrome', '#FFFFFFFF');
     expect(paths, hasLength(1));
     expect(paths.single, startsWith('M 3.0795036 -16.951804 C'));
     expect(manifest, contains('android:icon="@mipmap/ic_launcher"'));

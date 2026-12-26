@@ -9,7 +9,7 @@ void main() {
       'every two ${dark ? 'Dark' : 'Light'} swatches differ by 0.1 in Oklab, '
       'five times a just visible step',
       () {
-        Color dot(Tint t) => swatchOf(t, Palettes.of(dark, t)).dot;
+        Color dot(Tint t) => Palettes.of(dark, t).accent;
         for (final a in Tint.values) {
           for (final b in Tint.values.skip(a.index + 1)) {
             expect(

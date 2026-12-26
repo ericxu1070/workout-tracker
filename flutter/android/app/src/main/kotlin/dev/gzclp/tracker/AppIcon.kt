@@ -13,7 +13,7 @@ object AppIcon {
     const val CHANNEL = "dev.gzclp.tracker/app_icon"
 
     /** Phones remember these names, so they can never change. `.MainActivity` was the launcher entry before there was a choice. */
-    val ENTRIES = mapOf("iris" to "MainActivity", "graphite" to "IconGraphite", "pine" to "IconPine")
+    val ENTRIES = mapOf("iris" to "MainActivity", "graphite" to "IconBlue", "pine" to "IconTeal")
 
     fun handle(context: Context, call: MethodCall, result: MethodChannel.Result) {
         if (call.method != "set" || call.arguments !in ENTRIES) return result.notImplemented()

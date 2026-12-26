@@ -1118,7 +1118,6 @@ class _SwatchButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final swatch = swatchOf(tint, palette);
     return Pressable(
       onTap: onTap,
       shape: const RoundedRectangleBorder(
@@ -1147,7 +1146,7 @@ class _SwatchButton extends StatelessWidget {
                 height: 26,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: swatch.page,
+                  color: palette.bg,
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: RepsilonTheme.of(context).separator,
@@ -1158,7 +1157,7 @@ class _SwatchButton extends StatelessWidget {
                   width: 10,
                   height: 10,
                   decoration: BoxDecoration(
-                    color: swatch.dot,
+                    color: palette.accent,
                     shape: BoxShape.circle,
                   ),
                 ),

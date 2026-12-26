@@ -155,7 +155,7 @@ final class Channels {
 
     FlutterMethodChannel(name: "dev.gzclp.tracker/app_icon", binaryMessenger: messenger)
       .setMethodCallHandler { call, result in
-        let icons: [String: String?] = ["iris": nil, "graphite": "AppIconGraphite", "pine": "AppIconPine"]
+        let icons: [String: String?] = ["iris": nil, "graphite": "AppIconBlue", "pine": "AppIconTeal"]
         guard call.method == "set", let tint = call.arguments as? String, let icon = icons[tint] else {
           return result(FlutterMethodNotImplemented)
         }

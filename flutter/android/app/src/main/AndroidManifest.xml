@@ -49,11 +49,11 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".IconGraphite"
+            android:name=".IconBlue"
             android:targetActivity=".AppActivity"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_graphite">
+            android:icon="@mipmap/ic_launcher_blue">
             <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -61,11 +61,11 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".IconPine"
+            android:name=".IconTeal"
             android:targetActivity=".AppActivity"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_pine">
+            android:icon="@mipmap/ic_launcher_teal">
             <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
