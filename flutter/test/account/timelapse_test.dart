@@ -31,6 +31,7 @@ Future<void> _open(
   await screen(tester);
   await tester.pumpWidget(_page(shelf, saved));
   await settle(tester);
+  await openGroup(tester);
 }
 
 Future<void> _play(WidgetTester tester) async {
