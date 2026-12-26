@@ -338,6 +338,7 @@
 			mainGroup = 97C146E51CF9000F007C117D;
 			packageReferences = (
 				781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "FlutterGeneratedPluginSwiftPackage" */,
+				F4B0A10000000000000030B1 /* XCLocalSwiftPackageReference "flutter_litert-4.3.0" */,
 			);
 			productRefGroup = 97C146EF1CF9000F007C117D /* Products */;
 			projectDirPath = "";
@@ -386,7 +387,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" embed_and_thin";
+			shellScript = "if ls -d \"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/LiteRt\"*.framework > /dev/null 2>&1; then\n    echo \"error: The app holds LiteRt frameworks it never uses (19 MB). This checkout was built before they were left out: run 'flutter clean' in flutter/ and build again. If they are still there, take them out of Package.swift in flutter/ios/flutter_litert-<version>.\" >&2\n    exit 1\nfi\n/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" embed_and_thin";
 		};
 		578AE738CCDC520A1D957113 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -913,6 +914,10 @@
 		781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "FlutterGeneratedPluginSwiftPackage" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage;
+		};
+		F4B0A10000000000000030B1 /* XCLocalSwiftPackageReference "flutter_litert-4.3.0" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "flutter_litert-4.3.0";
 		};
 /* End XCLocalSwiftPackageReference section */
 
