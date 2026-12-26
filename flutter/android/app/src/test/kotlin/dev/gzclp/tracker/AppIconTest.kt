@@ -41,12 +41,13 @@ class AppIconTest {
     }
 
     @Test
-    fun `the icon opens the app in a task that no entry started`() {
-        val tapped = Intent(launcher).setClassName(context, "dev.gzclp.tracker.IconBlue").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    fun `the icon opens the app in a task that no entry started, and that Recents shows`() {
+        val tapped = Intent(launcher).setClassName(context, "dev.gzclp.tracker.IconBlue")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
         val icon = Robolectric.buildActivity(IconActivity::class.java, tapped).create().get()
         val opened = shadowOf(icon).nextStartedActivity
         assertEquals(ComponentName(context, AppActivity::class.java), opened.component)
-        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, opened.flags and Intent.FLAG_ACTIVITY_NEW_TASK)
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, opened.flags)
         assertTrue(icon.isFinishing)
     }
 }

@@ -69,7 +69,8 @@ object AppIcon {
 class IconActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        startActivity(Intent(intent).setClass(this, AppActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        // Android put its own flags on [intent], one of which would keep the app out of Recents.
+        startActivity(Intent(intent).setClass(this, AppActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         finish()
     }
 }
