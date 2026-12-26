@@ -11,7 +11,9 @@ import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/theme.dart' show Glass, Sizes, Space;
 import 'package:repsilon/workout/flow.dart';
+import 'package:repsilon/ui/format.dart';
 import 'package:repsilon/workout/format.dart';
+import 'package:repsilon/workout/top_sets.dart' show topLines;
 
 import '../looks.dart';
 import '../onboarding/harness.dart';
@@ -140,8 +142,8 @@ void main() {
     expect(t.elapsed, isNull);
   });
 
-  testWidgets('the bar shows over every tab while a workout is open, above '
-      'the tab bar at its width and height, and a tap opens the workout; '
+  testWidgets('the bar shows over every tab but Home while a workout is open, '
+      'above the tab bar at its width and height, and a tap opens the workout; '
       'with none open, or the keyboard up, it is gone (Eric 2026-12-16)', (
     tester,
   ) async {
@@ -152,6 +154,10 @@ void main() {
     for (final t in Tab.values) {
       await tester.tap(find.text(t.label).last, warnIfMissed: false);
       await settle(tester);
+      if (t == Tab.home) {
+        expect(bar, findsNothing);
+        continue;
+      }
       expect(bar.hitTestable(), findsOneWidget, reason: t.label);
       Rect glass(Finder of) => tester.getRect(
         find.descendant(of: of, matching: find.byType(GlassBar)),
@@ -162,13 +168,16 @@ void main() {
       expect(shown.height, tabs.height, reason: t.label);
       expect(tabs.top - shown.bottom, Space.sm, reason: t.label);
     }
-    await tester.tap(find.text('Home').last, warnIfMissed: false);
+    await tester.tap(find.text('Progress').last, warnIfMissed: false);
     await settle(tester);
     await tester.tap(bar);
     await settle(tester);
     expect(find.byType(WorkoutFlow), findsOneWidget);
     expect(bar.hitTestable(), findsNothing);
     await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(bar, findsNothing);
+    await tester.tap(find.text('Progress').last, warnIfMissed: false);
     await settle(tester);
     expect(bar.hitTestable(), findsOneWidget);
 
@@ -186,6 +195,8 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = text;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await launch(tester, lifting(darkTheme), width: width);
+      await tester.tap(find.text('Progress').last, warnIfMissed: false);
+      await settle(tester);
       final glass = tester.getRect(
         find.descendant(of: bar, matching: find.byType(GlassBar)),
       );
@@ -202,7 +213,7 @@ void main() {
       expect(under.top, greaterThan(glass.top - Space.xxl), reason: '$width');
       expect(under.bottom, greaterThanOrEqualTo(screen.bottom));
       final fadeTop = glass.top - Glass.scrollEdge;
-      for (final t in Tab.values) {
+      for (final t in Tab.values.where((t) => t != Tab.home)) {
         await tester.tap(find.text(t.label).last, warnIfMissed: false);
         await settle(tester);
         final scroll = find
@@ -301,6 +312,80 @@ void main() {
       }
     }
     tester.view.reset();
+  });
+
+  testWidgets('Home\'s card says what is left of the open workout: its sets, '
+      'the rest and the next set', (tester) async {
+    final rig = lifting(darkTheme);
+    await launch(tester, rig);
+    final left = find.byType(WorkoutLeft);
+    Finder says(String s) =>
+        find.descendant(of: left, matching: find.text(s, findRichText: true));
+    final sets = rig.model.state.sessionExercises().fold(
+      0,
+      (n, ex) => n + ex.scheme.sets,
+    );
+    final ex = rig.model.state.sessionExercises().first;
+    expect(says('${plural(sets - 1, 'set')} left · 25 min'), findsOneWidget);
+    expect(says('Rest 1:23'), findsOneWidget);
+    expect(
+      says('Next: ${ex.name} · ${setDetail(ex, 2, hold: false)}'),
+      findsOneWidget,
+    );
+    await rig.model.apply(
+      Commands.logSet(
+        rig.model.state,
+        ex,
+        2,
+        ex.scheme.reps,
+        ex.weight!,
+        now,
+        {},
+      ),
+    );
+    await settle(tester);
+    expect(says('${plural(sets - 2, 'set')} left · 25 min'), findsOneWidget);
+  });
+
+  testWidgets('what is left draws no frame while its page is out of sight', (
+    tester,
+  ) async {
+    final h = w.gzclp();
+    h.seed(Commands.start(h.state, h.clock));
+    h.prefs
+      ..restEndMillis = (h.clock.epochSecond + 90) * 1000
+      ..restTotalSec = 90;
+    Widget page(bool on) => w.page(
+      h,
+      (_) => TickerMode(
+        enabled: on,
+        child: WorkoutLeft(state: h.state, prefs: h.prefs, now: () => h.clock),
+      ),
+    );
+    await tester.pumpWidget(page(true));
+    expect(find.text('Rest 1:30'), findsOneWidget);
+    await tester.pumpWidget(page(false));
+    h.wait(10);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Rest 1:30'), findsOneWidget);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.pumpWidget(page(true));
+    expect(find.text('Rest 1:20'), findsOneWidget);
+  });
+
+  testWidgets('a top-sets session counts the lines left, with no time', (
+    tester,
+  ) async {
+    final h = w.gzclp();
+    h.seed(Commands.startTop(h.state, h.clock));
+    final lines = topLines(h.state, const []).length;
+    Widget page() => w.page(
+      h,
+      (_) => WorkoutLeft(state: h.state, prefs: h.prefs, now: () => h.clock),
+    );
+    await tester.pumpWidget(page());
+    expect(find.text('${plural(lines, 'line')} left'), findsOneWidget);
+    expect(find.textContaining('Next: '), findsOneWidget);
   });
 
   test('the workout notification follows the open workout with a clock: '

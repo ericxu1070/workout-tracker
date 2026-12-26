@@ -611,6 +611,15 @@ void main() {
       greaterThan(tester.getBottomLeft(find.text('Rest after a heavy set')).dy),
     );
     expect(tester.getTopRight(find.text('3 min')).dx, 200);
+    final fits =
+        tester.getSize(find.text('Rest after a heavy set')).width +
+        tester.getSize(find.text('3 min')).width;
+    await row(fits + 2);
+    expect(
+      tester.getTopLeft(find.text('3 min')).dy,
+      greaterThan(tester.getBottomLeft(find.text('Rest after a heavy set')).dy),
+      reason: 'beside it, the two would touch',
+    );
   });
 
   testWidgets('display digits keep one size at any text scale', (tester) async {

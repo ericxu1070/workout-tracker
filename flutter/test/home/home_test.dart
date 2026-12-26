@@ -12,6 +12,7 @@ import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/body_weight.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/streak.dart';
+import 'package:repsilon/ui/sheets.dart';
 
 import 'harness.dart';
 
@@ -22,6 +23,12 @@ Finder said(String label) => find.bySemanticsLabel(label);
 
 AppState after(AppState s, List<Event> events) =>
     events.fold(s, (s, e) => s.apply(Entry(0, now, e)));
+
+/// [child] under an overlay, for the sheets it opens.
+Widget sheets(Widget child) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Overlay(initialEntries: [OverlayEntry(builder: (_) => child)]),
+);
 
 void main() {
   setUp(taps.clear);
@@ -35,6 +42,47 @@ void main() {
     final days = streak(demo, const [], now.toLocalDate()).days;
     expect(days, 25);
     expect(find.text('25 day streak'), findsOneWidget);
+  });
+
+  testWidgets('a tap on the streak says what today still needs, and each row '
+      'opens where it is logged', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final (row, tap) in [
+      ('Meal', 'Meals'),
+      ('Water', 'Water'),
+      ('Weigh-in', 'Weigh-in'),
+    ]) {
+      taps.clear();
+      await pumpWhole(tester, sheets(home(AppState())), 360);
+      expect(
+        tester.getSemantics(
+          said('No streak yet. Needs meal, water, weigh-in.'),
+        ),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      await tester.tap(find.text('No streak yet'));
+      await tester.pumpAndSettle();
+      final sheet = find.byType(Sheet);
+      expect(
+        tester.widget<SheetTitle>(find.byType(SheetTitle)).title,
+        'Today still needs',
+      );
+      expect(find.semantics.byLabel(row), findsOneWidget);
+      await tester.tap(find.descendant(of: sheet, matching: find.text(row)));
+      await tester.pumpAndSettle();
+      expect(taps, [tap]);
+      expect(find.text('Today still needs'), findsNothing);
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('a tap on the streak of a day with nothing left says today '
+      'counts', (tester) async {
+    expect(streak(demo, const [], now.toLocalDate()).today.done, isTrue);
+    await pumpWhole(tester, sheets(home(demo)), 360);
+    await tester.tap(find.text('25 day streak'));
+    await tester.pumpAndSettle();
+    expect(find.text('Today counts'), findsOneWidget);
   });
 
   testWidgets('today counts the meals passed in, and not an estimate whose '

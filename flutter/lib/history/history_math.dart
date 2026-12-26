@@ -48,9 +48,11 @@ String minutesChange(int nowSec, int beforeSec) => signedMinutes(
 );
 
 /// A week's change as Week's rows say it, signed even at zero and named:
-/// "+25 min vs week before", "±0 min vs week before", "−0.4 lb vs week before".
-String vsWeekBefore(String signed) =>
-    '${signed == '0 min' ? '±0 min' : signed} vs week before';
+/// "+25 min vs week before", "±0 min vs week before", "−0.4 lb vs week before",
+/// and "vs same days last week" for the week still [open].
+String vsWeekBefore(String signed, {bool open = false}) =>
+    '${signed == '0 min' ? '±0 min' : signed} vs '
+    '${open ? 'same days last week' : 'week before'}';
 
 /// +5, −3, ±0.
 String signedInt(int n) => n > 0

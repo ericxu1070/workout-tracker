@@ -14,6 +14,7 @@ import '../log/week.dart';
 import '../stretch/stretch_coach.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
+import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import '../ui/format.dart';
 import '../workout/pickers.dart' show OnQuickLog;
@@ -56,6 +57,7 @@ class HomeScreen extends StatelessWidget {
     this.setup,
     this.firstMonth,
     this.onUpcoming,
+    this.workoutLeft,
   }) : lastMeals = lastMeals ?? meals ?? const [];
 
   final AppState state;
@@ -97,6 +99,9 @@ class HomeScreen extends StatelessWidget {
   /// has started.
   final VoidCallback? onUpcoming;
 
+  /// What is left of the open workout, on its card while one is open.
+  final Widget? workoutLeft;
+
   @override
   Widget build(BuildContext context) {
     final today = now.toLocalDate();
@@ -118,10 +123,11 @@ class HomeScreen extends StatelessWidget {
                 today,
                 streak(state, meals ?? lastMeals, today),
                 onSettings,
+                {'meal': onMeals, 'water': onWater, 'weigh-in': onWeighIn},
                 known: meals != null,
               ),
               const SizedBox(height: Space.xxl),
-              _TodayCard(state, today, onStart),
+              _TodayCard(state, today, onStart, workoutLeft),
               if (onUpcoming case final open? when state.started) ...[
                 const SizedBox(height: Space.md),
                 UpcomingRow(state: state, today: today, onOpen: open),
@@ -226,24 +232,22 @@ class _Header extends StatelessWidget {
   const _Header(
     this.today,
     this.streak,
-    this.onSettings, {
+    this.onSettings,
+    this.log, {
     required this.known,
   });
 
   final Day today;
   final Streak streak;
   final VoidCallback onSettings;
+
+  /// Opens where each of [DayNeeds.missing] is logged.
+  final Map<String, VoidCallback> log;
   final bool known;
 
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final alive = streak.days > 0;
-    final count = switch (streak) {
-      Streak(days: > 0) => '${streak.days} day streak',
-      Streak(ended: final n?) => 'Streak ended at ${plural(n, 'day')}',
-      _ => 'No streak yet',
-    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -267,44 +271,116 @@ class _Header extends StatelessWidget {
               TextStyles.largeTitle,
             ),
           ),
-          trail: _Known(
-            known,
-            Semantics(
-              label: streak.today.done
-                  ? '$count. Today counts.'
-                  : '$count. Needs ${streak.today.missing.join(', ')}.',
-              excludeSemantics: true,
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: p.fill,
-                  shape: Radii.control,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Space.md,
-                    vertical: Space.xs,
+          trail: _Known(known, _StreakChip(streak, log)),
+        ),
+      ],
+    );
+  }
+}
+
+/// The streak; a tap opens a sheet of what today still needs, each opening
+/// where it is logged.
+class _StreakChip extends StatefulWidget {
+  const _StreakChip(this.streak, this.log);
+
+  final Streak streak;
+  final Map<String, VoidCallback> log;
+
+  @override
+  State<_StreakChip> createState() => _StreakChipState();
+}
+
+class _StreakChipState extends State<_StreakChip> {
+  static const _names = {
+    'meal': ('Meal', Glyph.utensils),
+    'water': ('Water', Glyph.droplet),
+    'weigh-in': ('Weigh-in', Glyph.weight),
+  };
+
+  var _open = false;
+
+  void _close() => setState(() => _open = false);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    final streak = widget.streak;
+    final missing = streak.today.missing;
+    final alive = streak.days > 0;
+    final count = switch (streak) {
+      Streak(days: > 0) => '${streak.days} day streak',
+      Streak(ended: final n?) => 'Streak ended at ${plural(n, 'day')}',
+      _ => 'No streak yet',
+    };
+    return Stack(
+      children: [
+        Pressable(
+          onTap: () => setState(() => _open = true),
+          fill: p.fill,
+          pressedFill: p.fillPressed,
+          label: missing.isEmpty
+              ? '$count. Today counts.'
+              : '$count. Needs ${missing.join(', ')}.',
+          child: ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.md,
+                vertical: Space.xs,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: Space.xs,
+                children: [
+                  GlyphIcon(
+                    Glyph.flame,
+                    color: alive ? p.accent : p.fg3,
+                    size: Sizes.smallGlyph,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: Space.xs,
-                    children: [
-                      GlyphIcon(
-                        Glyph.flame,
-                        color: alive ? p.accent : p.fg3,
-                        size: Sizes.smallGlyph,
-                      ),
-                      Flexible(
-                        child: Txt(
-                          count,
-                          TextStyles.weighted(TextStyles.footnote, 600),
-                          color: alive ? p.fg : p.fg2,
-                        ),
-                      ),
-                    ],
+                  Flexible(
+                    child: Txt(
+                      count,
+                      TextStyles.weighted(TextStyles.footnote, 600),
+                      color: alive ? p.fg : p.fg2,
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
+          ),
+        ),
+        Positioned.fill(
+          child: Sheet(
+            visible: _open,
+            onDismiss: _close,
+            children: [
+              SheetTitle(
+                missing.isEmpty ? 'Today counts' : 'Today still needs',
+              ),
+              if (missing.isEmpty)
+                Txt(count, TextStyles.body, color: p.fg2)
+              else
+                Group(
+                  children: [
+                    for (final m in missing)
+                      GroupRow(
+                        first: m == missing.first,
+                        glyph: _names[m]!.$2,
+                        onTap: () {
+                          _close();
+                          widget.log[m]!();
+                        },
+                        children: [
+                          Expanded(child: Txt(_names[m]!.$1, TextStyles.body)),
+                          GlyphIcon(
+                            Glyph.chevronRight,
+                            color: p.fg3,
+                            size: Sizes.chevron,
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+            ],
           ),
         ),
       ],
@@ -313,11 +389,12 @@ class _Header extends StatelessWidget {
 }
 
 class _TodayCard extends StatelessWidget {
-  const _TodayCard(this.state, this.today, this.onStart);
+  const _TodayCard(this.state, this.today, this.onStart, this.left);
 
   final AppState state;
   final Day today;
   final ValueChanged<bool> onStart;
+  final Widget? left;
 
   @override
   Widget build(BuildContext context) {
@@ -333,11 +410,7 @@ class _TodayCard extends StatelessWidget {
         children: [
           Txt('Workout in progress', TextStyles.footnote, color: p.fg2),
           Txt(active.day.title, TextStyles.title3),
-          Txt(
-            plural(active.sets.values.where((l) => l.event.done).length, 'set'),
-            TextStyles.subhead,
-            color: p.fg2,
-          ),
+          ?left,
           const SizedBox(height: Space.md),
           PillButton('Resume workout', () => onStart(false), primary: true),
         ],

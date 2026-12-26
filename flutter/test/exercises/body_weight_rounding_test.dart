@@ -75,7 +75,7 @@ void main() {
       tester,
       recorder([_weighIn(9, 170.2), _weighIn(3, 170.0), _weighIn(2, 170.1)]),
     );
-    expect(find.text('−0.2 lb vs week before'), findsOneWidget);
+    expect(find.text('−0.2 lb vs same days last week'), findsOneWidget);
   });
 
   testWidgets('lift.relative-view: 150 then 162 lb at 160.0 lb body weight '
