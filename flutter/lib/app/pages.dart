@@ -14,6 +14,7 @@ import '../account/lifts.dart';
 import '../account/progress_camera.dart';
 import '../account/progress_photos.dart';
 import '../account/timelapse.dart';
+import '../cardio/cardio_math.dart';
 import '../cardio/cardio_screen.dart';
 import '../account/social_model.dart';
 import '../engine/norms.dart';
@@ -560,14 +561,20 @@ final class Pages {
     ),
   );
 
-  /// The Workout tab's Cardio part; [stopping] opens it on the stop sheet,
-  /// as the cardio notification's Stop does.
-  Future<void> cardio(
-    BuildContext context, {
-    bool stopping = false,
-    Offset? from,
-  }) => _push(
+  /// The cardio page's route name.
+  static const cardioName = 'cardio';
+
+  /// True asks the cardio page for its stop sheet, once, as [shootFood] asks
+  /// the food page for its camera.
+  final stopCardio = ValueNotifier(false);
+
+  /// What the cardio page's sheet holds, not saved yet.
+  CardioDraft? _cardioDraft;
+
+  /// The Workout tab's Cardio part.
+  Future<void> cardio(BuildContext context, {Offset? from}) => _push(
     context,
+    name: cardioName,
     from: from,
     (context) => CardioScreen(
       state: model.state,
@@ -578,7 +585,9 @@ final class Pages {
       goalMin: model.prefs.cardioGoalMin,
       lifting: model.state.active != null,
       onLifting: () => workout(context),
-      stopping: stopping,
+      stop: stopCardio,
+      draft: _cardioDraft,
+      onDraft: (d) => _cardioDraft = d,
       onBack: () => Navigator.of(context).maybePop(),
     ),
   );
