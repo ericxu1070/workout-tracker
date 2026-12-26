@@ -186,11 +186,17 @@ final class AppModel extends ChangeNotifier {
     return n;
   });
 
-  /// Changes settings, then sets the reminders from them.
+  /// Changes settings, then sets the reminders and a running notice's colors
+  /// from them.
   void changeSettings(void Function(Prefs) change) {
+    final tint = prefs.theme.tint;
     change(prefs);
     _readPrefs();
     notifyListeners();
+    if (prefs.theme.tint != tint) {
+      if (_state.active?.clock ?? false) unawaited(_syncWorkout());
+      if (_state.cardioActive != null) unawaited(_syncCardio());
+    }
     unawaited(_remind());
   }
 
@@ -306,12 +312,7 @@ final class AppModel extends ChangeNotifier {
 
   /// The app came to the front: time has passed since the reminders were set.
   Future<void> resumed() async {
-    for (final sync in [
-      () => alarms.syncCardio(_state.cardioActive),
-      _syncWorkout,
-      syncQuickLog,
-      _remind,
-    ]) {
+    for (final sync in [_syncCardio, _syncWorkout, syncQuickLog, _remind]) {
       try {
         await sync();
       } on Exception catch (e) {
@@ -378,7 +379,7 @@ final class AppModel extends ChangeNotifier {
     _state = _store.state;
     notifyListeners();
     if (_run(_state.cardioActive) != _run(before.cardioActive)) {
-      unawaited(alarms.syncCardio(_state.cardioActive));
+      unawaited(_syncCardio());
     }
     if (_workout(_state) != _workout(before)) unawaited(_syncWorkout());
     if (entries.any((e) => e.event is BodyWeightLogged) &&
@@ -416,6 +417,9 @@ final class AppModel extends ChangeNotifier {
 
   static (String, String, Stamp)? _run(CardioRun? r) =>
       r == null ? null : (r.id, r.name, r.startedAt);
+
+  Future<void> _syncCardio() =>
+      alarms.syncCardio(_state.cardioActive, noticeColors(prefs));
 
   Future<void> _syncWorkout() =>
       syncNotice(alarms, _state, prefs, idle: stillLifting != null);

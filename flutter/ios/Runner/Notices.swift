@@ -161,13 +161,14 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
         LiveNotices.shared.syncWorkout(
           title: args["title"] as? String, start: (args["start"] as? NSNumber).map(Notices.date),
           next: args["next"] as? String, log: Notices.button(args["log"]),
-          undo: Notices.button(args["undo"]))
+          undo: Notices.button(args["undo"]), colors: Notices.colors(args["colors"]))
       }
       result(nil)
     case "syncCardio":
       if #available(iOS 16.1, *) {
         LiveNotices.shared.syncCardio(
-          name: args["name"] as? String, start: (args["start"] as? NSNumber).map(Notices.date))
+          name: args["name"] as? String, start: (args["start"] as? NSNumber).map(Notices.date),
+          colors: Notices.colors(args["colors"]))
       }
       result(nil)
     case "syncQuickLog":
@@ -205,6 +206,14 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
     guard let sent = sent as? [String: String], let label = sent["label"], let tap = sent["tap"]
     else { return nil }
     return LiveAttributes.SetButton(label: label, tap: tap)
+  }
+
+  @available(iOS 16.1, *)
+  static func colors(_ sent: Any?) -> LiveAttributes.Colors? {
+    guard let sent = sent as? [String: Int], let bg = sent["bg"], let fg = sent["fg"],
+      let fg2 = sent["fg2"], let accent = sent["accent"]
+    else { return nil }
+    return LiveAttributes.Colors(bg: bg, fg: fg, fg2: fg2, accent: accent)
   }
 
   static func date(_ millis: NSNumber) -> Date {

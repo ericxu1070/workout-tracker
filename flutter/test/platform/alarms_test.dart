@@ -8,6 +8,7 @@ import 'package:repsilon/log/time.dart';
 import 'package:repsilon/platform/alarms.dart';
 import 'package:repsilon/platform/fake_alarms.dart';
 import 'package:repsilon/remind/habit.dart';
+import 'package:repsilon/ui/theme.dart';
 
 import '../workout/harness.dart' show gzclp;
 
@@ -130,6 +131,24 @@ void main() {
       );
     });
 
+    test(
+      'sends the notices the colors of the palette they are drawn in',
+      () async {
+        const alarms = ChannelAlarms();
+        final h = gzclp();
+        h.seed(Commands.start(h.state, h.clock));
+        for (final tint in Tint.values) {
+          final p = Palettes.of(true, tint);
+          calls.clear();
+          await alarms.syncWorkout(h.state.active, null, null, null, p);
+          await alarms.syncCardio(_run, p);
+          for (final c in calls) {
+            expect((c.arguments as Map)['colors'], _hexes(p), reason: c.method);
+          }
+        }
+      },
+    );
+
     test('reads the answers', () async {
       const alarms = ChannelAlarms();
       reply = true;
@@ -180,6 +199,43 @@ void main() {
         );
       }
     });
+  });
+
+  group('the iPhone notice', () {
+    test('falls back to the default color, as theme.dart has it', () {
+      final swift = File('ios/Live/LiveAttributes.swift').readAsStringSync();
+      final iris = RegExp(r'static let iris = Colors\((.*)\)')
+          .firstMatch(swift)![1]!;
+      expect({
+        for (final m in RegExp(r'(\w+): 0x(\w{6})').allMatches(iris))
+          m[1]!: int.parse(m[2]!, radix: 16),
+      }, _hexes(Palettes.of(true, Appearance.fallback.tint)));
+    });
+
+    test(
+      'reads at 4.5:1 in every color, on the lock screen and the island',
+      () {
+        for (final tint in Tint.values) {
+          final p = Palettes.of(true, tint);
+          for (final page in [p.bg, Shades.black]) {
+            final button = over(withAlpha(p.fg, 0.12), page);
+            for (final (text, on) in [
+              (p.fg, page),
+              (p.fg2, page),
+              (p.accent, page),
+              (p.fg, button),
+              (p.accent, button),
+            ]) {
+              expect(
+                contrast(text, on),
+                greaterThanOrEqualTo(4.5),
+                reason: '$tint',
+              );
+            }
+          }
+        }
+      },
+    );
   });
 
   group('the fake', () {
@@ -280,5 +336,12 @@ void main() {
     });
   });
 }
+
+Map<String, int> _hexes(Palette p) => {
+  'bg': p.bg.toARGB32() & 0xFFFFFF,
+  'fg': p.fg.toARGB32() & 0xFFFFFF,
+  'fg2': p.fg2.toARGB32() & 0xFFFFFF,
+  'accent': p.accent.toARGB32() & 0xFFFFFF,
+};
 
 const _kotlin = 'android/app/src/main/kotlin/dev/gzclp/tracker';
