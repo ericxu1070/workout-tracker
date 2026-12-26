@@ -101,6 +101,10 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
         : '${shown.path}/${l.folder}/${l.name}',
   );
 
+  /// A copy a killed app left half made. iOS adds `.part-` and six characters
+  /// to the name while it writes a picture.
+  static final _unfinished = RegExp(r'\.(part|raw)(\.part-\w+)?$');
+
   static final _entry = RegExp(r'\{[^{}]*');
   static final _field = RegExp(
     r'"(uri|name|folder)"\s*:\s*("(?:[^"\\]|\\.)*")',
@@ -120,9 +124,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
       _links = [
         ..._links,
         for (final f in _kept())
-          if (!named.contains(f.path) &&
-              !f.path.endsWith('.part') &&
-              !f.path.endsWith('.raw'))
+          if (!named.contains(f.path) && !_unfinished.hasMatch(f.path))
             if (f.path.substring(shown.path.length + 1).split('/') case final s)
               (
                 uri: uri(s.length == 2 ? s.first : '', s.last),
@@ -232,7 +234,7 @@ final class LinkedShelf extends ChangeNotifier implements PhotoShelf {
     final named = {for (final l in _links) _shown(l).path};
     for (final f in _kept()) {
       if (named.contains(f.path)) continue;
-      if (_sweeps || f.path.endsWith('.part') || f.path.endsWith('.raw')) {
+      if (_sweeps || _unfinished.hasMatch(f.path)) {
         f.deleteSync();
       }
     }

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/plates.dart';
+import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/workout/flow.dart';
 import 'package:repsilon/workout/session.dart';
@@ -123,6 +124,32 @@ void main() {
     await open(t, h);
     expect(find.text('Use $offered lb', findRichText: true), findsOneWidget);
     await close(t);
+  });
+
+  test('after "How was that set?" a barbell lift gets a weight its plates '
+      'make, and any other lift one step', () {
+    final h = squats([]);
+    final plates = Plates(pairs: {...Plates.defaults, 2.5: 0});
+    final day = h.state.sessionExercises();
+    int next(Exercise ex, int w, Effort e) =>
+        effortWeight(h.state, ex, w, e, plates);
+    final (squat, pulldown) = (day.first, day.last);
+    expect([squat, pulldown].map((x) => h.state.builtins.barbell(x.id)), [
+      true,
+      false,
+    ]);
+    expect(
+      [
+        for (final w in [180, 190, 200]) plates.perSide(w),
+      ],
+      [null, null, null],
+    );
+    expect(
+      [for (final e in Effort.values) next(squat, 190, e)],
+      [195, 190, 175],
+    );
+    expect(next(squat, 45, Effort.hard), 45);
+    expect(next(pulldown, 100, Effort.hard), 100 - h.state.step(pulldown.id));
   });
 
   testWidgets('clearing a second missed set goes back to the weight taken '
