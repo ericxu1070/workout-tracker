@@ -67,7 +67,7 @@ Set<String> expectWhole(
       expect(p.didExceedMaxLines, isFalse, reason: 'cut: $why');
       expect(
         p.getMinIntrinsicWidth(double.infinity),
-        lessThanOrEqualTo(p.size.width + 0.5),
+        lessThanOrEqualTo(p.size.width + 0.01),
         reason: 'word broken: $why',
       );
     }

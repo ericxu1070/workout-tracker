@@ -282,7 +282,7 @@ class ToggleRow extends StatelessWidget {
     first: first,
     glyph: glyph,
     children: [
-      Expanded(child: Txt(label, TextStyles.body)),
+      Expanded(child: FitTxt(label, TextStyles.body)),
       const SizedBox(width: Space.sm),
       Toggle(on, spoken, onChange),
     ],
@@ -324,30 +324,14 @@ class StepRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyles.tabularOf(TextStyles.body);
-    final shown = math.max(
-      valueWidth,
-      textWidth(context, value, style) + Space.sm * 2,
-    );
-    final stepper = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        MiniStep(Glyph.minus, less, onLess),
-        SizedBox(
-          width: shown,
-          child: Txt(value, style, maxLines: 1, align: TextAlign.center),
-        ),
-        MiniStep(Glyph.plus, more, onMore),
-      ],
-    );
     final lead = glyph == null ? 0.0 : Sizes.icon + Space.sm;
     final named = switch (glyph) {
-      null => Txt(label, TextStyles.body),
+      null => FitTxt(label, TextStyles.body),
       final g => Row(
         spacing: Space.sm,
         children: [
           GlyphIcon(g, color: RepsilonTheme.of(context).fg2),
-          Expanded(child: Txt(label, TextStyles.body)),
+          Expanded(child: FitTxt(label, TextStyles.body)),
         ],
       ),
     };
@@ -359,13 +343,34 @@ class StepRow extends StatelessWidget {
         Expanded(
           child: LayoutBuilder(
             builder: (context, box) {
-              final room =
-                  box.maxWidth -
-                  lead -
-                  shown -
-                  Sizes.tapTarget * 2 -
-                  Space.sm -
-                  1;
+              const steps = Sizes.tapTarget * 2;
+              final style = fitLabels(
+                context,
+                [value],
+                TextStyles.tabularOf(TextStyles.body),
+                box.maxWidth - steps - Space.sm * 2,
+              );
+              final shown = math.max(
+                valueWidth,
+                textWidth(context, value, style) + Space.sm * 2,
+              );
+              final stepper = Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  MiniStep(Glyph.minus, less, onLess),
+                  SizedBox(
+                    width: shown,
+                    child: Txt(
+                      value,
+                      style,
+                      maxLines: 1,
+                      align: TextAlign.center,
+                    ),
+                  ),
+                  MiniStep(Glyph.plus, more, onMore),
+                ],
+              );
+              final room = box.maxWidth - lead - shown - steps - Space.sm - 1;
               final fits = [
                 label,
                 ...alike,
@@ -421,12 +426,23 @@ class TimeRow extends StatelessWidget {
     first: false,
     onTap: onTap,
     children: [
-      Expanded(child: _tagged(Txt(label, TextStyles.body), tag)),
-      const SizedBox(width: Space.sm),
-      Txt(
-        Fmt.clockTime(minutes ~/ 60, minutes % 60),
-        TextStyles.tabularOf(TextStyles.body),
-        color: RepsilonTheme.of(context).accent,
+      Expanded(
+        child: LayoutBuilder(
+          builder: (context, box) => BesideOrUnder(
+            lead: _tagged(
+              Txt(
+                label,
+                fitWords(context, label, TextStyles.body, box.maxWidth),
+              ),
+              tag,
+            ),
+            trail: Txt(
+              Fmt.clockTime(minutes ~/ 60, minutes % 60),
+              TextStyles.tabularOf(TextStyles.body),
+              color: RepsilonTheme.of(context).accent,
+            ),
+          ),
+        ),
       ),
     ],
   );

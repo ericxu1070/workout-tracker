@@ -42,7 +42,7 @@ Future<void> sweep(WidgetTester tester, Host host, {int checks = 0}) async {
           expect(p.didExceedMaxLines, isFalse, reason: 'cut: $why');
           expect(
             p.getMinIntrinsicWidth(double.infinity),
-            lessThanOrEqualTo(p.size.width + 0.5),
+            lessThanOrEqualTo(p.size.width + 0.01),
             reason: 'word broken: $why',
           );
           final row = Scrollable.maybeOf(e, axis: Axis.horizontal);

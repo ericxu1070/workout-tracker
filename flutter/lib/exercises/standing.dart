@@ -280,7 +280,7 @@ class StandingBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Txt('${ordinal(standing.rank)} percentile', TextStyles.title1),
+        FitTxt('${ordinal(standing.rank)} percentile', TextStyles.title1),
         Txt(
           '$what, more than ${standing.rank}% of '
           '${describePeer(standing.peer, ' ')}',

@@ -365,7 +365,6 @@ class PlateLine extends StatelessWidget {
     plates.perSideLabel(weight) ?? 'Not loadable with your plates',
     TextStyles.tabularOf(style ?? TextStyles.footnote),
     color: RepsilonTheme.of(context).fg2,
-    maxLines: 1,
   );
 }
 
@@ -908,7 +907,6 @@ class Warmups extends StatelessWidget {
               l,
               TextStyles.tabularOf(TextStyles.footnote),
               color: p.fg2,
-              maxLines: 1,
             ),
           ),
       ],
