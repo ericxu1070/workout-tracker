@@ -527,9 +527,10 @@ class _WeekStrip extends StatelessWidget {
                         Container(
                           width: dot,
                           height: dot,
-                          alignment: Alignment.center,
+                          padding: EdgeInsets.all(
+                            isToday ? Sizes.focusRing : 0,
+                          ),
                           decoration: ShapeDecoration(
-                            color: on ? p.trained : Shades.clear,
                             shape: CircleBorder(
                               side: isToday
                                   ? BorderSide(
@@ -539,11 +540,27 @@ class _WeekStrip extends StatelessWidget {
                                   : BorderSide.none,
                             ),
                           ),
-                          child: Txt(
-                            '${d.day}',
-                            TextStyles.tabularOf(TextStyles.footnote),
-                            color: !on && d.isAfter(today) ? p.fg3 : p.fg,
-                            maxLines: 1,
+                          child: DecoratedBox(
+                            decoration: ShapeDecoration(
+                              color: on ? p.trained : Shades.clear,
+                              shape: const CircleBorder(),
+                            ),
+                            child: FractionallySizedBox(
+                              widthFactor: 0.85,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Txt(
+                                  '${d.day}',
+                                  TextStyles.tabularOf(TextStyles.footnote),
+                                  color: on
+                                      ? p.onTrained
+                                      : d.isAfter(today)
+                                      ? p.fg3
+                                      : p.fg,
+                                  maxLines: 1,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ],

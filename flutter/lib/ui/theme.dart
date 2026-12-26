@@ -86,7 +86,10 @@ final class Palette {
   late final Color stepPill = _tint(18);
 
   /// A day trained, on Home's week.
-  late final Color trained = _tint(40);
+  late final Color trained = dark
+      ? oklabLerp(accent, Shades.white, 0.5)
+      : _tint(40);
+  Color get onTrained => dark ? bg : fg;
 
   /// The accent at up to [most] percent, as deep as [fg] still reads on it at
   /// 4.5:1 and the accent itself stands off it at 3:1.

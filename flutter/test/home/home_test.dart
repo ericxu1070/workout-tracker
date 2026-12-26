@@ -13,6 +13,7 @@ import 'package:repsilon/log/body_weight.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/streak.dart';
 import 'package:repsilon/ui/sheets.dart';
+import 'package:repsilon/ui/theme.dart';
 
 import 'harness.dart';
 
@@ -231,6 +232,35 @@ void main() {
       expect(find.text(d), findsOneWidget);
     }
     semantics.dispose();
+  });
+
+  testWidgets('a trained today keeps its number on its fill and a gap inside '
+      'its ring at 320 dp and 200% text', (tester) async {
+    final state = fold(demoLog(now, trainedToday: true));
+    await tester.pumpWidget(home(state, width: 320, scale: 2));
+    final p = Palettes.of(true, Tint.iris);
+    final fill = tester.getRect(
+      find
+          .ancestor(
+            of: find.text('14'),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is DecoratedBox &&
+                  w.decoration is ShapeDecoration &&
+                  (w.decoration as ShapeDecoration).color == p.trained,
+            ),
+          )
+          .first,
+    );
+    final ring = tester.getRect(
+      find
+          .ancestor(of: find.text('14'), matching: find.byType(Container))
+          .first,
+    );
+    final number = tester.getRect(find.text('14'));
+    expect(ring.width - fill.width, 4 * Sizes.focusRing);
+    expect(number.width, lessThanOrEqualTo(fill.width * 0.85 + 0.01));
+    expect(number.center.dx, moreOrLessEquals(fill.center.dx, epsilon: 0.1));
   });
 
   testWidgets('this week\'s numbers: sets, volume, PRs and days against the '

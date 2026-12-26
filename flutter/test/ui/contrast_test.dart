@@ -131,14 +131,20 @@ void main() {
     }
   });
 
-  test('a trained day reads on its tint, inside today\'s ring', () {
+  test('a trained day is a light tint its number reads on', () {
     for (final p in themes) {
-      expect(alphaOf(p.trained), greaterThan(alphaOf(p.stepPill)));
       final day = over(p.trained, p.elevated);
-      check(p, 'day number on a trained day', p.fg, day, 4.5);
-      check(p, 'ring of today on a trained day', p.accent, day, 3);
+      check(p, 'day number on a trained day', p.onTrained, day, 4.5);
       check(p, 'ring of today on the card', p.accent, p.elevated, 3);
       check(p, 'step number on its disc', p.onAccent, p.accent, 4.5);
+      if (p.dark) {
+        check(p, 'trained day on the card', day, p.elevated, 4.5);
+        expect(
+          day.computeLuminance(),
+          greaterThan(p.accent.computeLuminance() * 1.25),
+          reason: '${p.id}: a trained day is lighter than the accent',
+        );
+      }
     }
   });
 
