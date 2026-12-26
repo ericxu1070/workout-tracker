@@ -59,6 +59,41 @@
 			</array>
 		</dict>
 	</dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconFile</key>
+			<string>ShortcutWater</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Water</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>LOG_WATER</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconFile</key>
+			<string>ShortcutMeal</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Meal photo</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>LOG_FOOD</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconFile</key>
+			<string>ShortcutScan</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Scan barcode</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>SCAN_FOOD</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconFile</key>
+			<string>TabExercises</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Start workout</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>START_WORKOUT</string>
+		</dict>
+	</array>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

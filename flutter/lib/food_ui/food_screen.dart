@@ -89,6 +89,9 @@ final class _Scanned extends _Sheet {
   final bool remove;
 }
 
+/// What the food page opens by itself: Take photo or Scan barcode.
+enum FoodShoot { photo, barcode }
+
 /// The Food tab: the day's water, packaged food and meals, the meal, scan and
 /// scanned food sheets, and the water tracker in its place while open.
 class FoodScreen extends StatefulWidget {
@@ -139,8 +142,8 @@ class FoodScreen extends StatefulWidget {
   /// is none, Take photo opens the system camera for one.
   final Lens? lens;
 
-  /// True starts Take photo, once: the page sets it back to false.
-  final ValueNotifier<bool>? shoot;
+  /// Starts Take photo or Scan barcode, once: the page sets it back to null.
+  final ValueNotifier<FoodShoot?>? shoot;
 
   /// Teaches the food memory what a confirmed photo looks like.
   final void Function(File photo, FoodEstimate est)? learn;
@@ -215,17 +218,35 @@ class _FoodScreenState extends State<FoodScreen> {
   void _changed() => _refresh(_error);
 
   void _shootNow() {
-    if (!widget.shoot!.value) return;
+    if (widget.shoot!.value == null) return;
     if (ModalRoute.of(context)?.isCurrent ?? true) _startShoot();
   }
 
   void _startShoot() {
-    final shoot = widget.shoot;
-    if (shoot == null || !shoot.value) return;
-    shoot.value = false;
-    if (_shooting || _sheet is _AddMeal) return;
+    final wanted = widget.shoot?.value;
+    if (wanted == null) return;
+    widget.shoot!.value = null;
+    if (_sheet is _AddMeal) return;
+    switch (wanted) {
+      case FoodShoot.photo:
+        if (_shooting) return;
+        _water = false;
+        unawaited(_addPhoto(true));
+      case FoodShoot.barcode:
+        unawaited(_scanNow());
+    }
+  }
+
+  /// Scans for today. An open camera closes first, as with Back: with photos
+  /// in it, it asks about them instead.
+  Future<void> _scanNow() async {
+    if (_shooting) {
+      await Navigator.of(context).maybePop();
+      if (!mounted || _shooting) return;
+    }
     _water = false;
-    unawaited(_addPhoto(true));
+    _day = null;
+    await _scanBarcode(_today);
   }
 
   void _open(_Sheet s) => setState(() => _sheet = s);

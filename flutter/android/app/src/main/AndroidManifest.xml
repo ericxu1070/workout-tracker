@@ -47,6 +47,13 @@
             android:excludeFromRecents="true"
             android:taskAffinity="dev.gzclp.tracker.icon"
             android:theme="@android:style/Theme.NoDisplay" />
+        <!-- What the icon's menu starts. Not exported, so no other app can log a cup or start a workout with it. In a task of its own, because Android closes the task a shortcut names. -->
+        <activity
+            android:name=".ShortcutActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="dev.gzclp.tracker.shortcut"
+            android:theme="@android:style/Theme.NoDisplay" />
         <!-- One launcher entry for each theme color (AppIcon.kt). Never rename one: home screens and the phone's saved state know them by name. -->
         <activity-alias
             android:name=".MainActivity"
@@ -58,6 +65,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
             android:name=".IconBlue"
@@ -69,6 +77,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity-alias
             android:name=".IconTeal"
@@ -80,6 +89,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity-alias>
         <activity
             android:name=".pass.PassActivity"

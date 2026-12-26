@@ -30,6 +30,7 @@ import 'food/food_memory.dart';
 import 'food/open_food_facts.dart';
 import 'food/photos_shelf.dart';
 import 'food/scanner.dart';
+import 'food_ui/food_screen.dart' show FoodShoot;
 import 'food_ui/photos.dart';
 import 'history/deletes.dart';
 import 'home/first_month.dart';
@@ -421,11 +422,18 @@ class _RepsilonState extends State<Repsilon>
     onLeave: () => _select(Tab.home),
   );
 
+  /// The open workout, or the next one started, with a setup left before its
+  /// end written first.
+  Future<void> _startWorkout(BuildContext context) async {
+    await SetupDraft.flush(model);
+    if (context.mounted) await _workout(context, start: true);
+  }
+
   /// The Track menu's bubbles, left to right: a swap is one line here.
   /// Workout blooms Quick log, Program and Top sets while no workout runs
   /// and the program has started; otherwise it opens the workout page,
-  /// starting the next workout when none runs. Workouts start only here
-  /// and from Home's Start workout.
+  /// starting the next workout when none runs. Workouts start only here,
+  /// from Home's Start workout and from the app icon's.
   /// Quick log and Top sets open their sheet over the tab shown.
   List<TrackOption> _trackOptions(BuildContext context) {
     final s = model.state;
@@ -594,7 +602,8 @@ class _RepsilonState extends State<Repsilon>
       if (taken == null) break;
       if (taken == NoticeAction.logWater) {
         _cups.add(model.now());
-      } else {
+      } else if (taken != NoticeAction.startWorkout ||
+          onboarding.step == null) {
         _action = taken;
       }
     }
@@ -615,8 +624,9 @@ class _RepsilonState extends State<Repsilon>
     if (action == NoticeAction.logWeight && !model.state.started) return;
     _action = null;
     final page = switch (action) {
-      NoticeAction.openWorkout => Pages.workoutName,
-      NoticeAction.logFood => Pages.foodName,
+      NoticeAction.openWorkout ||
+      NoticeAction.startWorkout => Pages.workoutName,
+      NoticeAction.logFood || NoticeAction.scanFood => Pages.foodName,
       NoticeAction.stopCardio => Pages.cardioName,
       _ => null,
     };
@@ -634,8 +644,10 @@ class _RepsilonState extends State<Repsilon>
     switch (action) {
       case NoticeAction.logWeight:
         _logWeight();
-      case NoticeAction.logFood:
-        pages.shootFood.value = true;
+      case NoticeAction.logFood || NoticeAction.scanFood:
+        pages.shootFood.value = action == NoticeAction.logFood
+            ? FoodShoot.photo
+            : FoodShoot.barcode;
         if (!there) unawaited(pages.food(nav.context));
       case NoticeAction.openPass:
         unawaited(
@@ -648,6 +660,8 @@ class _RepsilonState extends State<Repsilon>
         if (!there) unawaited(pages.cardio(nav.context));
       case NoticeAction.openWorkout when !there && model.state.active != null:
         unawaited(_workout(nav.context));
+      case NoticeAction.startWorkout when !there:
+        unawaited(_startWorkout(nav.context));
       case _:
     }
   }
@@ -821,8 +835,7 @@ class _RepsilonState extends State<Repsilon>
         if (!start && model.state.active == null) {
           return _go(_place.toggleTrack());
         }
-        await SetupDraft.flush(model);
-        if (context.mounted) await _workout(context, start: start);
+        await _startWorkout(context);
       },
       onWeighIn: _logWeight,
       setup: onboarding.paused == null

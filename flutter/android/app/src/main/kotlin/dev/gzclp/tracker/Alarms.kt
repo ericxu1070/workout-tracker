@@ -1,9 +1,11 @@
 package dev.gzclp.tracker
 
+import android.app.Activity
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.provider.Settings
 import dev.gzclp.tracker.cardio.CardioNotice
 import dev.gzclp.tracker.pass.PassWidgets
@@ -20,7 +22,15 @@ import java.io.File
 object Alarms {
     const val CHANNEL = "dev.gzclp.tracker/alarms"
     private const val FROM = "from"
-    val ACTIONS = setOf(Reminders.ACTION_LOG, QuickLog.ACTION_FOOD, QuickLog.ACTION_WATER, CardioNotice.ACTION_STOP, RestAlarm.ACTION_OPEN, PassWidgets.ACTION_OPEN)
+    const val ACTION_SCAN = "dev.gzclp.tracker.SCAN_FOOD"
+    const val ACTION_START = "dev.gzclp.tracker.START_WORKOUT"
+    val ACTIONS = setOf(
+        Reminders.ACTION_LOG, QuickLog.ACTION_FOOD, QuickLog.ACTION_WATER, CardioNotice.ACTION_STOP, RestAlarm.ACTION_OPEN, PassWidgets.ACTION_OPEN,
+        ACTION_SCAN, ACTION_START,
+    )
+
+    /** The actions that write the log by themselves, so only [ours] count. */
+    private val WRITES = setOf(QuickLog.ACTION_WATER, ACTION_START)
 
     /** The running app's end of [CHANNEL], or null while no Flutter engine runs. */
     var dart: MethodChannel? = null
@@ -53,11 +63,11 @@ object Alarms {
     /** Keeps the tap [intent] brought, behind any the app has not taken yet. Recents opens the app with the intent of an old tap: that is no tap. */
     fun tapped(context: Context, intent: Intent?) {
         val action = take(intent) ?: return
-        if (action == QuickLog.ACTION_WATER && !ours(context, intent!!)) return
+        if (action in WRITES && !ours(context, intent!!)) return
         if (intent!!.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) taps += action
     }
 
-    /** Whether [openApp] made [intent]: any app can open the exported [AppActivity], but only this one can make a [PendingIntent] of its own. */
+    /** Whether [opening] made [intent]: any app can open the exported [AppActivity], but only this one can make a [PendingIntent] of its own. */
     @Suppress("DEPRECATION")
     private fun ours(context: Context, intent: Intent) = intent.getParcelableExtra<PendingIntent>(FROM)?.creatorPackage == context.packageName
 
@@ -70,13 +80,22 @@ object Alarms {
 
     fun settings(context: Context) = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
 
-    fun openApp(context: Context, code: Int, action: String? = null): PendingIntent = PendingIntent.getActivity(
-        context, code,
+    fun openApp(context: Context, code: Int, action: String? = null): PendingIntent =
+        PendingIntent.getActivity(context, code, opening(context, action), PendingIntent.FLAG_IMMUTABLE)
+
+    fun opening(context: Context, action: String?): Intent =
         Intent(context, AppActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).apply {
-            if (action == QuickLog.ACTION_WATER) putExtra(FROM, openApp(context, 24))
-        },
-        PendingIntent.FLAG_IMMUTABLE,
-    )
+            if (action in WRITES) putExtra(FROM, openApp(context, 24))
+        }
+}
+
+/** What an entry of the icon's menu (`res/xml/shortcuts.xml`) starts: it opens the app as a widget's button does. */
+class ShortcutActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        startActivity(Alarms.opening(this, intent.action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        finish()
+    }
 }
 
 /** Every notification the app posts, under the one id each keeps. */

@@ -11,5 +11,9 @@
     <string name="widget_pass_wide_about">Your gym pass barcode, ready for the scanner</string>
     <string name="widget_quick_log">Quick log</string>
     <string name="widget_quick_log_about">Log weight, Log food and a cup of water</string>
+    <string name="shortcut_water">Water</string>
+    <string name="shortcut_meal">Meal photo</string>
+    <string name="shortcut_scan">Scan barcode</string>
+    <string name="shortcut_workout">Start workout</string>
     <bool name="pass_light">true</bool>
 </resources>

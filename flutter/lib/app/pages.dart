@@ -469,10 +469,10 @@ final class Pages {
       await reading;
       _waiting = false;
       if (!context.mounted) {
-        shootFood.value = false;
+        shootFood.value = null;
         return;
       }
-      if (shootFood.value && name != foodName) return food(context);
+      if (shootFood.value != null && name != foodName) return food(context);
     }
     return _push(context, page, name: name, from: from);
   }
@@ -665,9 +665,9 @@ final class Pages {
   /// The food page's route name.
   static const foodName = 'food';
 
-  /// True asks the food page for its camera, once: the page open now or the
-  /// next to open sets it back to false.
-  final shootFood = ValueNotifier(false);
+  /// Asks the food page for its camera or its scanner, once: the page open
+  /// now or the next to open sets it back to null.
+  final shootFood = ValueNotifier<FoodShoot?>(null);
 
   /// Home's Meals and Track's Food: the day's water, packaged food and
   /// meals.
