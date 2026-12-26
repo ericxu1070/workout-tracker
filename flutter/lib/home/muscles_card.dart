@@ -250,29 +250,31 @@ class _MusclesCardState extends State<MusclesCard> {
     return Stack(
       children: [
         card,
-        Sheet(
-          visible: _open,
-          onDismiss: _close,
-          children: [
-            if (move != null)
-              HomeLog(
-                key: ValueKey(_opened),
-                state: widget.state,
-                move: move,
-                coach: widget.coach,
-                running: _open,
-                onLog: (sets, count, right) {
-                  _close();
-                  widget.onQuickLog(
-                    widget.state.name(move.id),
-                    sets,
-                    count,
-                    null,
-                    right,
-                  );
-                },
-              ),
-          ],
+        Positioned.fill(
+          child: Sheet(
+            visible: _open,
+            onDismiss: _close,
+            children: [
+              if (move != null)
+                HomeLog(
+                  key: ValueKey(_opened),
+                  state: widget.state,
+                  move: move,
+                  coach: widget.coach,
+                  running: _open,
+                  onLog: (sets, count, right) {
+                    _close();
+                    widget.onQuickLog(
+                      widget.state.name(move.id),
+                      sets,
+                      count,
+                      null,
+                      right,
+                    );
+                  },
+                ),
+            ],
+          ),
         ),
       ],
     );

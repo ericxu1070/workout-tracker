@@ -158,6 +158,9 @@ class PageTitle extends StatelessWidget {
   }
 }
 
+/// The largest text whose line fits the [Sizes.tapTarget] bar.
+const _titleScale = 2.0;
+
 class _InlineTitle extends StatefulWidget {
   const _InlineTitle({
     required this.padding,
@@ -315,7 +318,10 @@ class _InlineTitleState extends State<_InlineTitle>
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: inset),
                   child: Center(
-                    child: Txt(title, TextStyles.headline, maxLines: 1),
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: _titleScale,
+                      child: Txt(title, TextStyles.headline, maxLines: 1),
+                    ),
                   ),
                 ),
                 if (back != null)

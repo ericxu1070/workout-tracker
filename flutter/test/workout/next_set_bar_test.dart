@@ -7,6 +7,7 @@ import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/stats.dart';
 import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/step_pill.dart';
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/format.dart';
 import 'package:repsilon/workout/session.dart';
@@ -395,4 +396,54 @@ void main() {
       await close(t);
     });
   }
+
+  testWidgets('the Undo bar for a later set leaves the next set in view', (
+    t,
+  ) async {
+    final (_, ex) = await start(t);
+    await tapLog(t);
+    await answerEffort(t);
+    await t.pump(const Duration(seconds: 9));
+    await settle(t);
+    final check = find.bySemanticsLabel('Log ${ex.name} set 2');
+    final row = find.byWidgetPredicate((w) => w is SetRow && w.current);
+    final at = page(t);
+    at.jumpTo(at.pixels + t.getRect(row).bottom - t.getRect(bottom).top);
+    await settle(t);
+    final later = find.bySemanticsLabel('Log ${ex.name} set 3');
+    final tap = t.getSemantics(later);
+    tap.owner!.performAction(tap.id, SemanticsAction.tap);
+    await settle(t);
+    final undo = t.getRect(find.byType(UndoBar));
+    expect(undo.height, greaterThan(40));
+    expect(undo.overlaps(t.getRect(check)), isFalse);
+    await close(t);
+  });
+
+  testWidgets('a changed weight keeps its plates on the current row', (
+    t,
+  ) async {
+    await start(t);
+    await raise(t, 'weight');
+    await settle(t);
+    final plates = find.descendant(
+      of: find.byWidgetPredicate((w) => w is SetRow && w.current),
+      matching: find.byType(PlateLine),
+    );
+    final pill = find.ancestor(of: plates, matching: find.byType(StepPill));
+    expect(pill, findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('in landscape the page keeps clear of the camera', (t) async {
+    t.view.padding = const FakeViewPadding(left: 118, right: 118);
+    await start(t, width: 852, height: 393);
+    for (final e in find.byType(SetRow).evaluate()) {
+      final row = t.getRect(find.byWidget(e.widget));
+      expect(row.left, greaterThanOrEqualTo(59));
+      expect(row.right, lessThanOrEqualTo(852 - 59));
+    }
+    expect(t.getRect(log).right, lessThanOrEqualTo(852 - 59));
+    await close(t);
+  });
 }
