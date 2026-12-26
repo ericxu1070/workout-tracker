@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/ui/components.dart';
@@ -186,4 +187,16 @@ void main() {
       expect(inline, findsNothing);
     },
   );
+
+  testWidgets('the inline title fits its bar at the largest text', (
+    tester,
+  ) async {
+    await tester.pumpWidget(host(page(), scale: 3.1));
+    scroll(tester).jumpTo(950);
+    await tester.pumpAndSettle();
+    final text = tester.renderObject<RenderParagraph>(
+      find.descendant(of: inline, matching: find.byType(RichText)),
+    );
+    expect(text.textSize.height, lessThanOrEqualTo(Sizes.tapTarget));
+  });
 }

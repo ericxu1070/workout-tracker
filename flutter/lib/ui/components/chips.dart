@@ -106,7 +106,7 @@ class ChipRows extends StatelessWidget {
 /// where there is no room below, the [selected] one checked. A pick or a tap
 /// outside closes it. The menu is solid like the Track menu: the elevated
 /// surface, [Radii.lg] corners and a callout shadow. A screen reader hears
-/// the chip as "[label]: OPTION", collapsed or expanded, and the list as a
+/// the chip as "[label]: OPTION", Closed or Open, and the list as a
 /// menu named [label] of menu items.
 class Dropdown<T> extends StatefulWidget {
   const Dropdown({
@@ -172,7 +172,7 @@ class _DropdownState<T> extends State<Dropdown<T>> {
       child: Semantics(
         label: current == null ? label : '$label: $current',
         button: true,
-        expanded: _menu.isShowing,
+        value: _menu.isShowing ? 'Open' : 'Closed',
         excludeSemantics: true,
         onTap: _open,
         child: FilterChip(
