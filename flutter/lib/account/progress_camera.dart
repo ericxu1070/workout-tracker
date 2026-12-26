@@ -44,6 +44,10 @@ abstract interface class Lens {
 
 /// The phone's cameras through the `camera` plugin, with no sound.
 final class PluginLens implements Lens {
+  /// The lens opened last. Closing any camera on Android closes them all, so
+  /// another page's must be closed before this one opens, never after.
+  static PluginLens? _last;
+
   CameraController? _camera;
   Future<XFile>? _shot;
 
@@ -52,9 +56,13 @@ final class PluginLens implements Lens {
 
   @override
   Future<void> open({required bool front}) async {
+    final before = _last;
+    _last = this;
+    if (before != this) await before?.close();
     await close();
     final want = front ? CameraLensDirection.front : CameraLensDirection.back;
     final all = await availableCameras();
+    if (_last != this) throw StateError('Another page opened the camera');
     final camera = CameraController(
       all.firstWhere((c) => c.lensDirection == want, orElse: () => all.first),
       ResolutionPreset.veryHigh,

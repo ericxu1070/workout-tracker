@@ -4,7 +4,7 @@ import 'package:repsilon/account/account.dart';
 import 'package:repsilon/account/account_model.dart';
 import 'package:repsilon/account/supabase.dart';
 import 'package:repsilon/app/app_model.dart';
-import 'package:repsilon/app/pages.dart' show AccountKit;
+import 'package:repsilon/app/pages.dart' show AccountKit, FoodKit;
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/log/commands.dart';
@@ -110,6 +110,7 @@ Future<void> launch(
   Rig rig, {
   double width = 360,
   AccountKit? kept,
+  FoodKit? foods,
 }) async {
   tester.view
     ..devicePixelRatio = 2
@@ -123,6 +124,7 @@ Future<void> launch(
       coachOf: (_) => FakeCoach(),
       celebrations: Celebrations(CelebrationPrefs(MemoryStore())),
       kept: kept,
+      foods: foods,
     ),
   );
   await settle(tester);

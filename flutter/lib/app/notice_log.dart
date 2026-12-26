@@ -6,6 +6,8 @@ import '../log/time.dart';
 import '../workout/format.dart';
 import '../platform/alarms.dart';
 import '../settings/prefs.dart';
+import '../settings_ui/appearance.dart';
+import '../ui/theme.dart' show Palette, Palettes;
 import '../workout/flow.dart';
 import '../workout/session.dart';
 import 'workout_bar.dart';
@@ -126,6 +128,10 @@ List<Event> noticeEvents(
         right: state.builtins.oneSided(step.ex.id) ? step.r : null,
       );
 
+/// What the iPhone draws its notices in: the picked color's dark palette.
+Palette noticeColors(Prefs prefs) =>
+    Palettes.of(true, appearanceOf(prefs).tint);
+
 /// Shows the workout open in [state] on the phone's notification, with no
 /// buttons while it is [idle].
 Future<void> syncNotice(
@@ -138,4 +144,5 @@ Future<void> syncNotice(
   noticeNext(state, prefs),
   idle ? null : noticeLog(state, prefs)?.button,
   idle ? null : noticeUndo(state, prefs)?.button,
+  noticeColors(prefs),
 );

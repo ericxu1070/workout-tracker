@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 
 import '../log/app_state.dart';
 import '../remind/habit.dart';
+import '../ui/theme.dart';
 
 const alarmsChannel = MethodChannel('dev.gzclp.tracker/alarms');
 
@@ -34,12 +35,13 @@ abstract interface class Alarms {
   /// Shows the silent workout notification for [workout] while it runs on
   /// a clock, its time so far, its [next] set and any rest counting down;
   /// clears it, and its rest, for null or a top-sets session. [log] and
-  /// [undo] are its buttons.
+  /// [undo] are its buttons. The iPhone draws it in [colors].
   Future<void> syncWorkout(
     ActiveSession? workout, [
     String? next,
     NoticeButton? log,
     NoticeButton? undo,
+    Palette? colors,
   ]);
 
   /// Replaces the times [kind]'s reminder posts at, each within a 10 minute
@@ -52,8 +54,9 @@ abstract interface class Alarms {
   /// Clears [kind]'s notification if it is showing.
   Future<void> dismissReminder(HabitKind kind);
 
-  /// Shows the ongoing notification for [run], or clears it for null.
-  Future<void> syncCardio(CardioRun? run);
+  /// Shows the ongoing notification for [run], or clears it for null. The
+  /// iPhone draws it in [colors].
+  Future<void> syncCardio(CardioRun? run, [Palette? colors]);
 
   /// Shows the silent Quick log notification, with Log weight, Log food
   /// and a cup of water, while [on], and after a reboot; clears it when off.
@@ -96,6 +99,18 @@ String _localTime(DateTime t) =>
     '${t.year.toString().padLeft(4, '0')}-${_two(t.month)}-${_two(t.day)}'
     'T${_two(t.hour)}:${_two(t.minute)}';
 
+Map<String, int>? _colors(Palette? p) => p == null
+    ? null
+    : {
+        for (final (name, color) in [
+          ('bg', p.bg),
+          ('fg', p.fg),
+          ('fg2', p.fg2),
+          ('accent', p.accent),
+        ])
+          name: color.toARGB32() & 0xFFFFFF,
+      };
+
 final class ChannelAlarms implements Alarms {
   const ChannelAlarms([this.channel = alarmsChannel]);
 
@@ -117,6 +132,7 @@ final class ChannelAlarms implements Alarms {
     String? next,
     NoticeButton? log,
     NoticeButton? undo,
+    Palette? colors,
   ]) => channel.invokeMethod(
     'syncWorkout',
     workout == null || !workout.clock
@@ -127,6 +143,7 @@ final class ChannelAlarms implements Alarms {
             'next': ?next,
             for (final (name, b) in [('log', log), ('undo', undo)])
               if (b != null) name: {'label': b.label, 'tap': b.tap},
+            'colors': ?_colors(colors),
           },
   );
 
@@ -142,16 +159,18 @@ final class ChannelAlarms implements Alarms {
       channel.invokeMethod('dismissReminder', {'kind': _kinds[kind]});
 
   @override
-  Future<void> syncCardio(CardioRun? run) => channel.invokeMethod(
-    'syncCardio',
-    run == null
-        ? <String, Object?>{}
-        : {
-            'name': run.name,
-            'start': run.startedAt.epochSecond * 1000,
-            'offset': run.startedAt.offset,
-          },
-  );
+  Future<void> syncCardio(CardioRun? run, [Palette? colors]) =>
+      channel.invokeMethod(
+        'syncCardio',
+        run == null
+            ? <String, Object?>{}
+            : {
+                'name': run.name,
+                'start': run.startedAt.epochSecond * 1000,
+                'offset': run.startedAt.offset,
+                'colors': ?_colors(colors),
+              },
+      );
 
   @override
   Future<void> syncQuickLog(bool on) =>
