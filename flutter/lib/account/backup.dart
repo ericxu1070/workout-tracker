@@ -49,9 +49,10 @@ final class Backup {
 
   Future<BackupResult> run(List<int> log) async {
     final all = lines(log);
+    String line(int seq) => numbered(seq, all[seq - 1]);
     for (var attempt = 1; attempt <= 3; attempt++) {
       final top = await head();
-      if (top != null && (top.$1 > all.length || all[top.$1 - 1] != top.$2)) {
+      if (top != null && (top.$1 > all.length || line(top.$1) != top.$2)) {
         return BackupDiverged(top.$1);
       }
       var next = top?.$1 ?? 0;
@@ -60,13 +61,13 @@ final class Backup {
         var end = next;
         while (end < all.length &&
             end - next < batch &&
-            sendable(end + 1, all[end])) {
+            sendable(end + 1, line(end + 1))) {
           end++;
         }
         if (end == next) return BackupStuck(next + 1);
         final rows = [
           for (var i = next; i < end; i++)
-            '{"seq":${i + 1},"line":${quote(all[i])}}',
+            '{"seq":${i + 1},"line":${quote(line(i + 1))}}',
         ].join(',');
         final r = await _account.call(
           (t) => _api.rest(
@@ -171,6 +172,14 @@ final class Backup {
     for (final l in readLogText(log).split('\n'))
       if (!isBlank(l)) l,
   ];
+
+  static final _number = RegExp(r'^(\{"v":\d+,"seq":)\d+(?=,)');
+
+  /// The log's line [seq] as the server takes it, saying its own number: two
+  /// copies of the app open at once each counted alone, so a log can repeat
+  /// one. Only what is sent changes, never the log file.
+  static String numbered(int seq, String line) =>
+      line.replaceFirstMapped(_number, (m) => '${m[1]}$seq');
 
   static bool sendable(int seq, String line) {
     if (javaUtf8(line).length > maxLine) return false;

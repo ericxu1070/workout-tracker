@@ -55,13 +55,14 @@ final class Store {
   List<Entry> restoreSet(LoggedSet saved) =>
       dispatch(saved.ts, (s) => Commands.restoreSet(s, saved.event));
 
+  /// Entries count by their place in the log: a log can repeat a number.
   AppState _load() {
     final lines = logLines(_bytes.toBytes());
     final entries = <Entry>[];
-    var top = 0;
+    var top = lines.length;
     for (final l in lines) {
       final e = LogCodec.decode(l);
-      if (e != null) entries.add(e);
+      if (e != null) entries.add(Entry(entries.length + 1, e.ts, e.event));
       if ((e?.seq ?? LogCodec.seqOf(l)) case final seq? when seq > top) {
         top = seq;
       }
