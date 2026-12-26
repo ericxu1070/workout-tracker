@@ -34,6 +34,11 @@ class AppActivity : FlutterActivity() {
         outState.putString("icon", icon)
     }
 
+    /** Back at the app's first screen keeps the app open behind the home screen. Android does so itself only for what the home screen started, and [IconActivity] started this. */
+    override fun finishAfterTransition() {
+        if (!moveTaskToBack(false)) super.finishAfterTransition()
+    }
+
     /** Recents keeps one picture for as long as this activity lives, so [icon] stays what it was when the app opened. */
     override fun setTaskDescription(description: ActivityManager.TaskDescription) =
         super.setTaskDescription(AppIcon.recents(this, icon, description))
