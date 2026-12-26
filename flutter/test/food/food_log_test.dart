@@ -66,6 +66,24 @@ void main() {
     expect(FoodLog.scanName(_noon), '$_base.scan');
   });
 
+  test('a start clears copies of picked photos left half made, and nothing '
+      'else', () {
+    final kept = ['$_base.jpg', '$_base.jpg.tmp', 'picked-1.jpg', 'order.json'];
+    final left = [
+      'picked-0.jpg.tmp',
+      'picked-12.jpg.tmp.raw',
+      'picked-3.jpg.tmp.raw.part-Ab12Cd',
+    ];
+    final food = Directory('${dir.path}/food')..createSync();
+    for (final n in [...kept, ...left]) {
+      File('${food.path}/$n').writeAsStringSync('jpeg');
+    }
+    DirShelf(food);
+    expect({
+      for (final f in food.listSync()) f.uri.pathSegments.last,
+    }, kept.toSet());
+  });
+
   test('only numbered suffixes from two are meal photos', () {
     for (final bad in ['_1', '_0', '_02', '_x', '_', '_2_3', '_2147483648']) {
       expect(FoodLog.parse('$_base$bad.jpg'), isNull, reason: bad);

@@ -119,22 +119,18 @@ class PageTitle extends StatelessWidget {
     this.text, {
     super.key,
     this.header = false,
-    this.fit = false,
     this.maxLines,
     this.wrap,
   });
 
   final String text;
   final bool header;
-  final bool fit;
   final int? maxLines;
   final Widget Function(Widget title)? wrap;
 
   @override
   Widget build(BuildContext context) {
-    final title = fit
-        ? FitTxt(text, TextStyles.largeTitle)
-        : Txt(text, TextStyles.largeTitle, maxLines: maxLines);
+    final title = FitTxt(text, TextStyles.largeTitle, maxLines: maxLines);
     final measured = Builder(
       builder: (context) {
         SchedulerBinding.instance.addPostFrameCallback((_) {
