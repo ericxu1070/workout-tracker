@@ -42,6 +42,8 @@ class CardioScreen extends StatefulWidget {
     this.onSettings,
     this.onStarted,
     this.stop,
+    this.draft,
+    this.onDraft,
     this.onBack,
   });
 
@@ -61,8 +63,13 @@ class CardioScreen extends StatefulWidget {
   final VoidCallback? onStarted;
 
   /// True asks the page on top for the stop sheet, its time frozen now,
-  /// while a session runs; the page sets it back to false.
+  /// while a session runs; the page sets it back to false. A page under others
+  /// closes, for a new one on top to take over its [draft].
   final ValueNotifier<bool>? stop;
+
+  /// The sheet's draft that the page opens with, and each change to it.
+  final CardioDraft? draft;
+  final ValueChanged<CardioDraft?>? onDraft;
 
   /// Back to the page it was pushed over.
   final VoidCallback? onBack;
@@ -81,6 +88,7 @@ class _CardioScreenState extends State<CardioScreen> {
   @override
   void initState() {
     super.initState();
+    _draft = _lastDraft = widget.draft;
     widget.stop?.addListener(_stopNow);
     _startStop();
   }
@@ -93,7 +101,9 @@ class _CardioScreenState extends State<CardioScreen> {
 
   void _stopNow() {
     if (!widget.stop!.value) return;
-    if (ModalRoute.of(context)?.isCurrent ?? true) _startStop();
+    final route = ModalRoute.of(context);
+    if (route?.isCurrent ?? true) return _startStop();
+    if (route!.isActive) route.navigator!.removeRoute(route);
   }
 
   /// Opens the stop sheet when asked; one being filled in stays as it is.
@@ -107,10 +117,15 @@ class _CardioScreenState extends State<CardioScreen> {
     _open(cardioStop(run, widget.now()));
   }
 
-  void _open(CardioDraft d) => setState(() {
-    _draft = d;
-    _lastDraft = d;
-  });
+  void _open(CardioDraft d) {
+    setState(() => _draft = _lastDraft = d);
+    widget.onDraft?.call(d);
+  }
+
+  void _close() {
+    setState(() => _draft = null);
+    widget.onDraft?.call(null);
+  }
 
   void _start(Activity a) {
     unawaited(widget.alarms.requestNotifications());
@@ -158,14 +173,13 @@ class _CardioScreenState extends State<CardioScreen> {
               widget.now(),
             ),
     );
-    setState(() => _draft = null);
+    _close();
   }
 
-  void _askDiscard(CardioRun run) => setState(() {
-    _draft = null;
-    _discard = run;
-    _lastDiscard = run;
-  });
+  void _askDiscard(CardioRun run) {
+    _close();
+    setState(() => _discard = _lastDiscard = run);
+  }
 
   void _confirmDiscard() {
     final run = _discard;
@@ -258,7 +272,7 @@ class _CardioScreenState extends State<CardioScreen> {
         Positioned.fill(
           child: Sheet(
             visible: _draft != null,
-            onDismiss: () => setState(() => _draft = null),
+            onDismiss: _close,
             children: [
               if (shown != null) ...[
                 SheetTitle(cardioSheetTitle(shown)),

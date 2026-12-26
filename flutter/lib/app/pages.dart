@@ -14,6 +14,7 @@ import '../account/lifts.dart';
 import '../account/progress_camera.dart';
 import '../account/progress_photos.dart';
 import '../account/timelapse.dart';
+import '../cardio/cardio_math.dart';
 import '../cardio/cardio_screen.dart';
 import '../account/social_model.dart';
 import '../engine/norms.dart';
@@ -567,6 +568,9 @@ final class Pages {
   /// the food page for its camera.
   final stopCardio = ValueNotifier(false);
 
+  /// What the cardio page's sheet holds, not saved yet.
+  CardioDraft? _cardioDraft;
+
   /// The Workout tab's Cardio part.
   Future<void> cardio(BuildContext context, {Offset? from}) => _push(
     context,
@@ -582,6 +586,8 @@ final class Pages {
       lifting: model.state.active != null,
       onLifting: () => workout(context),
       stop: stopCardio,
+      draft: _cardioDraft,
+      onDraft: (d) => _cardioDraft = d,
       onBack: () => Navigator.of(context).maybePop(),
     ),
   );

@@ -590,6 +590,62 @@ void main() {
       expect(find.text('Save cardio').hitTestable(), findsOneWidget);
     });
 
+    testWidgets('Stop again with Log weight between lifts the one cardio page, '
+        'with the distance typed', (tester) async {
+      final rig = Rig(log: started());
+      await launch(tester, rig);
+      await run(rig);
+      await tapped(tester, rig, NoticeAction.stopCardio);
+      await typeNumber(tester, 'Distance in mi', '1.5');
+      await tapped(tester, rig, NoticeAction.logWeight);
+      await typeNumber(tester, 'Weight in pounds', '180');
+      await tapped(tester, rig, NoticeAction.stopCardio);
+      expect(find.byType(CardioScreen, skipOffstage: false), findsOneWidget);
+      expect(numberIn(tester, 'Distance in mi'), '1.5');
+      await tester.tap(find.text('Save cardio').hitTestable());
+      await settle(tester);
+      expect(rig.model.state.cardio.values.single.distanceM, 2414);
+      await back(tester);
+      expect(find.byType(CardioScreen, skipOffstage: false), findsNothing);
+      expect(find.text('Save 180.0 lb').hitTestable(), findsOneWidget);
+      await back(tester);
+      expect(find.text('This week').hitTestable(), findsOneWidget);
+      await tester.pump(const Duration(seconds: 9));
+    });
+
+    testWidgets("a page over a tab's own sheet, which is back after it", (
+      tester,
+    ) async {
+      final rig = Rig(log: started());
+      await launch(tester, rig);
+      await run(rig);
+      await openStreak(tester);
+      await tapped(tester, rig, NoticeAction.stopCardio);
+      expect(find.text('Save cardio').hitTestable(), findsOneWidget);
+      await back(tester);
+      await back(tester);
+      expect(streakSheet.hitTestable(), findsOneWidget);
+      await back(tester);
+      expect(streakSheet, findsNothing);
+      await openStreak(tester);
+    });
+
+    testWidgets('weigh-in twice over Home leaves its Undo there, not over the '
+        'Track menu', (tester) async {
+      final rig = Rig(log: started());
+      await launch(tester, rig);
+      await tapped(tester, rig, NoticeAction.logWeight);
+      await tapped(tester, rig, NoticeAction.logWeight);
+      await typeNumber(tester, 'Weight in pounds', '180');
+      await tester.tap(find.text('Save 180.0 lb'));
+      await settle(tester);
+      expect(find.text('Undo').hitTestable(), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Track').last);
+      await settle(tester);
+      expect(find.text('Undo').hitTestable(), findsNothing);
+      await tester.pump(const Duration(seconds: 9));
+    });
+
     testWidgets("over a workout's question, which is still there after; a "
         'workout ended above it leaves both', (tester) async {
       final kit = Kit();
