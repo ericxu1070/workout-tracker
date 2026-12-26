@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/plates.dart';
+import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/settings/carryover.dart';
 import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
@@ -137,6 +138,23 @@ final _setters = <String, void Function(Prefs, Json)>{
 };
 
 void main() {
+  test('checked warm-ups that cannot be read count as none', () async {
+    final store = MemoryStore();
+    final p = Prefs(store);
+    p.setWarmed('s1', {('squat', Tier.t1)});
+    expect(p.warmed('s1'), {('squat', Tier.t1)});
+    expect(p.warmed('s2'), isEmpty);
+    for (final broken in ['', '["s1",["squ', '{}', 'null', '7', '["s1"]', 7]) {
+      await store.put('warmed', broken);
+      expect(p.warmed('s1'), isEmpty, reason: '$broken');
+    }
+    await store.put(
+      'warmed',
+      '["s1",["squat","t9"],["squat"],["squat",1],null,"x",["bench","t2"]]',
+    );
+    expect(p.warmed('s1'), {('bench', Tier.t2)});
+  });
+
   final carries = _cases
       .where((c) => (c['in'] as Json)['kind'] == 'carry')
       .toList();
