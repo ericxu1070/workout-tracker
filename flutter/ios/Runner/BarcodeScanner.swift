@@ -52,6 +52,7 @@ enum BarcodeScanner {
         }
         let shell = UINavigationController(rootViewController: page)
         shell.modalPresentationStyle = .fullScreen
+        if UIAccessibility.isReduceMotionEnabled { shell.modalTransitionStyle = .crossDissolve }
         top.present(shell, animated: true)
       }
     }
