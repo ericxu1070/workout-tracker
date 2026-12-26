@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -36,6 +37,7 @@ struct LiveWidget: Widget {
           Elapsed(context)
         }
         Next(context)
+        SetButtons(context)
       }
       .padding(16)
       .activityBackgroundTint(Shade.bg)
@@ -45,7 +47,13 @@ struct LiveWidget: Widget {
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) { Title(context).padding(.leading, 8) }
         DynamicIslandExpandedRegion(.trailing) { Elapsed(context).padding(.trailing, 8) }
-        DynamicIslandExpandedRegion(.bottom) { Next(context).padding(.horizontal, 8) }
+        DynamicIslandExpandedRegion(.bottom) {
+          VStack(spacing: 8) {
+            Next(context)
+            SetButtons(context)
+          }
+          .padding(.horizontal, 8)
+        }
       } compactLeading: {
         Mark(context)
       } compactTrailing: {
@@ -120,7 +128,7 @@ private struct Next: View {
     if context.attributes.kind == .workout {
       HStack(alignment: .firstTextBaseline) {
         Text(context.state.next ?? "").font(.subheadline).foregroundColor(Shade.fg)
-          .lineLimit(3).minimumScaleFactor(0.7)
+          .lineLimit(2).minimumScaleFactor(0.7)
         Spacer()
         if context.over {
           Text("Rest over").font(.title3.weight(.semibold)).foregroundColor(Shade.accent)
@@ -132,6 +140,38 @@ private struct Next: View {
         }
       }
     }
+  }
+}
+
+@available(iOS 16.1, *)
+private struct SetButtons: View {
+  let context: ActivityViewContext<LiveAttributes>
+
+  init(_ context: ActivityViewContext<LiveAttributes>) { self.context = context }
+
+  var body: some View {
+    if context.state.lost == true {
+      Link(destination: context.link) { label("Not saved: open workout", Shade.accent) }
+    } else if #available(iOS 17.0, *), context.state.log != nil || context.state.undo != nil {
+      HStack(spacing: 8) {
+        if let log = context.state.log {
+          Button(intent: TapSet(log.tap)) { label(log.label, Shade.accent) }
+        }
+        if let undo = context.state.undo {
+          Button(intent: TapSet(undo.tap)) { label(undo.label, Shade.fg) }
+            .frame(maxWidth: context.state.log == nil ? .infinity : 104)
+        }
+      }
+      .buttonStyle(.plain)
+    }
+  }
+
+  private func label(_ text: String, _ color: Color) -> some View {
+    Text(text).font(.subheadline.weight(.semibold)).foregroundColor(color)
+      .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center)
+      .padding(.horizontal, 8)
+      .frame(maxWidth: .infinity, minHeight: 44)
+      .background(Shade.fg.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
   }
 }
 

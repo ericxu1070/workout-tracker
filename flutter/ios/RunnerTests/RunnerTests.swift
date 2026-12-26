@@ -1,3 +1,4 @@
+import Flutter
 import UserNotifications
 import XCTest
 
@@ -67,6 +68,28 @@ final class RunnerTests: XCTestCase {
     XCTAssertEqual(fired, ["2026-12-14T10:00", "2026-12-14T11:30", "2026-12-15T10:00"])
   }
 
+  @available(iOS 16.1, *)
+  func testASetButtonNeedsItsWordsAndItsSet() {
+    XCTAssertEqual(
+      Notices.button(["label": "Undo set 1", "tap": "undo|1"]),
+      LiveAttributes.SetButton(label: "Undo set 1", tap: "undo|1"))
+    XCTAssertNil(Notices.button(["label": "Undo set 1"]))
+    XCTAssertNil(Notices.button(nil))
+  }
+
+  @available(iOS 16.1, *)
+  func testATapGoesToTheAppAndEndsWithNoAnswer() async {
+    let app = Messenger()
+    let channel = FlutterMethodChannel(name: "test", binaryMessenger: app)
+    app.answer = FlutterStandardMethodCodec.sharedInstance().encodeSuccessEnvelope(nil)
+    await LiveNotices.shared.tap("log|1", on: channel, within: 60)
+    XCTAssertEqual(app.taps, ["log|1"])
+    app.answer = nil
+    await LiveNotices.shared.tap("log|2", on: channel, within: 0.1)
+    XCTAssertEqual(app.taps, ["log|1", "log|2"])
+    await LiveNotices.shared.tap("log|3", on: nil, within: 60)
+  }
+
   func testUnknownKindsAndBadTimesPostNothing() {
     XCTAssertTrue(Notices.reminderRequests(kind: "NAP", times: ["2026-12-14T10:00"]).isEmpty)
     XCTAssertTrue(Notices.reminderRequests(kind: "MEAL", times: ["tomorrow"]).isEmpty)
@@ -91,4 +114,23 @@ final class RunnerTests: XCTestCase {
     XCTAssertEqual(try Data(contentsOf: log), Data("{}\n".utf8))
     try FileManager.default.removeItem(at: log)
   }
+}
+
+private final class Messenger: NSObject, FlutterBinaryMessenger {
+  var answer: Data?
+  var taps: [String] = []
+
+  func send(onChannel channel: String, message: Data?) {}
+
+  func send(onChannel channel: String, message: Data?, binaryReply callback: FlutterBinaryReply?) {
+    let call = FlutterStandardMethodCodec.sharedInstance().decodeMethodCall(message!)
+    taps.append(call.arguments as! String)
+    if let answer { callback?(answer) }
+  }
+
+  func setMessageHandlerOnChannel(
+    _ channel: String, binaryMessageHandler handler: FlutterBinaryMessageHandler?
+  ) -> FlutterBinaryMessengerConnection { 0 }
+
+  func cleanUpConnection(_ connection: FlutterBinaryMessengerConnection) {}
 }
