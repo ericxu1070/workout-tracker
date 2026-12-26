@@ -346,20 +346,14 @@ void main() {
       () async {
         final store = MemoryStore();
         await store.put('notice_sets', broken);
-        final file = Directory('${dir.path}/other')..createSync();
-        final model = await openModel(file, clock, prefs: Prefs(store));
-        await model.apply(
-          Commands.setup({for (final l in Lift.values) l: 135}, Programs.gzclp),
-        );
-        await model.apply(Commands.start(model.state, clock.now));
-        wait(60);
+        final model = await openModel(dir, clock, prefs: Prefs(store));
         final alarms = model.alarms as FakeAlarms;
         final ex = model.prefs.plates.prescribe(
           model.state.sessionExercises().first,
         );
         var told = 0;
         model.addListener(() => told++);
-        final tap = alarms.log!.tap;
+        final tap = noticeLog(model.state, model.prefs)!.button.tap;
         await model.noticeTap(tap);
         expect(model.state.active!.sets, hasLength(1));
         expect(told, greaterThan(0));
