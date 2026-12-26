@@ -29,6 +29,14 @@ import java.security.SecureRandom
 object GoogleSignIn {
     const val CHANNEL = "dev.gzclp.tracker/google_sign_in"
 
+    private var cancel: (() -> Unit)? = null
+
+    /** Android closed Google's sheet to show the app, and Credential Manager never answers for a sheet closed that way. */
+    fun closed() {
+        cancel?.invoke()
+        cancel = null
+    }
+
     fun register(activity: Activity, messenger: BinaryMessenger) {
         MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
@@ -49,10 +57,17 @@ object GoogleSignIn {
         val nonce = ByteArray(32).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
         val hashed = sha256(nonce)
         val manager = CredentialManager.create(activity)
+        var waiting = true
+        cancel = {
+            waiting = false
+            result.error("cancelled", null, null)
+        }
         fun ask(request: GetCredentialRequest, fallback: GetCredentialRequest?): Unit = manager.getCredentialAsync(
             activity, request, CancellationSignal(), activity.mainExecutor,
             object : CredentialManagerCallback<GetCredentialResponse, GetCredentialException> {
                 override fun onResult(response: GetCredentialResponse) {
+                    if (!waiting) return
+                    cancel = null
                     val c = response.credential
                     if (c is CustomCredential && c.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                         result.success(mapOf("idToken" to GoogleIdTokenCredential.createFrom(c.data).idToken, "nonce" to nonce))
@@ -62,8 +77,10 @@ object GoogleSignIn {
                 }
 
                 override fun onError(e: GetCredentialException) {
+                    if (!waiting) return
+                    if (e is NoCredentialException && fallback != null) return ask(fallback, null)
+                    cancel = null
                     when {
-                        e is NoCredentialException && fallback != null -> ask(fallback, null)
                         e is GetCredentialCancellationException -> result.error("cancelled", null, null)
                         else -> result.error("failed", e.javaClass.simpleName, null)
                     }
