@@ -7,7 +7,6 @@ final class Channels {
   static let shared = Channels()
 
   private let network = NWPathMonitor()
-  private let notices = DispatchQueue(label: "dev.gzclp.tracker.notices")
 
   static func filesDir() throws -> URL {
     try FileManager.default.url(
@@ -44,7 +43,7 @@ final class Channels {
       case "openNotificationSettings", "takeAction":
         Notices.shared.handle(call, result)
       default:
-        self.notices.async {
+        Notices.queue.async {
           Notices.shared.handle(call) { value in DispatchQueue.main.async { result(value) } }
         }
       }
