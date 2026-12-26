@@ -36,6 +36,7 @@ class AppIconTest {
         for (tint in listOf("graphite", "pine", "pine", "iris", "graphite")) {
             AppIcon.set(context, tint)
             assertEquals(listOf(AppIcon.ENTRIES[tint]), entries())
+            assertEquals(AppIcon.ENTRIES[tint], AppIcon.shown(context))
         }
     }
 

@@ -22,24 +22,26 @@ object AppIcon {
     /** Phones remember these names, so they can never change. `.MainActivity` was the launcher entry before there was a choice. */
     val ENTRIES = mapOf("iris" to "MainActivity", "graphite" to "IconBlue", "pine" to "IconTeal")
 
-    fun handle(activity: Activity, call: MethodCall, result: MethodChannel.Result) {
+    fun handle(context: Context, call: MethodCall, result: MethodChannel.Result) {
         if (call.method != "set" || call.arguments !in ENTRIES) return result.notImplemented()
         try {
-            set(activity, call.arguments as String)
-            activity.setTaskDescription(TaskDescription())
+            set(context, call.arguments as String)
             result.success(null)
         } catch (e: Exception) {
             result.error(e.javaClass.simpleName, e.message, null)
         }
     }
 
-    /** [now] with the picked icon, which Recents does not find by itself: it shows the one of [AppActivity]. */
+    /** The entry that is enabled now. */
+    fun shown(context: Context) =
+        ENTRIES.values.firstOrNull { context.packageManager.getComponentEnabledSetting(component(context, it)) == COMPONENT_ENABLED_STATE_ENABLED }
+
+    /** [now] with the icon of [entry], which Recents does not find by itself: it shows the one of [AppActivity]. */
     @Suppress("DEPRECATION")
-    fun recents(context: Context, now: TaskDescription): TaskDescription {
-        fun on(name: String) = context.packageManager.getComponentEnabledSetting(component(context, name)) == COMPONENT_ENABLED_STATE_ENABLED
-        val (icon, page) = when {
-            on("IconBlue") -> R.mipmap.ic_launcher_blue to R.color.launcher_bg_blue
-            on("IconTeal") -> R.mipmap.ic_launcher_teal to R.color.launcher_bg_teal
+    fun recents(context: Context, entry: String?, now: TaskDescription): TaskDescription {
+        val (icon, page) = when (entry) {
+            "IconBlue" -> R.mipmap.ic_launcher_blue to R.color.launcher_bg_blue
+            "IconTeal" -> R.mipmap.ic_launcher_teal to R.color.launcher_bg_teal
             else -> return now
         }
         val size = context.getSystemService(ActivityManager::class.java).launcherLargeIconSize

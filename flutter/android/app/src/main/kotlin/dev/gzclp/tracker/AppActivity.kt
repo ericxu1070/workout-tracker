@@ -21,14 +21,22 @@ class AppActivity : FlutterActivity() {
     private var consent: Pair<MethodChannel.Result, () -> Boolean>? = null
     private var alarms: MethodChannel? = null
     private var network: ConnectivityManager.NetworkCallback? = null
+    private var icon: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         if (savedInstanceState != null) Alarms.take(intent)
+        icon = savedInstanceState?.getString("icon") ?: AppIcon.shown(this)
         super.onCreate(savedInstanceState)
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("icon", icon)
+    }
+
+    /** Recents keeps one picture for as long as this activity lives, so [icon] stays what it was when the app opened. */
     override fun setTaskDescription(description: ActivityManager.TaskDescription) =
-        super.setTaskDescription(AppIcon.recents(this, description))
+        super.setTaskDescription(AppIcon.recents(this, icon, description))
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
