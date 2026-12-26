@@ -95,6 +95,7 @@ final class RunnerTests: XCTestCase {
 
   @available(iOS 26.0, *)
   func testOnlyTheAccountTabOffersOpenSettings() throws {
+    try turnOnAccessibility()
     let messenger = Messenger()
     let args: [String: Any] = [
       "tabs": ["Home", "Progress", "", "Exercises", "Account"], "selected": 0,
@@ -114,15 +115,28 @@ final class RunnerTests: XCTestCase {
     }
     let tab = try XCTUnwrap(offers(window).first)
     XCTAssertEqual(offers(window).count, 1)
-    func texts(_ view: UIView) -> [String] {
-      [(view as? UILabel)?.text].compactMap { $0 } + view.subviews.flatMap(texts)
-    }
-    XCTAssertEqual(Set(texts(tab)), ["Account"])
+    wait(
+      for: [
+        expectation(
+          for: NSPredicate { _, _ in tab.accessibilityLabel == "Account" }, evaluatedWith: nil)
+      ], timeout: 10)
     XCTAssertTrue(tab.isAccessibilityElement)
     let action = try XCTUnwrap(tab.accessibilityCustomActions?.first)
     XCTAssertEqual(action.name, "Open settings")
     XCTAssertEqual(action.actionHandler?(action), true)
     XCTAssertEqual(messenger.sent, ["hold"])
+  }
+
+  /// Until it is on, iOS 27.1 says that no tab is an element.
+  private func turnOnAccessibility() throws {
+    let library = try XCTUnwrap(dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW))
+    let get = try XCTUnwrap(dlsym(library, "_AXSApplicationAccessibilityEnabled"))
+    let set = try XCTUnwrap(dlsym(library, "_AXSApplicationAccessibilitySetEnabled"))
+    let isOn = unsafeBitCast(get, to: (@convention(c) () -> Int32).self)
+    let turn = unsafeBitCast(set, to: (@convention(c) (Int32) -> Void).self)
+    let before = isOn()
+    turn(1)
+    addTeardownBlock { turn(before) }
   }
 
   @available(iOS 26.0, *)
