@@ -8,10 +8,14 @@ import 'theme.dart';
 /// Asks for a clock time, starting at the one given; null when dismissed.
 typedef PickTime = Future<LocalTime?> Function(LocalTime initial);
 
+/// The time sheet's route name.
+const pickTimeName = 'pick time';
+
 /// Asks for a clock time in a sheet.
 Future<LocalTime?> pickTime(BuildContext context, LocalTime initial) =>
     Navigator.of(context, rootNavigator: true).push(
       PageRouteBuilder<LocalTime>(
+        settings: const RouteSettings(name: pickTimeName),
         opaque: false,
         transitionDuration: Duration.zero,
         reverseTransitionDuration: Duration.zero,
