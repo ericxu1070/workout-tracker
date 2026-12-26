@@ -259,12 +259,12 @@ class _SystemTabsState extends State<_SystemTabs> {
 /// The Track button's hold and the menu it opens: [onHold] runs once a
 /// press has lasted [Motion.longPress], [onPointer] gets that finger's press,
 /// moves and lift, [open] turns the plus into a close mark, and [TabFrame]
-/// lays [layer] over the screen under the bar.
+/// puts the screen in [page] and lays [layer] over it under the bar.
 typedef TrackHold = ({
   VoidCallback onHold,
   ValueChanged<PointerEvent> onPointer,
   ValueNotifier<bool> open,
-  GlobalKey page,
+  Widget Function(Widget screen) page,
   Widget layer,
 });
 
@@ -493,11 +493,10 @@ class TabFrame extends StatelessWidget {
     final bar = MediaQuery.viewInsetsOf(context).bottom == 0;
     final nav = MediaQuery.paddingOf(context).bottom;
     final under = _systemGlass ? 0.0 : Sizes.tabBar / 2;
-    return Stack(
+    final screen = Stack(
       children: [
         Positioned.fill(
           child: RepaintBoundary(
-            key: hold?.page,
             child: _InTab(media: MediaQuery.of(context), child: child),
           ),
         ),
@@ -523,6 +522,11 @@ class TabFrame extends StatelessWidget {
               ),
             ),
           ),
+      ],
+    );
+    return Stack(
+      children: [
+        Positioned.fill(child: hold?.page(screen) ?? screen),
         if (hold case final h?) Positioned.fill(child: h.layer),
         if (bar)
           Positioned(
