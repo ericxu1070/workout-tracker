@@ -4,7 +4,12 @@
 // over a plugin's with the same folder name. It is that manifest without LiteRt
 // and LiteRtMetalAccelerator, 19 MB that only the CompiledModel API uses.
 
+import Foundation
 import PackageDescription
+
+if !FileManager.default.fileExists(atPath: Context.packageDirectory + "/Sources/flutter_litert") {
+    fatalError("flutter_litert is no longer 4.3.0. In flutter/ios, rename flutter_litert-4.3.0 (also in Sources and Runner.xcodeproj) to the new version and copy its Package.swift without LiteRt and LiteRtMetalAccelerator.")
+}
 
 let package = Package(
     name: "flutter_litert",
