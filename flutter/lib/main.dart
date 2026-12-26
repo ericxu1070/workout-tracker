@@ -662,22 +662,19 @@ class _RepsilonState extends State<Repsilon>
     super.dispose();
   }
 
-  /// The room the workout bar takes over the tab bar on [t]: while a workout
-  /// is open and the keyboard is down, but not on Home, whose card says it.
-  double _barRoom(BuildContext context, Tab t) =>
-      t != Tab.home &&
-          model.state.active != null &&
-          MediaQuery.viewInsetsOf(context).bottom == 0
+  /// The room the workout bar takes over the tab bar: while a workout
+  /// is open and the keyboard is down.
+  double _barRoom(BuildContext context) =>
+      model.state.active != null && MediaQuery.viewInsetsOf(context).bottom == 0
       ? Sizes.tabBar + Space.sm
       : 0;
 
   /// The workout bar's room and the fade over it, which the screens leave
   /// clear so nothing ends under the fade.
-  double _fadedRoom(BuildContext context, Tab t) =>
-      switch (_barRoom(context, t)) {
-        0 => 0,
-        final room => room + Glass.scrollEdge,
-      };
+  double _fadedRoom(BuildContext context) => switch (_barRoom(context)) {
+    0 => 0,
+    final room => room + Glass.scrollEdge,
+  };
 
   /// [page], which a screen reader does not reach while the Track menu shows a
   /// still picture of it.
@@ -688,14 +685,14 @@ class _RepsilonState extends State<Repsilon>
     child: page,
   );
 
-  /// [t]'s [screen] with the workout bar's and the undo bar's room added under it
+  /// [screen] with the workout bar's and the undo bar's room added under it
   /// while they show.
-  Widget _aboveUndo(BuildContext context, Tab t, Widget screen) {
+  Widget _aboveUndo(BuildContext context, Widget screen) {
     final m = MediaQuery.of(context);
     return MediaQuery(
       data: m.copyWith(
         padding: m.padding.copyWith(
-          bottom: m.padding.bottom + _fadedRoom(context, t) + _undoRoom,
+          bottom: m.padding.bottom + _fadedRoom(context) + _undoRoom,
         ),
       ),
       child: screen,
@@ -780,11 +777,6 @@ class _RepsilonState extends State<Repsilon>
         if (context.mounted) await _workout(context, start: start);
       },
       onWeighIn: openWeighIn,
-      workoutLeft: WorkoutLeft(
-        state: model.state,
-        prefs: model.prefs,
-        now: model.now,
-      ),
       setup: onboarding.paused == null
           ? null
           : FinishSetupCard(
@@ -832,7 +824,7 @@ class _RepsilonState extends State<Repsilon>
         Positioned.fill(
           child: TrackMenu(
             open: _track,
-            lift: _barRoom(context, _tab) + _undoRoom,
+            lift: _barRoom(context) + _undoRoom,
             options: _trackOptions(context),
             tab: _tab,
             builder: (context, hold) => TabFrame(
@@ -861,7 +853,6 @@ class _RepsilonState extends State<Repsilon>
                                   child: _behindTrack(
                                     _aboveUndo(
                                       context,
-                                      t,
                                       _Kept(
                                         awake: t == _tab || t == Tab.exercises,
                                         inputs: () => _inputs(t),
@@ -882,7 +873,7 @@ class _RepsilonState extends State<Repsilon>
                     bottom: 0,
                     child: _behindTrack(
                       SwapFade(
-                        child: _barRoom(context, _tab) == 0
+                        child: _barRoom(context) == 0
                             ? const SizedBox.shrink(key: ValueKey('no bar'))
                             : Column(
                                 key: const ValueKey('bar'),
@@ -919,9 +910,7 @@ class _RepsilonState extends State<Repsilon>
                     left: 0,
                     right: 0,
                     bottom:
-                        Space.sm +
-                        TabFrame.space(context) +
-                        _barRoom(context, _tab),
+                        Space.sm + TabFrame.space(context) + _barRoom(context),
                     child: NotificationListener<SizeChangedLayoutNotification>(
                       onNotification: (_) {
                         WidgetsBinding.instance.addPostFrameCallback(

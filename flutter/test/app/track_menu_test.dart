@@ -1591,16 +1591,21 @@ void main() {
       final semantics = tester.ensureSemantics();
       final rig = weighed();
       await launch(tester, rig);
+      await rig.model.apply(Commands.startTop(rig.model.state, now));
+      await settle(tester);
       int found(Pattern label) =>
           find.semantics.byLabel(label).evaluate().length;
       final track = find.semantics.byLabel('Track');
+      final workout = RegExp('^Open workout');
       final lists = find.semantics.scrollable();
       expect(found('Settings'), 1);
+      expect(found(workout), 1);
       expect(lists, findsWidgets);
 
       tester.semantics.tap(track);
       await settle(tester);
       expect(found('Settings'), 0);
+      expect(found(workout), 0);
       expect(lists, findsNothing);
       for (final l in labels) {
         expect(found(l), 1, reason: l);
@@ -1613,11 +1618,13 @@ void main() {
       );
       await settle(tester);
       expect(found('Settings'), 1);
+      expect(found(workout), 1);
       expect(lists, findsWidgets);
 
       tester.semantics.tap(track);
       await settle(tester);
       expect(found('Settings'), 0);
+      expect(found(workout), 0);
       tester.semantics.tap(find.semantics.byLabel('Undo'));
       await settle(tester);
       expect(rig.model.state.water, isEmpty);
