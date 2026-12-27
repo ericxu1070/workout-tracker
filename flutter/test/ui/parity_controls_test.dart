@@ -361,7 +361,14 @@ void main() {
     final node = tester.getSemantics(find.byType(Toggle));
     expect(node.label, 'Rest sound');
     expect(node.flagsCollection.isToggled, Tristate.isFalse);
-    double knob() => tester.getTopLeft(find.byType(DecoratedBox).last).dx;
+    double knob() => tester
+        .widget<Positioned>(
+          find.descendant(
+            of: find.byType(Toggle),
+            matching: find.byType(Positioned),
+          ),
+        )
+        .left!;
     final off = knob();
     await tester.tap(find.byType(Toggle));
     await tester.pump();
@@ -395,6 +402,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 130));
     expect(high(), 100);
     expect(shown(), 1);
+    await tester.pumpAndSettle();
     await tester.pumpWidget(rows(false));
     await tester.pump(const Duration(milliseconds: 40));
     expect(shown(), inExclusiveRange(0, 1));

@@ -41,6 +41,7 @@ class _TimeSheetState extends State<_TimeSheet> {
   late var _minute = _two(widget.initial.minute);
   late var _pm = widget.initial.hour >= 12;
   bool _open = true;
+  LocalTime? _picked;
 
   LocalTime? get _time => switch ((
     int.tryParse(_hour),
@@ -56,11 +57,10 @@ class _TimeSheetState extends State<_TimeSheet> {
 
   static String _two(int n) => '$n'.padLeft(2, '0');
 
-  Future<void> _close([LocalTime? time]) async {
+  void _close([LocalTime? time]) {
     if (!_open) return;
     setState(() => _open = false);
-    await Future<void>.delayed(Motion.of(context, Motion.sheetOut));
-    if (mounted) Navigator.of(context).pop(time);
+    _picked = time;
   }
 
   static String _digits(String v) {
@@ -72,6 +72,7 @@ class _TimeSheetState extends State<_TimeSheet> {
   Widget build(BuildContext context) => Sheet(
     visible: _open,
     onDismiss: _close,
+    onClosed: () => Navigator.of(context).pop(_picked),
     children: [
       const SheetTitle('Time'),
       Row(

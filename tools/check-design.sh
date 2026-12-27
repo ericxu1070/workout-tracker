@@ -24,4 +24,7 @@ no 'A corner radius is a number: use Radii (flutter/lib/ui/theme.dart).' 'Radius
 no 'A text size is a number: use the type styles (flutter/lib/ui/theme.dart).' '\bfontSize:\s*[0-9]' "${app[@]}"
 no 'A Material color: use the palette (flutter/lib/ui/theme.dart).' '\bColors\.(?!transparent\b)[a-z]\w*' "${app[@]}"
 no 'An em dash: rewrite the sentence.' '\x{2014}' '*.dart' '*.kt' '*.kts' '*.swift' '*.xml' '*.sh' '*.yml' README.md
+# A curve picked again while its motion turns back makes it jump.
+no 'A CurvedAnimation: use Eased (flutter/lib/ui/components/eased.dart), which keeps its curve when turned back.' '\bCurvedAnimation\(' \
+  'flutter/lib/*.dart' ':!flutter/lib/ui/components/eased.dart' ':!flutter/lib/ui/components/fields.dart'
 exit "$status"

@@ -41,26 +41,26 @@ class _DisclosedState extends State<Disclosed>
   }
 
   @override
-  Widget build(BuildContext context) => SizeTransition(
-    sizeFactor: CurvedAnimation(
-      parent: _c,
-      curve: Motion.easeOutQuart,
-      reverseCurve: Motion.easeOutQuart.flipped,
-    ),
-    alignment: Alignment.topCenter,
-    child: FadeTransition(
-      opacity: CurvedAnimation(
-        parent: _c,
+  Widget build(BuildContext context) => Eased(
+    animation: _c,
+    curve: Motion.easeOutQuart,
+    back: Motion.easeOutQuart.flipped,
+    builder: (size, _) => SizeTransition(
+      sizeFactor: size,
+      alignment: Alignment.topCenter,
+      child: Eased(
+        animation: _c,
         curve: Motion.standard,
-        reverseCurve: Interval(
+        back: Interval(
           1 -
               Motion.discloseFadeOut.inMicroseconds /
                   Motion.discloseOut.inMicroseconds,
           1,
           curve: Motion.standard.flipped,
         ),
+        builder: (fade, _) =>
+            FadeTransition(opacity: fade, child: widget.child),
       ),
-      child: widget.child,
     ),
   );
 }
@@ -137,18 +137,13 @@ class StepSlide extends StatelessWidget {
         alignment: Alignment.center,
         children: [if (on) ...before, ?now],
       ),
+      switchInCurve: Motion.sheetEase,
+      switchOutCurve: Motion.sheetEase.flipped,
       transitionBuilder: (screen, animation) => SlideTransition(
-        position:
-            Tween(
-              begin: Offset(screen.key == child.key ? sign : -sign / 3, 0),
-              end: Offset.zero,
-            ).animate(
-              CurvedAnimation(
-                parent: animation,
-                curve: Motion.sheetEase,
-                reverseCurve: Motion.sheetEase.flipped,
-              ),
-            ),
+        position: Tween(
+          begin: Offset(screen.key == child.key ? sign : -sign / 3, 0),
+          end: Offset.zero,
+        ).animate(animation),
         child: screen,
       ),
       child: child,

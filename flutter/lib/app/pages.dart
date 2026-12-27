@@ -308,7 +308,7 @@ final class Pages {
     final first = store.last?.id;
     return _push(context, (context) {
       final all = store.passes;
-      if (all.isEmpty) return _gone(context);
+      if (all.isEmpty) return null;
       return PassScreen(
         all,
         start: first,
@@ -479,7 +479,7 @@ final class Pages {
 
   Future<void> _push(
     BuildContext context,
-    WidgetBuilder page, {
+    Widget? Function(BuildContext context) page, {
     bool replace = false,
     String? name,
     GlobalKey? row,
@@ -489,7 +489,11 @@ final class Pages {
       color: RepsilonTheme.of(context).bg,
       child: ListenableBuilder(
         listenable: _changes,
-        builder: (context, _) => page(context),
+        builder: (context, _) {
+          final shown = page(context);
+          if (shown == null) _gone(context);
+          return LastLook(child: shown);
+        },
       ),
     );
     final settings = RouteSettings(name: name);
@@ -723,7 +727,7 @@ final class Pages {
         final s =
             model.state.sessions.where((s) => s.id == id).firstOrNull ??
             model.state.oneOffs[id];
-        if (s == null) return _gone(context);
+        if (s == null) return null;
         return SessionScreen(
           state: model.state,
           session: s,
@@ -804,14 +808,13 @@ final class Pages {
     ),
   );
 
-  Widget _gone(BuildContext context) {
+  void _gone(BuildContext context) {
     final route = ModalRoute.of(context);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (context.mounted && (route?.isCurrent ?? false)) {
         Navigator.of(context).maybePop();
       }
     });
-    return const SizedBox.expand();
   }
 
   /// Writes [events], which define one routine, and opens its page, in
@@ -837,15 +840,7 @@ final class Pages {
       model.state,
       model.now().date,
     ).where((r) => r.key == key).firstOrNull;
-    if (routine == null) {
-      final route = ModalRoute.of(context);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted && (route?.isCurrent ?? false)) {
-          Navigator.of(context).maybePop();
-        }
-      });
-      return const SizedBox.expand();
-    }
+    if (routine == null) return null;
     return StretchRoutineScreen(
       routine: routine,
       onBack: () => Navigator.of(context).maybePop(),

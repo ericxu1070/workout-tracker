@@ -31,11 +31,16 @@ class Sheet extends StatefulWidget {
     required this.visible,
     required this.onDismiss,
     required this.children,
+    this.onClosed,
   });
 
   final bool visible;
   final VoidCallback onDismiss;
   final List<Widget> children;
+
+  /// Called once a sheet that leaves is out of sight, however long a drag's
+  /// spring took, for the page it stands on to go too.
+  final VoidCallback? onClosed;
 
   static final _sheets = <_SheetState>{};
 
@@ -60,8 +65,19 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
   final _portal = OverlayPortalController();
   double? _pulled;
   bool _leaving = false;
+  bool _shown = false;
 
-  void _redraw() => setState(() {});
+  void _redraw() {
+    setState(() {});
+    if (widget.visible) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_shown || !_gone) return;
+      _shown = false;
+      widget.onClosed?.call();
+    });
+  }
+
+  bool get _gone => !widget.visible && _down.value >= 1 && _scrim.isDismissed;
 
   double get _position => _pulled == null ? _down.value : sheetBand(_pulled!);
   double get _height =>
@@ -90,6 +106,7 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
   void _open() {
     if (!mounted) return;
     _leaving = false;
+    _shown = true;
     final on = Motion.on(context);
     if (!on) {
       _down.value = 0;
@@ -164,9 +181,8 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final gone = !widget.visible && _down.value >= 1 && _scrim.isDismissed;
     final frame = TabFrame.around(context);
-    if (gone || frame != null && !TickerMode.valuesOf(context).enabled) {
+    if (_gone || frame != null && !TickerMode.valuesOf(context).enabled) {
       return const SizedBox.shrink();
     }
     // A portal that left the tree, as when the tab goes out of sight, forgets
