@@ -238,7 +238,7 @@ Motion _foamRollRear() {
 
 final Map<String, Make> mobility = {
   'hamstrings_legs_up_wall': _legsUpWall,
-  'shoulders_backbend': () => stretch(balance: true, (p, d) {
+  'shoulders_backbend': () => stretch(balance: true, yaw: 25, (p, d) {
     p.pelvis(const V(0.0, stand, 0.0), pitch: -2 * d);
     p.spine(waist: 2.0, chest: -4 * d);
     p.head(nod: 4 * d);
@@ -430,7 +430,7 @@ final Map<String, Make> mobility = {
     p.rod(top, hand, 0.009, Tone.rubber);
     p.rod(const V(0.45, 0.0, -0.75), const V(0.45, 2.3, -0.75), 0.035);
   }),
-  'lats_rack_lean': () => stretch(yaw: -40, (p, d) {
+  'lats_rack_lean': () => stretch(yaw: -15, (p, d) {
     const post = V(0.15, 0.0, 0.57);
     final hand = V(post.x, 1.05 - 0.1 * d, post.z);
     void pose(double z) {

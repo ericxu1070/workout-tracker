@@ -445,34 +445,36 @@ Motion _oneArmPushUp() =>
       }
     });
 
-Motion _pikePushUp() => Motion(const Tempo(1.8, 0.3, 1.2, 0.6), (p, d) {
-  const ball = -0.95;
-  final ank = ankle(const V(0.0, 0.0, ball), 55.0);
-  final sh = V(0.0, lerp(0.56, 0.33, d), lerp(-0.06, 0.06, d));
-  p.trunk(reach(ank, sh, 0.855, p.trunkLength(), V.up), sh);
-  p.head(nod: 20.0);
-  for (final s in sides) {
-    p.palm(s, V(s * 0.26, 0.0, 0.0), V.fwd, V(s * 0.6, 0.0, -1.0));
-  }
-  for (final s in sides) {
-    p.plant(s, V(s * 0.1, 0.0, ball), rise: 55.0, knee: V.fwd);
-  }
-});
+Motion _pikePushUp() =>
+    Motion(const Tempo(1.8, 0.3, 1.2, 0.6), yaw: 25, (p, d) {
+      const ball = -0.95;
+      final ank = ankle(const V(0.0, 0.0, ball), 55.0);
+      final sh = V(0.0, lerp(0.56, 0.33, d), lerp(-0.06, 0.06, d));
+      p.trunk(reach(ank, sh, 0.855, p.trunkLength(), V.up), sh);
+      p.head(nod: 20.0);
+      for (final s in sides) {
+        p.palm(s, V(s * 0.26, 0.0, 0.0), V.fwd, V(s * 0.6, 0.0, -1.0));
+      }
+      for (final s in sides) {
+        p.plant(s, V(s * 0.1, 0.0, ball), rise: 55.0, knee: V.fwd);
+      }
+    });
 
-Motion _elevatedPikePushUp() => Motion(const Tempo(1.8, 0.3, 1.2, 0.6), (p, d) {
-  const ball = -0.8;
-  final ank = ankle(const V(0.0, padTop, ball), 40.0);
-  final sh = V(0.0, lerp(0.56, 0.34, d), lerp(-0.04, 0.05, d));
-  p.trunk(reach(ank, sh, 0.855, p.trunkLength(), V.up), sh);
-  p.head(nod: 25.0);
-  for (final s in sides) {
-    p.palm(s, V(s * 0.26, 0.0, 0.0), V.fwd, V(s * 0.6, 0.0, -1.0));
-  }
-  for (final s in sides) {
-    p.plant(s, V(s * 0.1, padTop, ball), rise: 40.0, knee: V.fwd);
-  }
-  p.blockAt(0.0, -0.86, 0.5, padTop, 0.36);
-});
+Motion _elevatedPikePushUp() =>
+    Motion(const Tempo(1.8, 0.3, 1.2, 0.6), yaw: 25, (p, d) {
+      const ball = -0.8;
+      final ank = ankle(const V(0.0, padTop, ball), 40.0);
+      final sh = V(0.0, lerp(0.56, 0.34, d), lerp(-0.04, 0.05, d));
+      p.trunk(reach(ank, sh, 0.855, p.trunkLength(), V.up), sh);
+      p.head(nod: 25.0);
+      for (final s in sides) {
+        p.palm(s, V(s * 0.26, 0.0, 0.0), V.fwd, V(s * 0.6, 0.0, -1.0));
+      }
+      for (final s in sides) {
+        p.plant(s, V(s * 0.1, padTop, ball), rise: 40.0, knee: V.fwd);
+      }
+      p.blockAt(0.0, -0.86, 0.5, padTop, 0.36);
+    });
 
 Motion _wallHandstandPushUp({bool hold = false}) {
   var wall = double.nan;
@@ -1097,7 +1099,7 @@ Motion _nordicCurl() => Motion(const Tempo(3.5, 0.3, 1.4, 0.8), yaw: 110, (
   }
 });
 
-Motion _abWheel() => Motion(const Tempo(1.8, 0.4, 1.4, 0.6), (p, d) {
+Motion _abWheel() => Motion(const Tempo(1.8, 0.4, 1.4, 0.6), yaw: 70, (p, d) {
   final wheel = V(0.0, 0.09, lerp(0.58, 1.36, d));
   p.bridge(
     kneeling(0.24, 0.0, -lerp(20.0, 63.0, d)),
@@ -1175,33 +1177,33 @@ final Map<String, Make> bodyweight = {
     yaw: 60,
     (p, d) => _pushing(p, 0.0, Kind.plain, 0.24, 0, false),
   ),
-  'mountain_climber': () => sideToSide(const Tempo(0.35, 0.05, 0.35, 0.05), (
-    p,
-    d,
-    s,
-  ) {
-    _pushing(p, 0.0, Kind.plain, 0.24, 0, false);
-    p.trunk(
-      p[Bone.pelvis].o - p.shift + V(0.0, 0.08 * math.sin(math.pi * d), 0.0),
-      p.shouldersAt - p.shift,
-    );
-    p.head(nod: -10.0);
-    for (final a in sides) {
-      p.palm(a, V(a * 0.24, 0.0, 0.0), V.fwd, V(a * 0.7, 0.3, -1.0));
-    }
-    p.plant(
-      -s,
-      V(-s * 0.1, 0.0, -1.39 + 0.06 * math.sin(math.pi * d)),
-      rise: 75.0,
-      knee: V.down,
-    );
-    p.plant(
-      s,
-      V(s * 0.1, 0.12 * d, lerp(-1.39, -0.6, d)),
-      rise: 75.0,
-      knee: V.fwd,
-    );
-  }),
+  'mountain_climber': () => sideToSide(
+    const Tempo(0.35, 0.05, 0.35, 0.05),
+    yaw: 60,
+    (p, d, s) {
+      _pushing(p, 0.0, Kind.plain, 0.24, 0, false);
+      p.trunk(
+        p[Bone.pelvis].o - p.shift + V(0.0, 0.08 * math.sin(math.pi * d), 0.0),
+        p.shouldersAt - p.shift,
+      );
+      p.head(nod: -10.0);
+      for (final a in sides) {
+        p.palm(a, V(a * 0.24, 0.0, 0.0), V.fwd, V(a * 0.7, 0.3, -1.0));
+      }
+      p.plant(
+        -s,
+        V(-s * 0.1, 0.0, -1.39 + 0.06 * math.sin(math.pi * d)),
+        rise: 75.0,
+        knee: V.down,
+      );
+      p.plant(
+        s,
+        V(s * 0.1, 0.12 * d, lerp(-1.39, -0.6, d)),
+        rise: 75.0,
+        knee: V.fwd,
+      );
+    },
+  ),
   'jump_squat': _jumpSquat,
   'cossack_squat': () => sideToSide(const Tempo(1.4, 0.3, 1.2, 0.5), (p, d, s) {
     p.pelvis(
