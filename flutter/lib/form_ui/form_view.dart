@@ -92,14 +92,15 @@ Future<void> loadFigure([String? name]) {
 /// or the muscles an exercise works, at [glow] of its strength, rising with
 /// the rep while the figure is [moving]; [mirror] shows the other side.
 /// It draws [waiting] until the body is read from the bundle and the move is
-/// solved on it in the background, and draws plain until the [focus] is
-/// weighed on it there too; when the body changes it keeps drawing the one
-/// it has until the new one is ready. A body that cannot be read or a move
-/// that cannot be solved is reported to [FlutterError] and leaves the
-/// figure as it was, and the view asks again once its move or body
-/// changes. A [still] view that [keep]s draws once: its frame is kept as an
-/// image by move, size, palette, body, pose, angle, focus and glow, so a
-/// list of them costs nothing a frame.
+/// solved on it in the background, and draws plain until a stretch's [focus]
+/// is weighed on it there too; a worked muscle lights at once, its edges
+/// soft until [Tones.muscles] is painted. When the body changes it keeps
+/// drawing the one it has until the new one is ready. A body that cannot be
+/// read or a move that cannot be solved is reported to [FlutterError] and
+/// leaves the figure as it was, and the view asks again once its move or
+/// body changes. A [still] view that [keep]s draws once: its frame is kept
+/// as an image by move, size, palette, body, pose, angle, focus and glow, so
+/// a list of them costs nothing a frame.
 class FormView extends StatefulWidget {
   const FormView(
     this.id, {
@@ -408,6 +409,7 @@ class _FormPainter extends CustomPainter {
            orbit,
            clock,
            kept == null ? null : Stills.turn,
+           Tones.painted,
          ]),
        );
 
@@ -467,6 +469,7 @@ class _FormPainter extends CustomPainter {
     orbit.pitch,
     focus,
     glow,
+    (focus?.worked ?? false) && tones.muscles != null,
   );
 
   void _draw(Canvas canvas, Size size, Scene scene) {
