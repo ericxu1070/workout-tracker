@@ -182,7 +182,7 @@ class _FormViewState extends State<FormView>
   /// draws plain, while a background isolate weighs it.
   Focus? _weighed(Focus? focus, String body) {
     if (focus == null || !Motions.apart || focus.weighed(body)) return focus;
-    if (_weighing != (focus, body)) {
+    if (_weighing != (focus, body) && Figure.loaded(body)) {
       _weighing = (focus, body);
       focus.weigh(body).then(
         (_) {

@@ -675,3 +675,16 @@ double argMin(Iterable<double> options, double Function(double) cost) {
   }
   return best;
 }
+
+/// A move done to each side in turn, a [rep] over the left arm and then one
+/// over the right; d = 0 is the far end over the left.
+Motion sideToSide(Tempo rep, void Function(Poser p, double d, int side) pose) =>
+    Motion(Tempo(rep.period, 0.0, rep.period, 0.0, 0.0), (p, d) {
+      final t = 2 * rep.period * d;
+      final turn = rep.pause + rep.back + rep.rest / 2;
+      pose(
+        p,
+        rep.at(rep.out + t),
+        (t - turn) % (2 * rep.period) < rep.period ? r : l,
+      );
+    });

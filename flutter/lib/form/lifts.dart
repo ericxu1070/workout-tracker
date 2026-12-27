@@ -15,27 +15,44 @@ typedef Fit = ({double grip, double back});
 
 typedef _Hinged = void Function(Poser p, double d, Fit f);
 
+/// A pull from the floor or a hinge, [low] down from standing tall (0) to its
+/// deepest (1), where the bar is at [bar] and the shoulders [ahead] of it.
+/// [legs] is the hip's distance from the ankle standing and at the deepest.
+/// The bar's height standing is what the body has with its knees and hips
+/// open, and the bar slows into it, so the hips never snap straight.
 void _hinge(
   Poser p,
-  double bar,
-  double ahead,
-  double legs,
+  double low,
   Fit fit, {
+  required double bar,
+  required double ahead,
+  required (double, double) legs,
+  double over = 0.75,
+  double tall = -0.12,
   double width = 0.12,
   double out = 6.0,
   bool hex = false,
 }) {
   p.shoulders(up: -0.01);
-  final sh = V(0.0, bar + drop(fit.grip, ahead - fit.back), ahead - fit.back);
+  final far = clampD(low, 0.0, 1.0);
+  const ankle = V(0.0, Build.ankle, -0.07);
+  final trunk = p.trunkLength(waist: -3.0, chest: 3.0);
+  double hang(double z) => drop(fit.grip, z);
+  final up = tall - fit.back;
+  final top =
+      ankle.y + math.sqrt(sq(legs.$1 + trunk) - sq(up - ankle.z)) - hang(up);
+  final y = lerp(top, bar, math.pow(far, 1.5).toDouble());
+  final z = lerp(tall, ahead, phase(far, 0.0, over)) - fit.back;
+  final sh = V(0.0, y + hang(z), z);
   final hip = reach(
-    const V(0.0, Build.ankle, -0.07),
+    ankle,
     sh,
-    legs,
-    p.trunkLength(waist: -3.0, chest: 3.0),
+    lerp(legs.$1, legs.$2, math.pow(far, 2.5).toDouble()),
+    trunk,
     V.back,
   );
   p.trunk(hip, sh, waist: -3.0, chest: 3.0);
-  final mid = V(0.0, bar, 0.0);
+  final mid = V(0.0, y, 0.0);
   if (hex) {
     p.hold(
       mid,
@@ -82,7 +99,8 @@ V _atThighs(Poser p, double grip) {
 }
 
 Motion _press(Tempo tempo, double dip) => Motion(tempo, balance: true, (p, d) {
-  final e = dip == 0 ? d : phase(d, 0.3, 1.0);
+  final x = clampD((d - 0.3) / 0.7, 0.0, 1.0);
+  final e = dip == 0 ? d : x * x * (2 - x);
   p.pelvis(
     V(0.0, stand - dip * math.sin(math.pi * phase(d, 0.0, 0.45)), 0.0),
     pitch: -3 * (1 - e),
@@ -127,8 +145,8 @@ Motion _press(Tempo tempo, double dip) => Motion(tempo, balance: true, (p, d) {
 
 Motion _row(V hip, V torso, double nod) =>
     Motion(const Tempo(0.9, 0.3, 1.5, 0.6), balance: true, (p, d) {
-      p.shoulders(fwd: lerp(0.03, -0.04, d));
       p.trunk(hip, hip + torso, waist: -3.0, chest: 3.0);
+      p.shoulders(fwd: lerp(0.03, -0.04, d));
       p.head(nod: nod);
       final sh = p.shouldersAt;
       final hang = V(0.0, sh.y - drop(0.5), sh.z);
@@ -280,25 +298,14 @@ final Map<String, Make> lifts = {
   'deadlift': () => _hinged(
     const Tempo(1.4, 0.5, 1.6, 0.8),
     0.0,
-    (p, d, f) => _hinge(
-      p,
-      lerp(0.225, 0.83, d),
-      lerp(0.04, -0.12, phase(d, 0.25, 1.0)),
-      lerp(0.668, 0.857, 1 - math.pow(1 - d, 2.5).toDouble()),
-      f,
-    ),
+    (p, d, f) =>
+        _hinge(p, 1 - d, f, bar: 0.225, ahead: 0.04, legs: (0.857, 0.668)),
     (p, d) => p.head(nod: -8 * (1 - d)),
   ),
   'romanian_deadlift': () => _hinged(
     const Tempo(2.0, 0.4, 1.2, 0.8),
     1.0,
-    (p, d, f) => _hinge(
-      p,
-      lerp(0.83, 0.42, d),
-      lerp(-0.12, 0.04, phase(d, 0.0, 0.7)),
-      lerp(0.85, 0.84, d),
-      f,
-    ),
+    (p, d, f) => _hinge(p, d, f, bar: 0.42, ahead: 0.04, legs: (0.85, 0.84)),
   ),
   'ohp': () => _press(const Tempo(1.2, 0.4, 1.6, 0.8), 0.0),
   'barbell_row': () =>
@@ -306,7 +313,7 @@ final Map<String, Make> lifts = {
   'barbell_curl': () => _curl(0.0),
   'reverse_curl': () => _curl(180.0),
   'pendlay_row': () =>
-      _row(const V(0.0, 0.79, -0.26), const V(0.0, 0.06, 0.5), -18.0),
+      _row(const V(0.0, 0.79, -0.26), const V(0.0, 0.083, 0.496), -18.0),
   'push_press': () => _press(const Tempo(0.9, 0.4, 1.6, 0.8), 0.09),
   'good_morning': () =>
       Motion(const Tempo(1.6, 0.3, 1.4, 0.8), balance: true, (p, d) {
@@ -334,24 +341,13 @@ final Map<String, Make> lifts = {
   'stiff_leg_deadlift': () => _hinged(
     const Tempo(2.0, 0.4, 1.2, 0.8),
     1.0,
-    (p, d, f) => _hinge(
-      p,
-      lerp(0.83, 0.3, d),
-      lerp(-0.12, 0.1, phase(d, 0.0, 0.7)),
-      lerp(0.857, 0.85, d),
-      f,
-    ),
+    (p, d, f) => _hinge(p, d, f, bar: 0.3, ahead: 0.1, legs: (0.857, 0.85)),
   ),
   'rack_pull': () => _hinged(
     const Tempo(1.2, 0.5, 1.4, 0.8),
     0.0,
-    (p, d, f) => _hinge(
-      p,
-      lerp(0.52, 0.83, d),
-      lerp(0.03, -0.12, phase(d, 0.2, 1.0)),
-      lerp(0.78, 0.857, 1.0 - (1 - d) * (1 - d)),
-      f,
-    ),
+    (p, d, f) =>
+        _hinge(p, 1 - d, f, bar: 0.52, ahead: 0.03, legs: (0.857, 0.78)),
     (p, d) {
       for (final s in sides) {
         p.blockAt(s * 0.73, 0.0, 0.2, 0.295, 0.4);
@@ -361,10 +357,12 @@ final Map<String, Make> lifts = {
   'sumo_deadlift': () => Motion(const Tempo(1.4, 0.5, 1.6, 0.8), (p, d) {
     _hinge(
       p,
-      lerp(0.225, 0.8, d),
-      lerp(0.02, -0.1, phase(d, 0.25, 1.0)),
-      lerp(0.5, 0.77, 1 - math.pow(1 - d, 2.5).toDouble()),
-      (grip: 0.32, back: 0.0),
+      1 - d,
+      (grip: 0.44, back: 0.0),
+      bar: 0.225,
+      ahead: 0.02,
+      legs: (0.81, 0.5),
+      tall: -0.1,
       width: 0.36,
       out: 40.0,
     );
@@ -373,10 +371,12 @@ final Map<String, Make> lifts = {
   'trap_bar_deadlift': () => Motion(const Tempo(1.4, 0.5, 1.6, 0.8), (p, d) {
     _hinge(
       p,
-      lerp(0.25, 0.78, d),
-      lerp(0.06, 0.0, d),
-      lerp(0.5, 0.857, 1 - math.pow(1 - d, 2.5).toDouble()),
+      1 - d,
       (grip: 0.56, back: 0.0),
+      bar: 0.25,
+      ahead: 0.06,
+      legs: (0.857, 0.5),
+      tall: -0.05,
       hex: true,
     );
     p.head(nod: lerp(-18.0, 0.0, d));

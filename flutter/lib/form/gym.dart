@@ -147,11 +147,20 @@ void _barPress(Poser p, double d, double grip, double at, V pole) {
   }
 }
 
-void _sweep(Poser p, double d, double from, double to, double elbow) {
+/// Sweeps straight arms from [from] to [to] degrees round the shoulders, one
+/// arm [over] degrees above the other where they cross.
+void _sweep(
+  Poser p,
+  double d,
+  double from,
+  double to,
+  double elbow, [
+  double over = 0.0,
+]) {
   for (final s in sides) {
     p.arm(
       s,
-      raise: 85.0,
+      raise: 85 + s * over * (1 - d),
       plane: lerp(from, to, d),
       elbow: elbow,
       pronate: 90.0,
@@ -278,7 +287,7 @@ Motion _hipMachine(bool out) => Motion(const Tempo(1.0, 0.5, 1.6, 0.6), (p, d) {
       p.leg(
         s,
         raise: 78.0,
-        plane: lerp(out ? 88.0 : 76.0, 58.0, open),
+        plane: lerp(out ? 88.0 : 84.0, 58.0, open),
         knee: 80.0,
         ankle: 10.0,
       );
@@ -338,7 +347,7 @@ final Map<String, Make> gym = {
   'cable_rear_delt_fly': () =>
       Motion(const Tempo(1.0, 0.4, 1.6, 0.6), balance: true, (p, d) {
         p.standTall(2.0);
-        _sweep(p, d, 84.0, -4.0, 8.0);
+        _sweep(p, d, 118.0, -4.0, 8.0, 6.0);
         for (final s in sides) {
           final h = p.hand(s);
           p.rod(
@@ -415,9 +424,9 @@ final Map<String, Make> gym = {
     balance: true,
     yaw: 80,
     (p, d) {
-      p.shoulders(fwd: lerp(0.03, -0.04, d));
       const hip = V(0.0, 0.86, -0.2);
-      p.trunk(hip, hip + const V(0.0, 0.3, 0.41), waist: -3.0, chest: 3.0);
+      p.trunk(hip, hip + const V(0.0, 0.36, 0.36), waist: -3.0, chest: 3.0);
+      p.shoulders(fwd: lerp(0.03, -0.04, d));
       p.head(nod: -12.0);
       final sh = p.shouldersAt;
       final hang = V(0.0, sh.y - drop(0.14), sh.z);
@@ -449,7 +458,6 @@ final Map<String, Make> gym = {
     },
   ),
   'chest_supported_row': () => Motion(const Tempo(0.9, 0.3, 1.5, 0.6), (p, d) {
-    p.shoulders(fwd: lerp(0.04, -0.04, d));
     const a = 45.0 * deg;
     const hip = V(0.0, 0.82, -0.3);
     p.trunk(
@@ -458,6 +466,7 @@ final Map<String, Make> gym = {
       waist: -2.0,
       chest: 2.0,
     );
+    p.shoulders(fwd: lerp(0.04, -0.04, d));
     p.head(nod: -20.0);
     for (final s in sides) {
       p.plant(s, V(s * 0.14, 0.0, hip.z - 0.42), out: 8.0, rise: 25.0);
@@ -678,8 +687,10 @@ final Map<String, Make> gym = {
         bar + c.x * (s * 0.24) + c.y * 0.011,
         fingers,
         V(-s * 0.1, -0.1, 1.0),
-        face.turn(fingers, s * 30.0),
+        face.turn(fingers, s * 46.0),
       );
+      // The elbow search flips between two answers here, and the arm snaps.
+      p.reached[s == l ? 0 : 1] = false;
     }
     p.carry(0.9, bar);
     p.barbell(bar);
@@ -1128,8 +1139,8 @@ final Map<String, Make> gym = {
         p.head(nod: 20.0);
         final sh = p.shoulder(l);
         final on =
-            lerpV(p[Bone.thigh(l)].o, p[Bone.shin(l)].o, 0.75) +
-            const V(-0.11, 0.03, 0.0);
+            lerpV(p[Bone.thigh(l)].o, p[Bone.shin(l)].o, 0.85) +
+            const V(-0.14, 0.03, 0.0);
         final down = (on - sh).unit();
         const toward = V(-0.4, 0.0, 1.0);
         final ahead = (toward - down * down.dot(toward)).unit();
@@ -1142,6 +1153,8 @@ final Map<String, Make> gym = {
           down,
           ahead * math.cos(bend) - down * math.sin(bend),
         );
+        // The elbow stays braced on the thigh, not searched clear of it.
+        p.reached[0] = false;
         p.dumbbell(p.hand(l), p[Bone.hand(l)].x, 0.06);
         p.palmOn(r, Bone.thigh(r), 0.3, const V(-0.6, 0.0, -1.0));
       }),
