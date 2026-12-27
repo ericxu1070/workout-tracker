@@ -391,6 +391,22 @@ void main() {
     expect(find.text('Log 700 ml'), findsOneWidget);
   });
 
+  testWidgets('water.cup-shape: a finger that lifts after the page is gone '
+      'changes nothing', (tester) async {
+    for (final lift in [
+      (TestGesture g) => g.up(),
+      (TestGesture g) => g.cancel(),
+    ]) {
+      await open(tester);
+      final g = await tester.startGesture(thumb(tester, 700));
+      await tester.pump();
+      await tester.pumpWidget(app(const SizedBox()));
+      expect(find.byType(WaterScreen), findsNothing);
+      await lift(g);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('water.ring: percent, amount and pace read as one sentence', (
     tester,
   ) async {

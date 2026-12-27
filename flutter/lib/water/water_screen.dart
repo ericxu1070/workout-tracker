@@ -127,6 +127,10 @@ class _WaterScreenState extends State<WaterScreen>
     super.dispose();
   }
 
+  void _hold(bool sizing) {
+    if (mounted) setState(() => _sizing = sizing);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
@@ -164,9 +168,9 @@ class _WaterScreenState extends State<WaterScreen>
         PageTitle('Water'),
         const SizedBox(height: Space.lg),
         Listener(
-          onPointerDown: (_) => setState(() => _sizing = true),
-          onPointerUp: (_) => setState(() => _sizing = false),
-          onPointerCancel: (_) => setState(() => _sizing = false),
+          onPointerDown: (_) => _hold(true),
+          onPointerUp: (_) => _hold(false),
+          onPointerCancel: (_) => _hold(false),
           child: CupSizeSlider(
             _cup,
             (ml) {
