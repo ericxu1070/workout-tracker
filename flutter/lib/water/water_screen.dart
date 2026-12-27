@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -65,6 +66,7 @@ class _WaterScreenState extends State<WaterScreen>
     with SingleTickerProviderStateMixin {
   late int _cup = widget.cupMl;
   int? _pouring;
+  var _sizing = false;
   final _cupKey = GlobalKey<WaterCupState>();
   final _ringKey = GlobalKey();
   final _pourKey = GlobalKey();
@@ -161,14 +163,19 @@ class _WaterScreenState extends State<WaterScreen>
           const SizedBox(height: Sizes.row),
         PageTitle('Water'),
         const SizedBox(height: Space.lg),
-        CupSizeSlider(
-          _cup,
-          (ml) {
-            setState(() => _cup = ml);
-            widget.onCupSize?.call(ml);
-          },
-          pouring: _pouring,
-          usual: widget.cupUsual && _cup == widget.cupMl,
+        Listener(
+          onPointerDown: (_) => setState(() => _sizing = true),
+          onPointerUp: (_) => setState(() => _sizing = false),
+          onPointerCancel: (_) => setState(() => _sizing = false),
+          child: CupSizeSlider(
+            _cup,
+            (ml) {
+              setState(() => _cup = ml);
+              widget.onCupSize?.call(ml);
+            },
+            pouring: _pouring,
+            usual: widget.cupUsual && _cup == widget.cupMl,
+          ),
         ),
         const SizedBox(height: Space.xxl),
         Stack(
@@ -182,6 +189,7 @@ class _WaterScreenState extends State<WaterScreen>
                   child: WaterCup(
                     key: _cupKey,
                     cupMl: _cup,
+                    sizing: _sizing,
                     onLog: _log,
                     onPouring: (ml) => setState(() => _pouring = ml),
                   ),
@@ -312,16 +320,22 @@ const _cupPad = 2.0;
 
 /// The cup: a tap logs a full cup; a drag up fills it to the finger with a
 /// moving wave, a tick each 50 ml, and letting go at 10% or more logs that
-/// share, while less drains back over 320 ms. At rest it stands empty.
+/// share, while less drains back over 320 ms. At rest it stands empty, in the
+/// shape of the vessel [cupMl] is named after; only while [sizing] does it
+/// blend two.
 class WaterCup extends StatefulWidget {
   const WaterCup({
     super.key,
     required this.cupMl,
     required this.onLog,
+    this.sizing = false,
     this.onPouring,
   });
 
   final int cupMl;
+
+  /// Whether a finger is on the size slider.
+  final bool sizing;
 
   /// Logs the ml given, and whether the finger already filled the cup.
   final void Function(int ml, bool filled) onLog;
@@ -340,6 +354,12 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
     vsync: this,
     duration: const Duration(milliseconds: 2000),
   );
+
+  /// The size whose outline is drawn, in ml. It never changes what is logged.
+  late final _shape = AnimationController.unbounded(
+    vsync: this,
+    value: vesselSize(widget.cupMl).toDouble(),
+  )..addListener(() => setState(() {}));
   late final _moving = Listenable.merge([_settle, _wave]);
   final _since = Stopwatch();
   var _dragging = false;
@@ -372,7 +392,36 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
   }
 
   @override
+  void didUpdateWidget(WaterCup oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final sized = widget.cupMl != oldWidget.cupMl;
+    if (!sized && widget.sizing == oldWidget.sizing) return;
+    final rest = vesselSize(widget.cupMl).toDouble();
+    if (!Motion.on(context)) {
+      _shape.value = rest;
+    } else if (!widget.sizing) {
+      _reshape(rest);
+    } else if (sized) {
+      _reshape(widget.cupMl.toDouble());
+    }
+  }
+
+  void _reshape(double to) {
+    if (!_shape.isAnimating && _shape.value == to) return;
+    _shape.animateWith(
+      SpringSimulation(
+        Motion.highlight,
+        _shape.value,
+        to,
+        _shape.velocity,
+        snapToEnd: true,
+      ),
+    );
+  }
+
+  @override
   void dispose() {
+    _shape.dispose();
     _settle.dispose();
     _wave.dispose();
     super.dispose();
@@ -443,7 +492,7 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final points = interpolatePoints(widget.cupMl);
+    final points = interpolatePoints(_shape.value);
     final top = points.map((e) => e.y).reduce(math.min);
     final bottom = points.map((e) => e.y).reduce(math.max);
     final height = cupSide * (bottom - top) + _cupPad * 2;
