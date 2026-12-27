@@ -140,6 +140,7 @@ const _reviewed = <String, (int, Use)>{
   'workout/set_bar.dart sheetIn': (1, Use.guarded),
   'water/water_screen.dart cupFill': (2, Use.guarded),
   'water/water_screen.dart drain': (1, Use.guarded),
+  'water/water_screen.dart highlight': (1, Use.guarded),
   'water/water_screen.dart land': (1, Use.guarded),
   'water/water_screen.dart landSettle': (2, Use.guarded),
   'water/water_screen.dart pour': (2, Use.guarded),
