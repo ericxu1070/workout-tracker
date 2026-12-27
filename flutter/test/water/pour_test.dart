@@ -1,13 +1,14 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/log/water.dart';
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/water/water_screen.dart';
 
 import '../stretch_ui/harness.dart' show app, surface;
 import 'fixtures.dart';
 import 'recorder.dart';
-import 'water_test.dart' show open, wait410;
+import 'water_test.dart' show open, thumb, wait410;
 
 const _frame = Duration(microseconds: 16667);
 
@@ -101,6 +102,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(pour.ring, closeTo(1330 / 2600, 1e-9));
     expect(pour.goal, isNull);
+  });
+
+  testWidgets('water.pour: a log while the outline settles aims the drops at '
+      'the settled cup and ring', (tester) async {
+    await open(tester);
+    for (final (ml, middle) in [(100, 0.5), (1000, 0.43), (700, 0.5)]) {
+      await wait410(tester);
+      await tester.tapAt(thumb(tester, ml));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final moving = tester.getRect(find.byType(WaterCup));
+      await tester.tap(find.text('Log ${WaterLog.formatVolume(ml)}'));
+      await tester.pump();
+      final pour = _pour(tester)!;
+      final (from, to) = (pour.from!, pour.to!);
+      await tester.pumpAndSettle();
+      final over = tester.getTopLeft(
+        find
+            .ancestor(of: _painted<PourPainter>(), matching: find.byType(Stack))
+            .first,
+      );
+      final cup = tester.getRect(find.byType(WaterCup));
+      expect(cup.height, isNot(closeTo(moving.height, 1)), reason: '$ml ml');
+      expect(
+        over + from,
+        within(
+          distance: 0.01,
+          from: cup.bottomLeft + Offset(cupSide * middle, 0),
+        ),
+        reason: '$ml ml',
+      );
+      final ring = tester.getRect(
+        find.descendant(
+          of: find.byType(WaterRing),
+          matching: _painted<RingPainter>(),
+        ),
+      );
+      expect(
+        over + to,
+        within(distance: 0.01, from: ring.center),
+        reason: '$ml ml',
+      );
+    }
   });
 
   testWidgets('water.pour: a tap on the cup and a pour of it drop too; Undo '
