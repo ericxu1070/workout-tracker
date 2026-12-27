@@ -196,7 +196,16 @@ Map<String, Object?> _curves(Map<String, Object?> input) {
 void main() {
   setUpAll(loadBodies);
 
-  for (final (i, c) in cases('figure_rig').indexed) {
+  final changed = {
+    for (final c in changedCases('figure_rig_changed', _solved)) caseKey(c): c,
+  };
+  final kotlin = cases('figure_rig');
+
+  test('every rig case changed on purpose replaces a Kotlin one', () {
+    expect(changed.keys, everyElement(isIn(kotlin.map(caseKey))));
+  });
+
+  for (final (i, c) in kotlin.indexed) {
     final input = c['in']! as Map<String, Object?>;
     final name = input.containsKey('calls')
         ? 'seeded pose #$i on ${input['body']}'
@@ -205,18 +214,20 @@ void main() {
         : input.containsKey('keys')
         ? 'the curves'
         : 'resolving ids';
-    test('$name matches Kotlin', () {
-      final Object got = input.containsKey('calls')
-          ? _posed(input)
-          : input.containsKey('body')
-          ? _body(input['body']! as String)
-          : input.containsKey('keys')
-          ? _curves(input)
-          : _resolve(input);
-      expect(differences(got, c['out']).take(8), isEmpty);
+    final mine = changed[caseKey(c)];
+    test('$name matches ${mine == null ? 'Kotlin' : 'its changed case'}', () {
+      expect(differences(_solved(input), (mine ?? c)['out']).take(8), isEmpty);
     });
   }
 }
+
+Object? _solved(Map<String, Object?> input) => input.containsKey('calls')
+    ? _posed(input)
+    : input.containsKey('body')
+    ? _body(input['body']! as String)
+    : input.containsKey('keys')
+    ? _curves(input)
+    : _resolve(input);
 
 Map<String, Object?> _resolve(Map<String, Object?> input) {
   final ids = (input['ids']! as List).cast<String>();

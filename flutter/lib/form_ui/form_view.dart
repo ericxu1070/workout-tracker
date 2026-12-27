@@ -12,6 +12,7 @@ import '../form/figure.dart';
 import '../form/focus.dart';
 import '../form/motion.dart' as form;
 import '../form/motions.dart';
+import '../form/skin.dart';
 import '../form/worked.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
@@ -66,14 +67,18 @@ final class Orbit extends ChangeNotifier {
 
 final _loading = <String, Future<void Function()>>{};
 
-/// Reads the body the figure wears from the bundle, once: every caller
-/// shares the one read, whatever zone asked first.
+/// Reads the body the figure wears and its skin from the bundle, once: every
+/// caller shares the one read, whatever zone asked first.
 Future<void> loadFigure([String? name]) {
   final n = name ?? Figure.shape;
   if (Figure.loaded(n)) return Future.value();
   return (_loading[n] ??= Figure.shared(
     () => rootBundle
-        .load('assets/form/figure-$n.bin')
+        .load('assets/form/skin-$n.bin')
+        .then((bytes) {
+          Skin.load(n, bytes);
+          return rootBundle.load('assets/form/figure-$n.bin');
+        })
         .then((bytes) => Figure.load(n, bytes)),
   )).then((done) => done());
 }

@@ -7,6 +7,7 @@ import 'package:repsilon/form/body.dart';
 import 'package:repsilon/form/figure.dart';
 import 'package:repsilon/form/motion.dart';
 import 'package:repsilon/form/rig.dart';
+import 'package:repsilon/form/skin.dart';
 
 /// How far, in metres (or degrees, or millimetres buried), a Dart number may
 /// sit from its Kotlin case. Kotlin writes each to 1e-9. Positions are float
@@ -15,14 +16,15 @@ import 'package:repsilon/form/rig.dart';
 /// whose last-bit differences can move a float sum one step.
 const tolerance = 1e-6;
 
-void loadBodies() {
-  for (final b in Figure.bodies) {
-    Figure.load(
-      b,
-      ByteData.sublistView(File('assets/form/figure-$b.bin').readAsBytesSync()),
-    );
-  }
+ByteData bodyFile(String name) =>
+    ByteData.sublistView(File('assets/form/$name.bin').readAsBytesSync());
+
+void loadBody(String name) {
+  Skin.load(name, bodyFile('skin-$name'));
+  Figure.load(name, bodyFile('figure-$name'));
 }
+
+void loadBodies() => Figure.bodies.forEach(loadBody);
 
 List<Map<String, Object?>> cases(String name) => (jsonDecode(
   File('test/fixtures/cases/$name.json').readAsStringSync(),
