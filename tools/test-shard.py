@@ -17,6 +17,7 @@ SECONDS = {
     "test/home/fit_test.dart": 184,
     "test/history/fit_history_test.dart": 164,
     "test/app/track_menu_test.dart": 157,
+    "test/form/fit_test.dart": 150,
     "test/stretch_ui/fit_routine_test.dart": 132,
     "test/app/reminders_test.dart": 91,
     "test/workout/number_wheel_test.dart": 90,

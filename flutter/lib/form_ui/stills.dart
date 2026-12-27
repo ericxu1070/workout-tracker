@@ -7,7 +7,7 @@ import '../form/motions.dart';
 import 'scene.dart';
 
 /// Still figures drawn once and kept as images, under whatever key their
-/// view gives (move, body, size, palette, pose, angle, focus and glow), so a
+/// view gives (move, body, size, palette, pose, angle, focus and zoom), so a
 /// list of them costs nothing a frame. A still not kept yet is not drawn in
 /// the frame that asks for it: once that frame is on its way to the screen,
 /// the first still it asked for is drawn, and [turn] has the views paint
@@ -92,7 +92,7 @@ abstract final class Stills {
 }
 
 /// The still a view showed last, which it keeps showing while the still
-/// under its new key (a new palette, body or glow) waits its turn.
+/// under its new key (a new palette, body or focus) waits its turn.
 final class Shown {
   ui.Image? _image;
 

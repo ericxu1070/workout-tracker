@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/form/body.dart';
 import 'package:repsilon/form/figure.dart';
+import 'package:repsilon/form/fit.dart';
 import 'package:repsilon/form/focus.dart';
 import 'package:repsilon/form/motion.dart';
 import 'package:repsilon/form/motions.dart';

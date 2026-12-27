@@ -164,10 +164,6 @@ Map<String, Object?> motion(Motion m) {
     'side': m.side,
     'center': m.center.toList(),
     'radius': m.radius,
-    'still': [
-      for (final d in ds)
-        if (m.still(d) case (final c, final r)) [...c, r],
-    ],
     'poses': [
       for (final d in ds)
         () {

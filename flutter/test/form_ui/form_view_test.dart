@@ -7,10 +7,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart' hide Focus;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/form/figure.dart';
+import 'package:repsilon/form/fit.dart';
 import 'package:repsilon/form/focus.dart';
 import 'package:repsilon/form/motions.dart';
 import 'package:repsilon/form_ui/form_view.dart';
-import 'package:repsilon/form_ui/scene.dart';
 import 'package:repsilon/ui/theme.dart';
 
 import '../looks.dart';

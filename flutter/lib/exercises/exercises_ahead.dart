@@ -10,6 +10,7 @@ import 'package:flutter/widgets.dart';
 import '../form/figure.dart';
 import '../form/motions.dart';
 import '../form_ui/form_view.dart' show loadFigure;
+import '../form_ui/scene.dart' show Tones;
 import '../form_ui/stills.dart';
 import '../log/app_state.dart';
 import '../ui/theme.dart';
@@ -189,7 +190,7 @@ Future<void> _ready(
     final file = File('${dir.path}/$id.png');
     if (Stills.kept(key) == null) {
       if (await _try(Motions.solved(id)) == null) continue;
-      final drawn = await _drawn(w, h, draw, current);
+      final drawn = await _drawn(w, h, draw, palette, current);
       if (drawn == null) return;
       final (image, png) = drawn;
       drew = true;
@@ -203,7 +204,7 @@ Future<void> _ready(
   if (drew || await _try(Motions.solved(ids.first)) == null) return;
   // The first figure drawn is the slowest: not the one a tap opens.
   final (_, w, h, draw) = rowStill(ids.first, palette, dpr);
-  (await _drawn(w, h, draw, current))?.$1.dispose();
+  (await _drawn(w, h, draw, palette, current))?.$1.dispose();
 }
 
 /// [work]'s value, or null if it fails: a figure not read or not saved is
@@ -222,17 +223,20 @@ Future<ui.Image?> _decode(Uint8List bytes, int w, int h) async {
   return null;
 }
 
-/// A figure drawn while the app stayed in front, and its PNG: iOS draws
-/// nothing for an app that left. Null once the run is no longer [current].
+/// A figure drawn while the app stayed in front, once the muscles' colors in
+/// [palette] are painted, and its PNG: iOS draws nothing for an app that left.
+/// Null once the run is no longer [current].
 Future<(ui.Image, Uint8List?)?> _drawn(
   int w,
   int h,
   void Function(ui.Canvas) draw,
+  Palette palette,
   bool Function() current,
 ) async {
   while (true) {
     await _quiet();
     if (!current()) return null;
+    if (Tones(palette).muscles == null) continue;
     final left = _left;
     final image = Stills.draw(w, h, draw);
     final png = await _try(_png(image));

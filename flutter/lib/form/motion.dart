@@ -5,6 +5,8 @@ import '../log/kotlin.dart' show toFloat;
 
 import 'elbows.dart';
 import 'figure.dart';
+import 'body.dart' show Tone;
+import 'fit.dart';
 import 'rig.dart';
 
 /// One rep's timing in seconds: [out] to the far end, a [pause] there,
@@ -167,21 +169,20 @@ final class Motion {
       }
     }
     final views = tempo.flows ? math.max(4, tempo.period ~/ 0.5) : 4;
-    final ds = [for (var k = 0; k <= views; k++) k / views];
-    _radius = _frame(p, ds, _center);
-    _centers = tempo.flows
-        ? [for (final _ in ds) Float32List(3)]
-        : [_center, _center];
-    if (tempo.flows) {
-      var most = 0.0;
-      for (var k = 0; k < ds.length; k++) {
-        final r = _frame(p, [ds[k]], _centers[k]);
-        most = k == 0 ? r : math.max(most, r);
-      }
-      _reach = most;
-    } else {
-      _reach = _radius;
+    final seen = [
+      for (var k = 0; k <= 2 * views; k++) _seen(p, k / (2 * views)),
+    ];
+    _radius = _frame([for (var k = 0; k <= views; k++) seen[2 * k]]);
+    final sight = Sight(_center, _radius * eyeAt);
+    for (final at in seen) {
+      _each(at, sight.add);
     }
+    _turning = sight.around(tilted: false);
+    _tilting = sight.around(tilted: true);
+    _resting = sight.from(
+      yaw ?? defaultYaw,
+      (point) => p.framed(point, pads: true),
+    );
   }
 
   final Tempo tempo;
@@ -216,8 +217,53 @@ final class Motion {
     return _radius;
   }
 
-  late final double _reach;
-  late final List<Float32List> _centers;
+  late final Framed _resting;
+  late final Framed _turning;
+  late final Framed _tilting;
+
+  /// What holds the far end of the rep from the bearing it opens on.
+  Framed get resting {
+    solve();
+    return _resting;
+  }
+
+  /// What holds the whole rep from every side.
+  Framed get turning {
+    solve();
+    return _turning;
+  }
+
+  /// What holds the whole rep from every side and height.
+  Framed get tilting {
+    solve();
+    return _tilting;
+  }
+
+  /// Where a still at [d], seen from [yaw], sits in a view [w] by [h]: as in
+  /// its row, in the square in the middle, and as [open] goes to 1 where
+  /// [turning] has it. In between it passes poses [resting] has no room for,
+  /// so there the view gives way to the pose, set on [p].
+  (double, double, double) opening(
+    Poser p,
+    double open,
+    double d,
+    double yaw,
+    double w,
+    double h,
+  ) {
+    final side = math.min(w, h);
+    final (f, x, y) = resting.fill(side, side);
+    final (f1, x1, y1) = turning.fill(w, h);
+    double go(double from, double to) => from + (to - from) * open;
+    final view = (
+      go(f, f1),
+      go(x + (w - side) / 2, x1),
+      go(y + (h - side) / 2, y1),
+    );
+    if (open <= 0 || open >= 1) return view;
+    pose(p, d);
+    return Sight(_center, _radius * eyeAt).from(yaw, p.framed).keep(view, w, h);
+  }
 
   /// Poses [p] at progress [d]; [breath] (0..1) lifts the chest a little.
   void pose(Poser p, double d, [double breath = 0.0]) {
@@ -367,31 +413,38 @@ final class Motion {
     return shift;
   }
 
-  /// The view of a still at [d] of a flow: centred on that pose, at the one
-  /// size that holds the largest of them.
-  (Float32List, double) still(double d) {
-    solve();
-    final x = clampD(d, 0.0, 1.0) * (_centers.length - 1);
-    final i = math.min(x.toInt(), _centers.length - 2);
-    final t = toFloat(x - i);
-    return (
-      Float32List.fromList([
-        for (var k = 0; k < 3; k++)
-          toFloat(
-            _centers[i][k] +
-                toFloat(toFloat(_centers[i + 1][k] - _centers[i][k]) * t),
-          ),
-      ]),
-      _reach,
-    );
+  /// Where every point the camera keeps in view is at [d]: x, y and z in turn.
+  Float64List _seen(Poser p, double d) {
+    pose(p, d);
+    var most = Figure.mesh.verts;
+    for (final g in p.gear) {
+      most += g.mesh.verts;
+    }
+    final at = Float64List(3 * most);
+    var n = 0;
+    p.framed((x, y, z) {
+      at[n] = x;
+      at[n + 1] = y;
+      at[n + 2] = z;
+      n += 3;
+    });
+    return Float64List.sublistView(at, 0, n);
   }
 
-  double _frame(Poser p, List<double> ds, Float32List center) {
+  static void _each(
+    Float64List at,
+    void Function(double x, double y, double z) block,
+  ) {
+    for (var i = 0; i < at.length; i += 3) {
+      block(at[i], at[i + 1], at[i + 2]);
+    }
+  }
+
+  double _frame(List<Float64List> seen) {
     final lo = Float64List(3)..fillRange(0, 3, double.maxFinite);
     final hi = Float64List(3)..fillRange(0, 3, -double.maxFinite);
-    for (final d in ds) {
-      pose(p, d);
-      p.framed((x, y, z) {
+    for (final at in seen) {
+      _each(at, (x, y, z) {
         lo[0] = math.min(lo[0], x);
         hi[0] = math.max(hi[0], x);
         lo[1] = math.min(lo[1], y);
@@ -401,15 +454,16 @@ final class Motion {
       });
     }
     for (var k = 0; k < 3; k++) {
-      center[k] = (lo[k] + hi[k]) / 2;
+      _center[k] = (lo[k] + hi[k]) / 2;
     }
     var far = 0.0;
-    for (final d in ds) {
-      pose(p, d);
-      p.framed((x, y, z) {
+    for (final at in seen) {
+      _each(at, (x, y, z) {
         far = math.max(
           far,
-          math.sqrt(sq(x - center[0]) + sq(y - center[1]) + sq(z - center[2])),
+          math.sqrt(
+            sq(x - _center[0]) + sq(y - _center[1]) + sq(z - _center[2]),
+          ),
         );
       });
     }
@@ -427,11 +481,16 @@ final _settles = [
 
 extension Moves on Poser {
   /// Every point the camera keeps in view: the skin and the gear it lifts or
-  /// marks seen.
-  void framed(void Function(double x, double y, double z) block) {
+  /// marks seen, and with [pads] what it lies, sits or leans on.
+  void framed(
+    void Function(double x, double y, double z) block, {
+    bool pads = false,
+  }) {
     skin(Bone.values, block);
     for (final g in gear) {
-      if (g.held || g.seen) g.mesh.each(g.frame, g.sx, g.sy, g.sz, block);
+      if (g.held || g.seen || pads && g.tone == Tone.pad) {
+        g.mesh.each(g.frame, g.sx, g.sy, g.sz, block);
+      }
     }
   }
 

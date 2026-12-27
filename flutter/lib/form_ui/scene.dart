@@ -7,16 +7,13 @@ import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 
 import '../form/body.dart';
 import '../form/figure.dart';
+import '../form/fit.dart';
 import '../form/focus.dart';
 import '../form/motion.dart';
 import '../form/motions.dart';
 import '../form/rig.dart';
 import '../form/skin.dart';
 import '../ui/theme.dart' show Palette, oklabLerp, withAlpha;
-
-const defaultYaw = 35.0;
-const defaultPitch = 15.0;
-const maxPitch = 89.0;
 
 /// How far each silhouette fades out past its edge, in pixels: the figure's
 /// anti-aliasing.
@@ -527,7 +524,8 @@ final class Scene {
   Float32List? _figNormal;
 
   /// Draws [motion] at [d] on a [w] by [h] canvas in pixels: [ink] is the
-  /// outline's width in pixels, [glow] scales [focus]'s light.
+  /// outline's width in pixels, [glow] scales [focus]'s light, and [frame] is
+  /// a [Framed.fill] of that canvas, by default the move's [Motion.turning].
   void draw(
     ui.Canvas c,
     double w,
@@ -540,14 +538,14 @@ final class Scene {
     Tones tones,
     Focus? focus,
     double ink, {
-    (Float32List, double)? view,
+    (double, double, double)? frame,
     double glow = 1,
   }) {
-    final r = view?.$2 ?? motion.radius;
-    final List<double> center = view?.$1 ?? motion.center;
-    final dist = r * 3.5;
-    final focal = math.min(w, h) * 0.46 * math.sqrt(dist * dist - r * r) / r;
-    pr.set(yaw, pitch, center, dist, focal, w / 2, h / 2);
+    final r = motion.radius;
+    final center = motion.center;
+    final dist = r * eyeAt;
+    final (focal, cx, cy) = frame ?? motion.turning.fill(w, h);
+    pr.set(yaw, pitch, center, dist, focal, cx, cy);
     _least = _short * focal / dist;
     motion.pose(pose, d, breath);
 
