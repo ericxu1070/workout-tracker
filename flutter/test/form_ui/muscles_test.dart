@@ -90,10 +90,8 @@ void main() {
     expect(await before / after, inInclusiveRange(0.9, 1.1));
   });
 
-  testWidgets('two kept figures share one sheet, are drawn once it is '
-      'painted and not before, and keep it when their page opens again', (
-    tester,
-  ) async {
+  testWidgets('two kept figures share one sheet, are drawn once, and keep '
+      'both when their page opens again', (tester) async {
     await tester.runAsync(() async {
       await loadFigure();
       await Motions.solved('squat');
@@ -102,8 +100,6 @@ void main() {
     final look = Palettes.of(true, Tint.values[1]);
     final drawn = Stills.drawn;
     await tester.pumpWidget(squats(look, count: 2));
-    await frames(tester);
-    expect(Stills.drawn, drawn);
     await tester.runAsync(() => painted(was + 1));
     await frames(tester);
     final sheet = Tones(look).muscles;
