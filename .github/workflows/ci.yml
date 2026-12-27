@@ -31,22 +31,14 @@ jobs:
       - name: Design rules a script can judge
         run: ../tools/check-design.sh
 
-  tests:
-    name: ${{ matrix.name }}
+  shard:
+    name: shard (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: tests
-            not: '!'
-          - name: layout (0)
-            not: ''
-            shard: --total-shards 2 --shard-index 0
-          - name: layout (1)
-            not: ''
-            shard: --total-shards 2 --shard-index 1
+        shard: [0, 1, 2, 3, 4]
     defaults:
       run:
         working-directory: flutter
@@ -59,9 +51,22 @@ jobs:
       - run: flutter pub get
       - name: Test
         run: |
-          mapfile -t files < <(find test -name '*_test.dart' ${{ matrix.not }} -name '*fit_*test.dart' | sort)
-          [ ${#files[@]} -gt 5 ] || { echo "::error::Found ${#files[@]} test files."; exit 1; }
-          flutter test --no-pub ${{ matrix.shard }} "${files[@]}"
+          list=$(../tools/test-shard.py ${{ matrix.shard }} ${{ strategy.job-total }})
+          mapfile -t files <<< "$list"
+          flutter test --no-pub "${files[@]}"
+
+  tests:
+    name: ${{ matrix.name }}
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [tests, layout (0), layout (1)]
+    steps:
+      - run: '[ "${{ needs.shard.result }}" = success ]'
 
   android:
     runs-on: ubuntu-latest
