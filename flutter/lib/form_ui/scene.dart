@@ -40,6 +40,14 @@ const _short = 0.2;
 /// and the body.
 const _ghost = 77;
 
+/// Rods under this radius, in metres, are cables and bands, which draw over
+/// the skin they press into.
+const _cable = 0.01;
+
+/// Rods under this radius hide too little to fade: cables and bands, and the
+/// rings, ropes and handles on their ends. Machine levers are thicker.
+const _slim = 0.013;
+
 /// How many places along each bone stand for the body, and how many of them
 /// a piece of gear must stand in front of before it fades. The head is as
 /// wide as it is long, so it has a row on each side too, this many metres out.
@@ -447,7 +455,7 @@ final class Scene {
     final ghosts = _ghosts();
     for (var k = 0; k < _placed.length; k++) {
       final g = k > 0 ? gear[k - 1] : null;
-      final over = g != null && (_collar(g) || _thin(g) && !g.held);
+      final over = g != null && (_collar(g) || _rod(g, _cable) && !g.held);
       _faces(_placed[k], _starts[k], over ? 0.04 : 0);
     }
     _sort();
@@ -768,12 +776,11 @@ final class Scene {
     var i = 0;
     while (i < gear.length) {
       var j = i + 1;
-      while (j < gear.length &&
-          (gear[j].piece > 0 || _joined(gear[j - 1], gear[j]))) {
+      while (j < gear.length && gear[j].piece > 0) {
         j++;
       }
       var front = false;
-      if (!gear[i].held && !_thin(gear[i])) {
+      if (!gear[i].held && !_rod(gear[i], _slim)) {
         final was = _faded.contains(i);
         for (var k = i; k < j; k++) {
           front = front || _hides(k, was ? wide : n, was ? 1 : _hidden);
@@ -805,17 +812,8 @@ final class Scene {
     return n + 3;
   }
 
-  /// Whether rod [b] starts where rod [a] of its size ends, as the lengths of
-  /// a ring do.
-  bool _joined(Placed a, Placed b) =>
-      identical(a.mesh, Body.rod) &&
-      identical(b.mesh, Body.rod) &&
-      a.sx == b.sx &&
-      (a.frame.at(0.0, a.sy, 0.0) - b.frame.o).len < 1e-6;
-
-  /// Whether [g] is a cable or a band: it hides too little to fade, and draws
-  /// over the skin it presses into.
-  bool _thin(Placed g) => identical(g.mesh, Body.rod) && g.sx < 0.01;
+  /// Whether [g] is a rod with a radius under [r] metres.
+  bool _rod(Placed g, double r) => identical(g.mesh, Body.rod) && g.sx < r;
 
   /// Whether item [k] of the gear in the last frame drawn was see-through.
   @visibleForTesting

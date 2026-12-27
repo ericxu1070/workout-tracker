@@ -122,11 +122,17 @@ void main() {
     }
   });
 
-  test('a cable or a band never fades, whole or in part', () {
-    for (final id in ['assisted_pull_up', 'cable_curl', 'chest_fly']) {
+  test('a cable, a band, a ring or a rope never fades', () {
+    for (final id in [
+      'assisted_pull_up',
+      'cable_curl',
+      'chest_fly',
+      'ring_dip',
+      'rope_pushdown',
+    ]) {
       final scene = drawn(id, 1, Motions.of(id).yaw ?? defaultYaw);
       for (final (k, g) in scene.pose.gear.indexed) {
-        if (identical(g.mesh, Body.rod) && g.sx < 0.01) {
+        if (identical(g.mesh, Body.rod) && g.sx <= 0.012) {
           expect(scene.seeThrough(k), isFalse, reason: '$id $k');
         }
       }
