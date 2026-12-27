@@ -52,19 +52,19 @@ double slide(Motion m) {
   return most;
 }
 
-/// How many degrees the chest tips over a rep.
-double tip(Motion m) {
+/// How many degrees [bone] tips away from where a rep starts.
+double Function(Motion) tip(Bone bone) => (m) {
   final p = Poser();
-  var (least, most) = (double.infinity, double.negativeInfinity);
-  for (var i = 0; i <= 30; i++) {
+  m.pose(p, 0.0);
+  final from = p[bone].y;
+  var most = 0.0;
+  for (var i = 1; i <= 30; i++) {
     m.pose(p, i / 30);
-    final up = p[Bone.chest].y;
-    final pitch = math.atan2(up.z, up.y) / deg;
-    least = math.min(least, pitch);
-    most = math.max(most, pitch);
+    final it = p[bone].y;
+    most = math.max(most, math.atan2(from.cross(it).len, from.dot(it)) / deg);
   }
-  return most - least;
-}
+  return most;
+};
 
 void main() {
   setUpAll(loadBodies);
@@ -92,6 +92,8 @@ void main() {
     'trap_bar_deadlift': 0.35,
     'front_squat': 0.35,
     'concentration_curl': 0.35,
+    'skullcrusher': 0.35,
+    'crunch': 0.35,
     'push_press': 1.0,
     'reverse_lunge': 1.1,
     'hips_mountain_climber': 1.4,
@@ -106,10 +108,18 @@ void main() {
     'trap_bar_deadlift': 0.015,
   });
 
-  holds('the torso stays still while the arms row', tip, const {
+  holds('the torso stays still while the arms row', tip(Bone.chest), const {
     'barbell_row': 1.0,
     'pendlay_row': 1.0,
     't_bar_row': 1.0,
     'chest_supported_row': 1.0,
+  });
+
+  holds('the lower back stays on the floor', tip(Bone.waist), const {
+    'crunch': 1.0,
+  });
+
+  holds('the upper arm stays still', tip(Bone.armL), const {
+    'skullcrusher': 2.0,
   });
 }

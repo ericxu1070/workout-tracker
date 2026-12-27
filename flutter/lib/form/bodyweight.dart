@@ -996,8 +996,8 @@ Motion _crunch(bool sit) => Motion(
     _onBack(
       p,
       sit ? lerp(-90.0, -20.0, d) : -90.0,
-      30 * d,
-      (sit ? 10 : 22) * d,
+      sit ? 30 * d : 0.0,
+      (sit ? 10 : 30) * d,
     );
     for (final s in sides) {
       p.plant(s, V(s * 0.15, 0.0, 0.5), out: 8.0, knee: V.up);

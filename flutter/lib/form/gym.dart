@@ -649,7 +649,7 @@ final Map<String, Make> gym = {
       p.grip(
         s,
         h,
-        V(s * 0.2, 0.0, 1.0),
+        el - p.shoulder(s),
         V(0.0, math.sin(turn), math.cos(turn)),
         V.left,
       );
