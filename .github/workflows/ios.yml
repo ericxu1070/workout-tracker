@@ -17,8 +17,9 @@ jobs:
   probe:
     strategy:
       matrix:
-        n: [1, 2, 3, 4, 5]
-    runs-on: macos-26
+        label: [macos-26, xcode-27]
+        n: [1, 2, 3, 4, 5, 6]
+    runs-on: ${{ matrix.label }}
     timeout-minutes: 20
     steps:
       - run: sw_vers && xcodebuild -version
