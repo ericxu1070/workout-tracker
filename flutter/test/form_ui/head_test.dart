@@ -105,7 +105,6 @@ void main() {
   setUpAll(loadBodies);
 
   for (final id in [
-    'ab_wheel_rollout',
     'barbell_row',
     'chest_supported_row',
     'elevated_pike_push_up',

@@ -1099,7 +1099,7 @@ Motion _nordicCurl() => Motion(const Tempo(3.5, 0.3, 1.4, 0.8), yaw: 110, (
   }
 });
 
-Motion _abWheel() => Motion(const Tempo(1.8, 0.4, 1.4, 0.6), yaw: 70, (p, d) {
+Motion _abWheel() => Motion(const Tempo(1.8, 0.4, 1.4, 0.6), (p, d) {
   final wheel = V(0.0, 0.09, lerp(0.58, 1.36, d));
   p.bridge(
     kneeling(0.24, 0.0, -lerp(20.0, 63.0, d)),
