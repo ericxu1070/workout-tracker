@@ -515,6 +515,7 @@ void main() {
     final squat = named(h, 'Squat');
     await tapText(tester, 'Swap');
     await type(tester, 'Search exercises', 'squ');
+    await tester.pumpAndSettle();
     final picks = find.descendant(
       of: find.byType(Suggestions),
       matching: find.byType(GroupRow),
