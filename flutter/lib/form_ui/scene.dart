@@ -10,6 +10,7 @@ import '../form/figure.dart';
 import '../form/focus.dart';
 import '../form/motion.dart';
 import '../form/rig.dart';
+import '../form/skin.dart';
 import '../ui/theme.dart' show Palette, oklabLerp, withAlpha;
 
 const defaultYaw = 35.0;
@@ -166,6 +167,7 @@ final class Tones {
       _metal = argb(mix(g, white, 0.35));
       _rubber = argb(mix(g, bg, 0.52));
       _pad = argb(mix(g, bg, 0.45));
+      hair = argb(mix(fg, bg, 0.52));
       ink = argb(mix(bg, well, 0.15));
     } else {
       lo = mix(fg, bg, 0.36);
@@ -174,6 +176,7 @@ final class Tones {
       _metal = argb(mix(g, white, 0.55));
       _rubber = argb(mix(fg, bg, 0.36));
       _pad = argb(mix(fg, bg, 0.42));
+      hair = argb(mix(bg, fg, 0.44));
       ink = argb(mix(fg, well, 0.25));
     }
     body = argb(hi);
@@ -203,6 +206,7 @@ final class Tones {
 
   late final int ink;
   late final int body;
+  late final int hair;
 
   /// What a muscle that works, or a stretch that is felt, is lit in.
   late final int hot;
@@ -716,8 +720,8 @@ final class Scene {
     _nv += mesh.verts;
   }
 
-  /// The [Figure] mesh bent to the pose; each vertex takes its [glow] share
-  /// of the accent.
+  /// The [Figure] mesh bent to the pose, darker in its [Skin]'s hollows; each
+  /// vertex takes its [glow] share of the accent, but for the hair.
   void _figure(Tones tones, Float32List? glow) {
     final mesh = Figure.mesh;
     if (!_place(mesh)) return;
@@ -727,7 +731,9 @@ final class Scene {
         ? _figNormal!
         : (_figNormal = Float32List(n));
     Figure.pose(pose, fig, norm: norm);
+    final skin = Skin.current;
     for (var i = 0; i < mesh.verts; i++) {
+      final hair = skin.hair[i] > Skin.edge;
       _vertex(
         _nv + i,
         fig[i * 3],
@@ -736,9 +742,10 @@ final class Scene {
         norm[i * 3],
         norm[i * 3 + 1],
         norm[i * 3 + 2],
-        tones.body,
-        glow?[i] ?? 0,
+        hair ? tones.hair : tones.body,
+        hair ? 0 : glow?[i] ?? 0,
       );
+      _col[_nv + i] = _dim(_col[_nv + i], skin.shade[i]);
     }
     _nv += mesh.verts;
   }
@@ -1142,6 +1149,12 @@ int _mix(int a, int b, double t) {
   }
 
   return (a & 0xFF000000) | ch(16) | ch(8) | ch(0);
+}
+
+/// [c] at [k] of 255 of its brightness.
+int _dim(int c, int k) {
+  int ch(int s) => ((c >> s) & 0xFF) * k ~/ 255 << s;
+  return (c & 0xFF000000) | ch(16) | ch(8) | ch(0);
 }
 
 /// Whether [g] is a short sleeve round a longer bar, which draws over the

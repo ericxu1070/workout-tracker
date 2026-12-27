@@ -20,7 +20,7 @@ final class Twist {
 }
 
 /// The figure as one continuous mesh skinned to the 19 bones: MakeHuman's
-/// base mesh with a plain head, baked per body into `figure-<body>.bin`
+/// base mesh with hair of our own, baked per body into `figure-<body>.bin`
 /// (see NOTICE). Each frame every vertex follows its bones (up to four) by
 /// linear blend skinning in float arithmetic, as the Kotlin app does, and a
 /// closed hand swaps in a fist. Bodies are read from bytes with [load].

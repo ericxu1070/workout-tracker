@@ -36,7 +36,7 @@ void main() {
   setUpAll(loadBodies);
 
   test('a hollow hold with its legs lifting half a degree higher fails', () {
-    final want = cases('figure_bodyweight').firstWhere(
+    final want = cases('figure_changed').firstWhere(
       (c) => (c['in']! as Map<String, Object?>)['id'] == 'hollow_hold',
     )['out'];
     List<String> against(double legsTo) =>
