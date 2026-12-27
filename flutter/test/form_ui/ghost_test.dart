@@ -12,6 +12,11 @@ import '../looks.dart';
 
 Scene drawn(String id, double d, double yaw) {
   final scene = Scene();
+  _draw(scene, id, d, yaw);
+  return scene;
+}
+
+void _draw(Scene scene, String id, double d, double yaw) {
   final rec = ui.PictureRecorder();
   scene.draw(
     ui.Canvas(rec),
@@ -27,7 +32,6 @@ Scene drawn(String id, double d, double yaw) {
     3.0,
   );
   rec.endRecording().dispose();
-  return scene;
 }
 
 void main() {
@@ -79,6 +83,42 @@ void main() {
       Motions.of('machine_row').solve();
       final scene = drawn('machine_row', 1, defaultYaw);
       expect(scene.seeThrough(5), isTrue, reason: body);
+    }
+  });
+
+  for (final (id, from, to) in [
+    ('seated_leg_curl', 8.3, 9.4),
+    ('hack_squat', 12.6, 13.6),
+    ('ring_dip', 4.5, 5.5),
+  ]) {
+    test('the gear of $id does not blink while the camera turns', () {
+      final m = Motions.of(id)..solve();
+      final scene = Scene();
+      final last = <int, (bool, double)>{};
+      for (var t = from; t < to; t += 1 / 30) {
+        _draw(scene, id, m.tempo.at(t), (m.yaw ?? defaultYaw) + 12 * t);
+        for (var k = 0; k < scene.pose.gear.length; k++) {
+          final now = scene.seeThrough(k);
+          final (was, since) = last[k] ?? (now, -1.0);
+          if (now != was) expect(t - since, greaterThan(0.5), reason: '$k $t');
+          last[k] = (now, now == was ? since : t);
+        }
+      }
+    });
+  }
+
+  test('a still does not depend on the one drawn before it', () {
+    final m = Motions.of('hack_squat')..solve();
+    List<bool> at(Scene scene, double t) {
+      _draw(scene, 'hack_squat', m.tempo.at(t), (m.yaw ?? defaultYaw) + 12 * t);
+      return [
+        for (var k = 0; k < scene.pose.gear.length; k++) scene.seeThrough(k),
+      ];
+    }
+
+    final scene = Scene(still: true);
+    for (var t = 0.0; t < 15; t += 0.5) {
+      expect(at(scene, t), at(Scene(), t), reason: '$t');
     }
   });
 

@@ -17,7 +17,7 @@ import 'scene.dart';
 /// figures are solved in their first frame ([Motions.apart] false) a still
 /// draws in the frame that asks for it.
 abstract final class Stills {
-  static final scene = Scene();
+  static final scene = Scene(still: true);
   static final turn = ValueNotifier(0);
   static final _kept = <Object, ui.Image>{};
   static const _most = 256;

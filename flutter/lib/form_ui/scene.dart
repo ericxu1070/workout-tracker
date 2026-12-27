@@ -48,6 +48,10 @@ const _hidden = 3;
 const _row = [0.0];
 const _headRows = [-0.063, 0.0, 0.063];
 
+/// Gear that faded stays so until it is clear of the limb: of every place on
+/// the bone and of those around it, as far out as this many shadow widths.
+const _wide = 1.4;
+
 /// Contact shadows fade out by this height above the floor, in metres.
 const _lift = 0.35;
 
@@ -320,6 +324,11 @@ const _print = <Bone, List<double>>{
 /// that fades to clear, and every triangle sorted far to near into one
 /// drawVertices call.
 final class Scene {
+  Scene({this.still = false});
+
+  /// Whether each frame stands alone. Otherwise gear that faded in the last
+  /// frame is slower to turn solid, so it does not blink in motion.
+  final bool still;
   final pose = Poser();
   final pr = Projector();
   final _paint = ui.Paint();
@@ -364,7 +373,9 @@ final class Scene {
   final _placed = <Mesh>[];
   var _starts = Int32List(32);
   var _gearAt = Int32List(64);
-  final _bones = Float64List((Bone.values.length + 2) * _marks * 3);
+  final _bones = Float64List((Bone.values.length * 5 + 2) * _marks * 3);
+  Motion? _last;
+  final _faded = <int>{};
   final _bits = Float32List(1);
   late final _bitsInt = Int32List.view(_bits.buffer);
   Float32List? _fig;
@@ -431,6 +442,8 @@ final class Scene {
     }
     _gearAt[gear.length] = _nv;
     _seams();
+    if (still || !identical(motion, _last)) _faded.clear();
+    _last = motion;
     final ghosts = _ghosts();
     for (var k = 0; k < _placed.length; k++) {
       final g = k > 0 ? gear[k - 1] : null;
@@ -733,16 +746,21 @@ final class Scene {
     var n = 0;
     for (final b in Bone.values) {
       if (!pose.has(b)) continue;
-      final p = _print[b]!;
       for (var i = 0; i < _marks; i++) {
-        final y = p[0] + (p[1] - p[0]) * i / (_marks - 1);
         for (final x in b == Bone.head ? _headRows : _row) {
-          final at = pose[b].at(x, y, p[2]);
-          pr.project(at.x, at.y, at.z);
-          _bones[n++] = pr.sx;
-          _bones[n++] = pr.sy;
-          _bones[n++] = pr.depth;
+          n = _mark(n, b, i, x, 0);
         }
+      }
+    }
+    var wide = n;
+    for (final b in _faded.isEmpty ? const <Bone>[] : Bone.values) {
+      if (!pose.has(b) || b == Bone.handL || b == Bone.handR) continue;
+      for (var i = 0; i < _marks; i++) {
+        final r = _print[b]![3] * _wide * (i % 3 + 1) / 3;
+        wide = _mark(wide, b, i, -r, 0);
+        wide = _mark(wide, b, i, r, 0);
+        wide = _mark(wide, b, i, 0, -r);
+        wide = _mark(wide, b, i, 0, r);
       }
     }
     _shade.fillRange(0, _nv, 0);
@@ -750,15 +768,18 @@ final class Scene {
     var i = 0;
     while (i < gear.length) {
       var j = i + 1;
-      while (j < gear.length && gear[j].piece > 0) {
+      while (j < gear.length &&
+          (gear[j].piece > 0 || _joined(gear[j - 1], gear[j]))) {
         j++;
       }
       var front = false;
       if (!gear[i].held && !_thin(gear[i])) {
+        final was = _faded.contains(i);
         for (var k = i; k < j; k++) {
-          front = front || _hides(k, n);
+          front = front || _hides(k, was ? wide : n, was ? 1 : _hidden);
         }
       }
+      front ? _faded.add(i) : _faded.remove(i);
       if (front) {
         for (var v = _gearAt[i]; v < _gearAt[j]; v++) {
           _shade[v] = _col[v];
@@ -771,6 +792,27 @@ final class Scene {
     return any;
   }
 
+  /// Puts place [i] along bone [b], [x] and [z] metres off its axis, at [n] in
+  /// [_bones], and returns where the next one goes.
+  int _mark(int n, Bone b, int i, double x, double z) {
+    final p = _print[b]!;
+    final y = p[0] + (p[1] - p[0]) * i / (_marks - 1);
+    final at = pose[b].at(x, y, p[2] + z);
+    pr.project(at.x, at.y, at.z);
+    _bones[n] = pr.sx;
+    _bones[n + 1] = pr.sy;
+    _bones[n + 2] = pr.depth;
+    return n + 3;
+  }
+
+  /// Whether rod [b] starts where rod [a] of its size ends, as the lengths of
+  /// a ring do.
+  bool _joined(Placed a, Placed b) =>
+      identical(a.mesh, Body.rod) &&
+      identical(b.mesh, Body.rod) &&
+      a.sx == b.sx &&
+      (a.frame.at(0.0, a.sy, 0.0) - b.frame.o).len < 1e-6;
+
   /// Whether [g] is a cable or a band: it hides too little to fade, and draws
   /// over the skin it presses into.
   bool _thin(Placed g) => identical(g.mesh, Body.rod) && g.sx < 0.01;
@@ -779,9 +821,9 @@ final class Scene {
   @visibleForTesting
   bool seeThrough(int k) => _shade[_gearAt[k]] != 0;
 
-  /// Whether item [k] of the gear hides enough of the [bones] numbers in
+  /// Whether item [k] of the gear hides [least] of the [bones] numbers in
   /// [_bones]. The skeleton answers for every body alike, where skin would not.
-  bool _hides(int k, int bones) {
+  bool _hides(int k, int bones, int least) {
     final from = _gearAt[k], to = _gearAt[k + 1];
     var x0 = double.maxFinite, x1 = -double.maxFinite;
     var y0 = double.maxFinite, y1 = -double.maxFinite;
@@ -803,7 +845,7 @@ final class Scene {
           y >= y0 &&
           y <= y1 &&
           _covers(mesh, from, x, y, depth) &&
-          ++n == _hidden) {
+          ++n == least) {
         return true;
       }
     }
