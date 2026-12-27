@@ -94,7 +94,7 @@ void main() {
     final f = stretchFocus['hips_pigeon']!;
     await f.weigh(Figure.shape);
     expect(f.weighed(Figure.shape), isTrue);
-    final here = Focus(f.reach, f.spots, worked: f.worked, held: f.held);
+    final here = Focus(f.reach, f.spots);
     expect(f.figure, here.figure);
   });
 }

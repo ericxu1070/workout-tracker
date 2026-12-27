@@ -1,23 +1,22 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../log/muscles.dart';
 import 'figure.dart';
 import 'motion.dart';
 import 'rig.dart';
+import 'skin.dart';
 
-/// A point where a stretch is felt or a muscle works: [at] in [bone]'s frame,
-/// for the figure standing in the star. [reach], when above 0, is its own in
-/// place of its [Focus]'s, and [weight] how strongly it lights, 0..1.
+/// A point where a stretch is felt: [at] in [bone]'s frame, for the figure
+/// standing in the star.
 final class Spot {
-  const Spot(this.bone, this.at, [this.reach = 0.0, this.weight = 1.0]);
+  const Spot(this.bone, this.at);
 
   final Bone bone;
   final V at;
-  final double reach;
-  final double weight;
 
   /// The same point on the other half of the body.
-  Spot mirrored() => Spot(bone.mirrored, V(-at.x, at.y, at.z), reach, weight);
+  Spot mirrored() => Spot(bone.mirrored, V(-at.x, at.y, at.z));
 }
 
 /// The figure with its arms straight out and its legs apart: distances in it
@@ -32,13 +31,21 @@ final Poser _star = () {
   return p;
 }();
 
-/// Where a stretch is felt or a move works: each of its [spots] at its weight
-/// within half of its reach, fading smoothly to nothing a reach away, and a
-/// spot off the midline only on its own side of the body. Each body's shares
-/// are worked out once, on the star, so they follow the body through any
-/// pose. A [worked] one lights the muscles a move works.
+/// Where a stretch is felt or a move works. A stretch lights each of its
+/// [spots] within half of its [reach], fading smoothly to nothing a reach
+/// away, and a spot off the midline only on its own side of the body. A move
+/// lights the muscles that [works] and that [helps], each with its side, up
+/// to their outlines on the [Skin]. Each body's shares are worked out once,
+/// at rest or on the star, so they follow the body through any pose.
 final class Focus {
-  Focus(this.reach, this.spots, {this.worked = false, this.held = false});
+  Focus(this.reach, this.spots)
+    : works = const {},
+      helps = const {},
+      held = false;
+
+  Focus.muscles(this.works, this.helps, {this.held = false})
+    : reach = 0,
+      spots = const [];
 
   /// The same spot on both sides of the body.
   factory Focus.both(double reach, Spot spot) =>
@@ -46,33 +53,65 @@ final class Focus {
 
   final double reach;
   final List<Spot> spots;
-  final bool worked;
+  final Set<(Muscle, int)> works;
+  final Set<(Muscle, int)> helps;
   final bool held;
+
+  /// How strongly a muscle that only helps lights.
+  static const half = 0.6;
+
+  /// How far to each side of a muscle's outline its light fades, in units.
+  static const soft = 1.1;
+
+  /// How far it fades where each vertex holds a colour of its own: about the
+  /// size of a triangle, as less leaves the outline ragged.
+  static const _coarse = 7.0;
+
+  /// How strongly a point [a] units deep in what works and [b] in what helps
+  /// lights, 0..1, fading over [fade].
+  static double share(double a, double b, [double fade = soft]) {
+    double inside(double d) {
+      final t = clampD((d + fade) / (2 * fade), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    final help = half * inside(b);
+    return help + (1 - help) * inside(a);
+  }
+
+  bool get worked => works.isNotEmpty;
 
   late final _points = [
     for (final s in spots) _star[s.bone].at(s.at.x, s.at.y, s.at.z),
   ];
-  late final _reaches = [for (final s in spots) s.reach > 0 ? s.reach : reach];
   late final _sides = [
     for (final p in _points) p.x.abs() < _midline ? 0.0 : p.x.sign,
   ];
   final _figures = <String, Float32List>{};
+  final _depths = <String, (Float32List, Float32List)>{};
 
   /// How strongly the point [p] of the star feels the stretch, 0..1.
   double at(V p) {
     var most = 0.0;
     for (var i = 0; i < spots.length; i++) {
       final v =
-          spots[i].weight *
-          jerk(2 * (1 - (p - _points[i]).len / _reaches[i])) *
+          jerk(2 * (1 - (p - _points[i]).len / reach)) *
           jerk(1 + p.x * _sides[i] / _midline);
       most = i == 0 ? v : math.max(most, v);
     }
     return most;
   }
 
-  /// Whether [figure] is worked out on [body].
-  bool weighed(String body) => _figures.containsKey(body);
+  /// How deep each vertex of the [Figure] mesh, in the body it wears, is in
+  /// what [works] and in what [helps].
+  (Float32List, Float32List) get depths => _depths.putIfAbsent(
+    Figure.shape,
+    () => (Skin.current.depth(works), Skin.current.depth(helps)),
+  );
+
+  /// Whether [figure] is worked out on [body], or so quick that it need not
+  /// be.
+  bool weighed(String body) => worked || _figures.containsKey(body);
 
   /// Works out [figure] on [body], which must be loaded, in a background
   /// isolate, once, shared by every view of this focus.
@@ -85,6 +124,12 @@ final class Focus {
   /// Each vertex's share, 0..1, of the [Figure] mesh in the body it wears.
   Float32List get figure => _figures.putIfAbsent(Figure.shape, () {
     final n = Figure.mesh.verts;
+    if (worked) {
+      final (a, b) = depths;
+      return Float32List.fromList([
+        for (var i = 0; i < n; i++) share(a[i], b[i], _coarse),
+      ]);
+    }
     final pos = Float32List(n * 3);
     Figure.pose(_star, pos);
     return Float32List.fromList([
@@ -99,7 +144,7 @@ final _weighing = <(Focus, String), Future<void Function()>>{};
 /// How far across the midline a spot to one side of it fades out, in metres.
 const _midline = 0.02;
 
-const _adductors = Spot(Bone.thighL, V(0.07, 0.16, 0.0), 0.16);
+const _adductors = Spot(Bone.thighL, V(0.07, 0.16, 0.0));
 
 /// Where each stretch is felt, by stretch id; a one-sided stretch shows its
 /// first side, mostly the left.
