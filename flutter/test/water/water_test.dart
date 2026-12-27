@@ -76,7 +76,7 @@ Future<void> wait410(WidgetTester tester) => tester.runAsync(
 WaterCupState cup(WidgetTester tester) =>
     tester.state<WaterCupState>(find.byType(WaterCup));
 
-List<CupPoint> outline(WidgetTester tester) => tester
+List<Corner> outline(WidgetTester tester) => tester
     .widgetList<CustomPaint>(find.byType(CustomPaint))
     .map((w) => w.painter)
     .whereType<CupPainter>()
@@ -97,7 +97,7 @@ void main() {
   test('water.cup: from the tumbler to the tall glass the right wall runs '
       'straight from the rim to the base, with no kink', () {
     for (var ml = 325; ml <= 550; ml += 5) {
-      final wall = interpolatePoints(ml).sublist(4, 11);
+      final wall = interpolatePoints(ml).sublist(1, 6);
       final (a, b) = (wall.first, wall.last);
       for (final p in wall) {
         final onLine = a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y);
@@ -110,27 +110,67 @@ void main() {
     }
   });
 
-  test('every vessel between the keyframes keeps 20 points', () {
+  test('every vessel between the keyframes keeps 10 corners', () {
     for (var ml = 0; ml <= 1100; ml += 5) {
-      expect(interpolatePoints(ml), hasLength(20), reason: '$ml ml');
+      expect(interpolatePoints(ml), hasLength(10), reason: '$ml ml');
     }
     for (final (i, size) in keyframeSizes.indexed) {
       expect(interpolatePoints(size), keyframes[i]);
     }
   });
 
-  test(
-    'the espresso handle lies flat on its wall by halfway to the tumbler',
-    () {
-      final half = interpolatePoints(100 + (325 - 100) ~/ 2 + 1);
-      final rim = half[4];
-      final base = half[12];
-      for (var i = 5; i <= 11; i++) {
-        final t = (half[i].y - rim.y) / (base.y - rim.y);
-        expect(half[i].x, closeTo(rim.x + (base.x - rim.x) * t, 1e-9));
+  test('water.cup: the glasses and the bottle are even on both sides', () {
+    for (var ml = 100; ml <= 775; ml += 5) {
+      final p = interpolatePoints(ml);
+      for (final (l, r) in [(0, 1), (9, 2), (8, 3), (7, 4), (6, 5)]) {
+        expect(p[l].x + p[r].x, closeTo(1, 1e-9), reason: '$ml ml');
+        expect(p[l].y, closeTo(p[r].y, 1e-9), reason: '$ml ml');
+        expect(p[l].cut, closeTo(p[r].cut, 1e-9), reason: '$ml ml');
       }
-    },
-  );
+    }
+  });
+
+  test('water.cup: at no size does an edge cross another or leave the '
+      'square', () {
+    double turn(Corner a, Corner b, Corner c) =>
+        (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    for (var ml = 100; ml <= 1000; ml++) {
+      for (final p in [interpolatePoints(ml), ...handleAt(ml)]) {
+        for (final c in p) {
+          expect(c.x, inInclusiveRange(0.01, 0.99), reason: '$ml ml');
+          expect(c.y, inInclusiveRange(0.01, 0.99), reason: '$ml ml');
+        }
+        for (var i = 0; i < p.length; i++) {
+          for (var j = i + 1; j < p.length; j++) {
+            final (a, b) = (p[i], p[(i + 1) % p.length]);
+            final (c, d) = (p[j], p[(j + 1) % p.length]);
+            expect(
+              turn(a, b, c) * turn(a, b, d) < 0 &&
+                  turn(c, d, a) * turn(c, d, b) < 0,
+              isFalse,
+              reason: '$ml ml, edges $i and $j',
+            );
+          }
+        }
+      }
+    }
+  });
+
+  test('water.cup: the cup and the jug have an open handle outside the body, '
+      'the others none', () {
+    for (final ml in [100, 1000]) {
+      final [outer, inner] = [for (final e in handleAt(ml)) roundedPath(e)];
+      final body = roundedPath(interpolatePoints(ml));
+      final wall = interpolatePoints(ml)[3];
+      final hole = Offset(wall.x + (ml == 100 ? 0.06 : 0.1), wall.y) * cupSide;
+      expect(outer.contains(hole), isTrue, reason: '$ml ml');
+      expect(inner.contains(hole), isTrue, reason: '$ml ml');
+      expect(body.contains(hole), isFalse, reason: '$ml ml');
+    }
+    for (final ml in [325, 550, 775]) {
+      expect(handleAt(ml), isEmpty, reason: '$ml ml');
+    }
+  });
 
   test('vessel names follow the size', () {
     expect([100, 175, 200, 425, 450, 650, 700, 875, 900].map(vesselName), [
