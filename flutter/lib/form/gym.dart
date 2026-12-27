@@ -1144,7 +1144,7 @@ final Map<String, Make> gym = {
         final down = (on - sh).unit();
         const toward = V(-0.4, 0.0, 1.0);
         final ahead = (toward - down * down.dot(toward)).unit();
-        final bend = lerp(15.0, 140.0, d) * deg;
+        final bend = lerp(15.0, 130.0, d) * deg;
         final el = sh + down * Build.upperArm;
         final fore = down * math.cos(bend) + ahead * math.sin(bend);
         p.grip(
