@@ -24,18 +24,15 @@ class RippleRoute<T> extends PageRouteBuilder<T> with EdgeBack<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) {
-    final grown = popGestureInProgress
-        ? animation
-        : CurvedAnimation(
-            parent: animation,
-            curve: Motion.rippleEase,
-            reverseCurve: Motion.rippleEase.flipped,
-          );
-    return under(
-      context,
-      secondaryAnimation,
-      AnimatedBuilder(
+  ) => under(
+    context,
+    secondaryAnimation,
+    Eased(
+      animation: animation,
+      curve: Motion.rippleEase,
+      back: Motion.rippleEase.flipped,
+      straight: popGestureInProgress,
+      builder: (grown, _) => AnimatedBuilder(
         animation: animation,
         builder: (context, page) => ClipOval(
           clipBehavior: animation.isCompleted ? Clip.none : Clip.antiAlias,
@@ -44,8 +41,8 @@ class RippleRoute<T> extends PageRouteBuilder<T> with EdgeBack<T> {
         ),
         child: RepaintBoundary(child: edgeBack(child)),
       ),
-    );
-  }
+    ),
+  );
 
   final Offset center;
 }

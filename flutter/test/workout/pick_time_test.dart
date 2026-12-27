@@ -135,4 +135,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(answers, [null]);
   });
+
+  for (final still in [false, true]) {
+    testWidgets('a sheet dragged away slides out of sight before its page '
+        'goes, still: $still', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(disableAnimations: still);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final answers = await ask(tester, (hour: 9, minute: 0));
+      final title = find.text('Time');
+      final g = await tester.startGesture(tester.getCenter(title));
+      await g.moveBy(const Offset(0, 30));
+      await g.moveBy(const Offset(0, 130));
+      await tester.pump(const Duration(milliseconds: 500));
+      await g.up();
+      var top = 0.0;
+      for (var i = 0; i < 100 && answers.isEmpty; i++) {
+        if (title.evaluate().isNotEmpty) top = tester.getTopLeft(title).dy;
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(answers, [null]);
+      // Its title is 20 below the edge once all of it is out of sight.
+      if (!still) expect(top, greaterThan(780 + 19));
+      await tester.pumpAndSettle();
+      expect(title, findsNothing);
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      expect(title, findsOneWidget);
+    });
+  }
 }
