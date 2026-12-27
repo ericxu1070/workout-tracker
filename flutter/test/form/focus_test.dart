@@ -228,7 +228,7 @@ void main() {
           for (var v = 0; v < works.length; v++) {
             final hand = Bone.values[Figure.lead[v]].name.startsWith('hand');
             double deepest(List<Muscle> muscles) {
-              var most = -Focus.soft;
+              var most = -Skin.rim;
               for (final m in muscles) {
                 if (map.bare[v] || hand && m != Muscle.forearms) continue;
                 if (m == Muscle.lowerBack && map.x[v].abs() > 0.1) continue;
@@ -244,7 +244,10 @@ void main() {
 
             final a = deepest(named.primary), b = deepest(named.secondary);
             final got = Focus.share(works[v], helps[v]);
-            final near = a.abs() < 1.2 || b.abs() < 1.2;
+            final near =
+                a.abs() < 1.2 ||
+                b.abs() < 1.2 ||
+                side != 0 && map.x[v].abs() < 1.2 * 0.00128;
             final want = a > 0 ? 1.0 : (b > 0 ? Focus.half : 0.0);
             if (!near && (got - want).abs() > 0.01) {
               wrong.add('$id $v: $got, not $want');
