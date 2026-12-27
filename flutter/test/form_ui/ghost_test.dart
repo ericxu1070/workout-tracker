@@ -1,9 +1,13 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/form/body.dart';
 import 'package:repsilon/form/figure.dart';
+import 'package:repsilon/form/focus.dart';
+import 'package:repsilon/form/motion.dart';
 import 'package:repsilon/form/motions.dart';
+import 'package:repsilon/form/rig.dart';
 import 'package:repsilon/form/worked.dart';
 import 'package:repsilon/form_ui/scene.dart';
 
@@ -16,22 +20,41 @@ Scene drawn(String id, double d, double yaw) {
   return scene;
 }
 
-void _draw(Scene scene, String id, double d, double yaw) {
+void _draw(Scene scene, String id, double d, double yaw) =>
+    _picture(scene, Motions.of(id), Worked.of(id), d, yaw).dispose();
+
+ui.Picture _picture(Scene scene, Motion m, Focus? focus, double d, double yaw) {
   final rec = ui.PictureRecorder();
   scene.draw(
     ui.Canvas(rec),
     480,
     480,
-    Motions.of(id),
+    m,
     d,
     0.0,
     yaw,
     defaultPitch,
-    Tones(darkLook),
-    Worked.of(id),
+    Tones(lightLook),
+    focus,
     3.0,
   );
-  rec.endRecording().dispose();
+  return rec.endRecording();
+}
+
+/// How red [picture], which [scene] just drew, is at a point in the room.
+Future<int Function(V)> _pixels(
+  WidgetTester t,
+  Scene scene,
+  ui.Picture picture,
+) async {
+  final data = await t.runAsync(
+    () async => (await picture.toImage(480, 480)).toByteData(),
+  );
+  return (p) {
+    scene.pr.project(p.x, p.y, p.z);
+    final x = scene.pr.sx.round(), y = scene.pr.sy.round();
+    return data!.getUint8((y * 480 + x) * 4);
+  };
 }
 
 void main() {
@@ -125,6 +148,67 @@ void main() {
       }
       expect(seen.first, isTrue, reason: body);
       expect(seen.last, isFalse, reason: body);
+    }
+  });
+
+  testWidgets('a wall made of lengths shows no line where they meet', (
+    t,
+  ) async {
+    final m = Motion(const Tempo(1, 1, 1, 1), (p, d) {
+      p.trunk(const V(0, 0.9, 0), const V(0, 1.4, 0));
+      for (final s in sides) {
+        p.leg(s, raise: 0, plane: 0);
+      }
+      p.block(Frame.world.moved(const V(0.9, 1.1, 0)), 1.0, 2.2, 0.1);
+    });
+    final scene = Scene();
+    for (final yaw in [-50.0, -30.0, 0.0, 30.0, 50.0]) {
+      final at = await _pixels(t, scene, _picture(scene, m, null, 0, yaw));
+      final wall = at(const V(0.8, 1.05, 0.05));
+      for (var y = 0.3; y < 1.25; y += 0.004) {
+        for (final x in [0.6, 0.7, 0.8]) {
+          expect(at(V(x, y, 0.05)), closeTo(wall, 3), reason: '$yaw $x $y');
+        }
+      }
+    }
+  });
+
+  for (final id in [
+    'hamstrings_legs_up_wall',
+    'wall_handstand_hold',
+    'wall_handstand_push_up',
+  ]) {
+    testWidgets('the wall of $id cuts no limb', (t) async {
+      final scene = Scene();
+      final m = Motions.of(id);
+      for (var yaw = 0.0; yaw < 360; yaw += 20) {
+        final at = await _pixels(t, scene, _picture(scene, m, null, 0.5, yaw));
+        final wall = scene.pose.gear.last.frame.o;
+        final z = (scene.pose[Bone.pelvis].o.z - wall.z).sign;
+        if (math.cos(yaw * deg) * z < 0.5) continue;
+        final plain = at(wall + V(0.45, 0.1, z * 0.05));
+        for (final b in [Bone.shinL, Bone.shinR]) {
+          var cut = 0;
+          for (var y = 0.02; y < 0.4; y += 0.02) {
+            final here = at(scene.pose[b].at(0, y, 0));
+            if ((here - plain).abs() < 12) cut++;
+          }
+          expect(cut, lessThan(2), reason: '$yaw $b');
+        }
+      }
+    });
+  }
+
+  testWidgets('a see-through wall veils the whole back', (t) async {
+    final scene = Scene(), m = Motions.of('wall_sit');
+    final picture = _picture(scene, m, null, 0.5, 150);
+    final at = await _pixels(t, scene, picture);
+    expect(scene.seeThrough(0), isTrue);
+    final chest = scene.pose[Bone.chest];
+    for (var y = 0.0; y < 0.26; y += 0.02) {
+      for (final x in [-0.12, -0.06, 0.06, 0.12]) {
+        expect(at(chest.at(x, y, 0)), lessThan(200), reason: '$x $y');
+      }
     }
   });
 

@@ -33,6 +33,10 @@ const _edgeOn = 0.7;
 /// How much farther the outline sorts than the edge it runs along, in metres.
 const _inkSink = 0.03;
 
+/// How far a wall's faces move when sorted, in metres: past the body, but not
+/// past the camera, as depths must stay above 0.
+const _clear = 2.0;
+
 /// The shortest run of outline the body gets, in metres.
 const _short = 0.2;
 
@@ -456,7 +460,7 @@ final class Scene {
     for (var k = 0; k < _placed.length; k++) {
       final g = k > 0 ? gear[k - 1] : null;
       final over = g != null && (_collar(g) || _rod(g, _cable) && !g.held);
-      _faces(_placed[k], _starts[k], over ? 0.04 : 0);
+      _faces(_placed[k], _starts[k], over ? 0.04 : (g == null ? 0 : _wall(g)));
     }
     _sort();
     var o = 0;
@@ -566,17 +570,36 @@ final class Scene {
   /// The shadow of a box or a ball, as long and as wide as it lies on the
   /// floor; none for a wall, on which it would show as a stain.
   void _boxShadow(ui.Canvas c, Placed g, Tones tones) {
+    final o = g.frame.o;
+    final (half, tall, wall) = _lies(g);
+    if (wall) return;
+    final w = math.max(_flat(half[1]), 1e-3);
+    final along = half[0] * math.max(0, 1 - w / _flat(half[0]));
+    final at = V(o.x, o.y - tall + w, o.z), to = V(along.x, 0, along.z);
+    _shadow(c, at - to, at + to, w, tones);
+  }
+
+  double _flat(V v) => V(v.x, 0, v.z).len;
+
+  /// How box [g] lies: half of each side, the longest over the floor first,
+  /// half its height, and whether it is a wall.
+  (List<V>, double, bool) _lies(Placed g) {
     final f = g.frame;
-    double flat(V v) => V(v.x, 0, v.z).len;
     final half = [f.x * (g.sx / 2), f.y * (g.sy / 2), f.z * (g.sz / 2)]
-      ..sort((a, b) => flat(b).compareTo(flat(a)));
+      ..sort((a, b) => _flat(b).compareTo(_flat(a)));
     final tall = half.fold(0.0, (y, v) => y + v.y.abs());
-    final w = math.max(flat(half[1]), 1e-3);
-    if (tall > w && flat(half[0]) > 0.5) return;
-    final low = f.o.y - tall;
-    final along = half[0] * math.max(0, 1 - w / flat(half[0]));
-    final o = V(f.o.x, low + w, f.o.z), to = V(along.x, 0, along.z);
-    _shadow(c, o - to, o + to, w, tones);
+    return (half, tall, tall > _flat(half[1]) && _flat(half[0]) > 0.25);
+  }
+
+  /// How much nearer than it is [g] sorts if it is a wall, 0 if not: the body
+  /// is all on one side, so a wall is behind all of it or in front of it.
+  double _wall(Placed g) {
+    if (!identical(g.mesh, Body.box)) return 0;
+    final (half, _, wall) = _lies(g);
+    if (!wall) return 0;
+    final e = pr._eye, o = g.frame.o, n = half[1];
+    final eye = (V(e[0], e[1], e[2]) - o).dot(n);
+    return eye * (pose[Bone.pelvis].o - o).dot(n) > 0 ? -_clear : _clear;
   }
 
   void _grow(int verts, int tris) {
@@ -782,7 +805,7 @@ final class Scene {
         j++;
       }
       var front = false;
-      if (!gear[i].held && !_rod(gear[i], _slim)) {
+      if (!gear[i].held && !_rod(gear[i], _slim) && _wall(gear[i]) >= 0) {
         final was = _faded.contains(i);
         for (var k = i; k < j; k++) {
           front = front || _hides(k, was ? wide : n, was ? 1 : _hidden);
@@ -921,6 +944,9 @@ final class Scene {
           (_xy[c * 2] - _xy[a * 2]) * (_xy[b * 2 + 1] - _xy[a * 2 + 1]);
       _front[k] = area < 0;
       if (area >= 0) continue;
+      // The end of a length, inside the gear where it meets the next.
+      final s = _seam[a];
+      if (s != 0 && s == _seam[b] && s == _seam[c]) continue;
       _add(a, b, c, (_dep[a] + _dep[b] + _dep[c]) / 3 - near);
     }
     var rims = 0;
