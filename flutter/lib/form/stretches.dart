@@ -215,7 +215,7 @@ extension Floor on Poser {
 }
 
 final Map<String, Make> _kneeling = {
-  'upper_back_cat': () => stretch((p, d) {
+  'upper_back_cat': () => stretch(yaw: 55, (p, d) {
     p.shoulders(fwd: 0.035 * d);
     p.bridge(
       kneeling(0.2, 0.0, 0.0),
@@ -448,7 +448,7 @@ final Map<String, Make> _standing = {
     p.grip(l, foot.at(0.0, 0.0, 0.03), const V(1.0, -0.5, -0.3), -foot.z);
     p.arm(r, raise: 45.0, plane: 30.0, elbow: 10.0);
   }),
-  'upper_back_eagle': () => stretch(balance: true, (p, d) {
+  'upper_back_eagle': () => stretch(balance: true, yaw: 75, (p, d) {
     p.pelvis(const V(0.0, stand, 0.0));
     p.spine(waist: 3 * d, chest: 12 * d);
     p.head(nod: 14 * d);

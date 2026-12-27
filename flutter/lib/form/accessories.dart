@@ -277,7 +277,7 @@ final Map<String, Make> accessories = {
         p.carry(0.1, (p.hand(l) + p.hand(r)) * 0.5);
       }),
   'rear_delt_fly': () =>
-      Motion(const Tempo(1.0, 0.3, 1.8, 0.6), balance: true, (p, d) {
+      Motion(const Tempo(1.0, 0.3, 1.8, 0.6), balance: true, yaw: 110, (p, d) {
         const hip = V(0.0, 0.86, -0.15);
         p.trunk(hip, hip + const V(0.0, 0.215, 0.462), waist: -3.0, chest: 3.0);
         p.head(nod: -12.0);

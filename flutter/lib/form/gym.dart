@@ -216,7 +216,7 @@ Motion _wristCurl(bool reverse) =>
     });
 
 Motion _pecDeck(bool reverse) =>
-    Motion(const Tempo(1.0, 0.4, 1.6, 0.6), (p, d) {
+    Motion(const Tempo(1.0, 0.4, 1.6, 0.6), yaw: reverse ? 65 : null, (p, d) {
       _seated(p, lean: reverse ? -12.0 : 4.0, pad: !reverse);
       if (reverse) {
         _chestPad(p);
@@ -457,52 +457,53 @@ final Map<String, Make> gym = {
       p.feet(width: 0.5, ahead: 0.05, out: 15.0);
     },
   ),
-  'chest_supported_row': () => Motion(const Tempo(0.9, 0.3, 1.5, 0.6), (p, d) {
-    const a = 45.0 * deg;
-    const hip = V(0.0, 0.82, -0.3);
-    p.trunk(
-      hip,
-      hip + V(0.0, 0.51 * math.cos(a), 0.51 * math.sin(a)),
-      waist: -2.0,
-      chest: 2.0,
-    );
-    p.shoulders(fwd: lerp(0.04, -0.04, d));
-    p.head(nod: -20.0);
-    for (final s in sides) {
-      p.plant(s, V(s * 0.14, 0.0, hip.z - 0.42), out: 8.0, rise: 25.0);
-    }
-    final c = p[Bone.chest];
-    final mid = lerpV(hip, p.shouldersAt, 0.55);
-    p.block(
-      Frame.along(
-        mid +
-            c.z *
-                (p.proud(
-                      [Bone.pelvis, Bone.waist, Bone.chest],
-                      mid,
-                      c.z,
-                      r: 0.3,
-                    ) +
-                    0.04),
-        c.y,
-        c.z,
-      ),
-      0.3,
-      0.75,
-      0.08,
-    );
-    p.blockAt(0.0, mid.z + 0.25, 0.1, mid.y - 0.2, 0.1, Tone.metal);
-    for (final s in sides) {
-      final sh = p.shoulder(s);
-      final h = lerpV(
-        V(sh.x + s * 0.03, sh.y - 0.6, sh.z + 0.02),
-        sh + V(s * 0.06, -0.2, -0.22),
-        d,
-      );
-      p.grip(s, h, V(s * 0.3, 0.6, -1.0), V(-s * 1.0, 0.0, 0.0));
-      p.dumbbell(h, V.fwd, 0.06);
-    }
-  }),
+  'chest_supported_row': () =>
+      Motion(const Tempo(0.9, 0.3, 1.5, 0.6), yaw: 60, (p, d) {
+        const a = 45.0 * deg;
+        const hip = V(0.0, 0.82, -0.3);
+        p.trunk(
+          hip,
+          hip + V(0.0, 0.51 * math.cos(a), 0.51 * math.sin(a)),
+          waist: -2.0,
+          chest: 2.0,
+        );
+        p.shoulders(fwd: lerp(0.04, -0.04, d));
+        p.head(nod: -20.0);
+        for (final s in sides) {
+          p.plant(s, V(s * 0.14, 0.0, hip.z - 0.42), out: 8.0, rise: 25.0);
+        }
+        final c = p[Bone.chest];
+        final mid = lerpV(hip, p.shouldersAt, 0.55);
+        p.block(
+          Frame.along(
+            mid +
+                c.z *
+                    (p.proud(
+                          [Bone.pelvis, Bone.waist, Bone.chest],
+                          mid,
+                          c.z,
+                          r: 0.3,
+                        ) +
+                        0.04),
+            c.y,
+            c.z,
+          ),
+          0.3,
+          0.75,
+          0.08,
+        );
+        p.blockAt(0.0, mid.z + 0.25, 0.1, mid.y - 0.2, 0.1, Tone.metal);
+        for (final s in sides) {
+          final sh = p.shoulder(s);
+          final h = lerpV(
+            V(sh.x + s * 0.03, sh.y - 0.6, sh.z + 0.02),
+            sh + V(s * 0.06, -0.2, -0.22),
+            d,
+          );
+          p.grip(s, h, V(s * 0.3, 0.6, -1.0), V(-s * 1.0, 0.0, 0.0));
+          p.dumbbell(h, V.fwd, 0.06);
+        }
+      }),
   'straight_arm_pulldown': () =>
       Motion(const Tempo(1.0, 0.4, 1.6, 0.6), balance: true, (p, d) {
         p.standTall(18.0, 0.32);
@@ -1159,7 +1160,7 @@ final Map<String, Make> gym = {
         p.palmOn(r, Bone.thigh(r), 0.3, const V(-0.6, 0.0, -1.0));
       }),
   'tricep_kickback': () =>
-      Motion(const Tempo(1.0, 0.4, 1.6, 0.6), balance: true, (p, d) {
+      Motion(const Tempo(1.0, 0.4, 1.6, 0.6), balance: true, yaw: 50, (p, d) {
         const hip = V(0.0, 0.86, -0.15);
         p.trunk(hip, hip + const V(0.0, 0.215, 0.462), waist: -3.0, chest: 3.0);
         p.head(nod: -12.0);
