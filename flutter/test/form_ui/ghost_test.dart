@@ -1,6 +1,8 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/form/body.dart';
+import 'package:repsilon/form/figure.dart';
 import 'package:repsilon/form/motions.dart';
 import 'package:repsilon/form/worked.dart';
 import 'package:repsilon/form_ui/scene.dart';
@@ -43,4 +45,52 @@ void main() {
     }
     expect(scene.seeThrough(plate), isTrue);
   });
+
+  for (final id in [
+    'assisted_push_up',
+    'bench',
+    'calf_raise',
+    'rope_pushdown',
+    'chest_fly',
+    'hack_squat',
+    'incline_push_up',
+    'lat_pulldown',
+    'pull_up',
+    't_bar_row',
+    'upper_back_foam_roll',
+  ]) {
+    test('the same gear of $id fades on every body', () {
+      addTearDown(() => Figure.shape = Figure.bodies.first);
+      for (final d in [0.0, 0.5, 1.0]) {
+        final faded = {
+          for (final body in Figure.bodies) body: _faded(id, body, d),
+        };
+        for (final body in Figure.bodies) {
+          expect(faded[body], faded[Figure.bodies.first], reason: '$body $d');
+        }
+      }
+    });
+  }
+
+  test('a cable or a band never fades, whole or in part', () {
+    for (final id in ['assisted_pull_up', 'cable_curl', 'chest_fly']) {
+      final scene = drawn(id, 1, Motions.of(id).yaw ?? defaultYaw);
+      for (final (k, g) in scene.pose.gear.indexed) {
+        if (identical(g.mesh, Body.rod) && g.sx < 0.01) {
+          expect(scene.seeThrough(k), isFalse, reason: '$id $k');
+        }
+      }
+    }
+  });
+}
+
+/// Whether each item of gear is see-through when [id] is drawn on [body].
+List<bool> _faded(String id, String body, double d) {
+  Figure.shape = body;
+  Motions.of(id).solve();
+  final scene = drawn(id, d, Motions.of(id).yaw ?? defaultYaw);
+  return [
+    for (final (k, g) in scene.pose.gear.indexed)
+      if (g.piece == 0) scene.seeThrough(k),
+  ];
 }
