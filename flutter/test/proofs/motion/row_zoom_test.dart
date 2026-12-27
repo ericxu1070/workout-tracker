@@ -107,7 +107,7 @@ void main() {
       expect(figureSeconds('squat'), at);
       expect(squat().still, closeTo(pose + (1 - pose) * k, .001));
       expect(squat().orbit!.yaw, closeTo(yaw + (home - yaw) * k, .001));
-      expect(squat().glow, closeTo(1 - k, .001));
+      expect(squat().turning, closeTo(1 - k, .001));
       final returning = squat().still;
       final angle = squat().orbit!.yaw;
       await gesture(tester, 'cancelBackGesture');
@@ -118,7 +118,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(figureSeconds('squat'), closeTo(at + .1, .001));
       expect(squat().orbit!.yaw, closeTo(angle + 1.2, .001));
-      expect(squat().glow, closeTo(1 - k * (1 - k), .001));
+      expect(squat().turning, closeTo(1 - k * (1 - k), .001));
       await tester.pump(const Duration(seconds: 20));
       final beforePop = figureSeconds('squat');
       final spun = squat().orbit!.yaw;

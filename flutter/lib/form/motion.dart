@@ -3,8 +3,10 @@ import 'dart:typed_data';
 
 import '../log/kotlin.dart' show toFloat;
 
+import 'body.dart' show Tone;
 import 'elbows.dart';
 import 'figure.dart';
+import 'fit.dart';
 import 'rig.dart';
 
 /// One rep's timing in seconds: [out] to the far end, a [pause] there,
@@ -168,20 +170,18 @@ final class Motion {
     }
     final views = tempo.flows ? math.max(4, tempo.period ~/ 0.5) : 4;
     final ds = [for (var k = 0; k <= views; k++) k / views];
-    _radius = _frame(p, ds, _center);
-    _centers = tempo.flows
-        ? [for (final _ in ds) Float32List(3)]
-        : [_center, _center];
-    if (tempo.flows) {
-      var most = 0.0;
-      for (var k = 0; k < ds.length; k++) {
-        final r = _frame(p, [ds[k]], _centers[k]);
-        most = k == 0 ? r : math.max(most, r);
-      }
-      _reach = most;
-    } else {
-      _reach = _radius;
+    _radius = _frame(p, ds);
+    final sight = Sight(_center, _radius * eyeAt);
+    for (var k = 0; k <= steps; k++) {
+      pose(p, k / steps);
+      p.framed(sight.add, pads: true);
     }
+    _turning = sight.around(tilted: false);
+    _tilting = sight.around(tilted: true);
+    _resting = sight.from(
+      yaw ?? defaultYaw,
+      (point) => p.framed(point, pads: true),
+    );
   }
 
   final Tempo tempo;
@@ -216,8 +216,27 @@ final class Motion {
     return _radius;
   }
 
-  late final double _reach;
-  late final List<Float32List> _centers;
+  late final Fit _resting;
+  late final Fit _turning;
+  late final Fit _tilting;
+
+  /// What holds the far end of the rep from the bearing it opens on.
+  Fit get resting {
+    solve();
+    return _resting;
+  }
+
+  /// What holds the whole rep from every side.
+  Fit get turning {
+    solve();
+    return _turning;
+  }
+
+  /// What holds the whole rep from every side and height.
+  Fit get tilting {
+    solve();
+    return _tilting;
+  }
 
   /// Poses [p] at progress [d]; [breath] (0..1) lifts the chest a little.
   void pose(Poser p, double d, [double breath = 0.0]) {
@@ -367,26 +386,7 @@ final class Motion {
     return shift;
   }
 
-  /// The view of a still at [d] of a flow: centred on that pose, at the one
-  /// size that holds the largest of them.
-  (Float32List, double) still(double d) {
-    solve();
-    final x = clampD(d, 0.0, 1.0) * (_centers.length - 1);
-    final i = math.min(x.toInt(), _centers.length - 2);
-    final t = toFloat(x - i);
-    return (
-      Float32List.fromList([
-        for (var k = 0; k < 3; k++)
-          toFloat(
-            _centers[i][k] +
-                toFloat(toFloat(_centers[i + 1][k] - _centers[i][k]) * t),
-          ),
-      ]),
-      _reach,
-    );
-  }
-
-  double _frame(Poser p, List<double> ds, Float32List center) {
+  double _frame(Poser p, List<double> ds) {
     final lo = Float64List(3)..fillRange(0, 3, double.maxFinite);
     final hi = Float64List(3)..fillRange(0, 3, -double.maxFinite);
     for (final d in ds) {
@@ -401,7 +401,7 @@ final class Motion {
       });
     }
     for (var k = 0; k < 3; k++) {
-      center[k] = (lo[k] + hi[k]) / 2;
+      _center[k] = (lo[k] + hi[k]) / 2;
     }
     var far = 0.0;
     for (final d in ds) {
@@ -409,7 +409,9 @@ final class Motion {
       p.framed((x, y, z) {
         far = math.max(
           far,
-          math.sqrt(sq(x - center[0]) + sq(y - center[1]) + sq(z - center[2])),
+          math.sqrt(
+            sq(x - _center[0]) + sq(y - _center[1]) + sq(z - _center[2]),
+          ),
         );
       });
     }
@@ -427,11 +429,16 @@ final _settles = [
 
 extension Moves on Poser {
   /// Every point the camera keeps in view: the skin and the gear it lifts or
-  /// marks seen.
-  void framed(void Function(double x, double y, double z) block) {
+  /// marks seen, and with [pads] what it lies, sits or leans on.
+  void framed(
+    void Function(double x, double y, double z) block, {
+    bool pads = false,
+  }) {
     skin(Bone.values, block);
     for (final g in gear) {
-      if (g.held || g.seen) g.mesh.each(g.frame, g.sx, g.sy, g.sz, block);
+      if (g.held || g.seen || pads && g.tone == Tone.pad) {
+        g.mesh.each(g.frame, g.sx, g.sy, g.sz, block);
+      }
     }
   }
 

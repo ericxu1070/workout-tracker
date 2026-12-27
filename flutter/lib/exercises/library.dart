@@ -3,14 +3,15 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart' hide Focus;
 
 import '../engine/programs.dart';
+import '../form/fit.dart' show defaultYaw;
 import '../form/motion.dart' as form;
+import '../form/focus.dart';
 import '../form/motions.dart';
 import '../form/worked.dart';
 import '../form_ui/form_view.dart' show FormView, Orbit, keptStill, loadFigure;
-import '../form_ui/scene.dart' show defaultYaw;
 import '../log/kotlin.dart' show toFloat;
 import '../log/muscles.dart';
 import '../ui/components.dart';
@@ -44,10 +45,10 @@ String targetSay(double sets) => switch (sets) {
 const thumb = 56.0;
 
 /// An exercise's figure in its library row or on its page. A row's is still
-/// at the far end of its rep, plain, and drawn once ([FormView.keep]). A
-/// page that is [playing] runs the rep from that still pose as the camera
-/// circles it, and the muscles it works light in as it does; a page that
-/// stands still (Remove animations, [playing] false) shows them fully lit.
+/// at the far end of its rep and drawn once ([FormView.keep]), the muscles it
+/// works lit. A page that is [playing] runs the rep from that still pose as
+/// the camera draws back and circles it; a page that stands still (Remove
+/// animations, [playing] false) shows it as its row does.
 /// An exercise with no motion of its own shows a plain dumbbell.
 class FigureWell extends StatefulWidget {
   const FigureWell(this.id, {super.key, this.playing, this.leaving});
@@ -170,6 +171,9 @@ class _FigureWellState extends State<FigureWell>
     final moving = Motions.resolve(widget.id);
     final playing = widget.playing;
     final cam = playing == null ? null : _cam(widget.id);
+    Focus? focus() => Worked.of(widget.id);
+    FormView row(String m) =>
+        FormView(m, focus: focus, still: _still, keep: true);
     return ExcludeSemantics(
       child: Container(
         clipBehavior: Clip.antiAlias,
@@ -182,19 +186,16 @@ class _FigureWellState extends State<FigureWell>
         child: switch ((moving, cam)) {
           (final m?, final c?) => FormView(
             m,
-            focus: () => Worked.of(widget.id),
+            focus: focus,
             still: c.pose,
             orbit: c.orbit,
-            glow: playing! ? 1 - c.k : 1,
+            turning: 1 - c.k,
             moving: playing,
             waiting: FittedBox(
-              child: SizedBox.square(
-                dimension: thumb,
-                child: FormView(m, still: _still, keep: true),
-              ),
+              child: SizedBox.square(dimension: thumb, child: row(m)),
             ),
           ),
-          (final m?, null) => FormView(m, still: _still, keep: true),
+          (final m?, null) => row(m),
           (null, _) => LayoutBuilder(
             builder: (context, box) => Center(
               child: GlyphIcon(
@@ -216,7 +217,14 @@ class _FigureWellState extends State<FigureWell>
   String id,
   Palette palette,
   double dpr,
-) => keptStill(id, _still, const Size.square(thumb), dpr, palette);
+) => keptStill(
+  id,
+  _still,
+  const Size.square(thumb),
+  dpr,
+  palette,
+  Worked.of(id),
+);
 
 /// Where a library figure rests: the far end of its rep, mostly the move's
 /// clearest pose (a squat's bottom, a pull-up's top).

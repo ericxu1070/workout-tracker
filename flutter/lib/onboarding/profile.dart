@@ -179,7 +179,11 @@ class _ProfileBodyPageState extends State<ProfileBodyPage> {
             color: p.elevated,
             borderRadius: BorderRadius.circular(Radii.lg),
           ),
-          child: FormView('squat', still: Motion.on(context) ? null : 0),
+          child: FormView(
+            'squat',
+            still: Motion.on(context) ? null : 0,
+            turning: 1,
+          ),
         ),
         const GroupHeader('Gender'),
         Group(
