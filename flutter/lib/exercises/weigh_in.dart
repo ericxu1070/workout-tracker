@@ -131,12 +131,9 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
     unawaited(nav.push(route));
   }
 
-  Future<void> _closeWeighInRoute() async {
+  void _closeWeighInRoute() {
     final route = _weighInRoute;
-    if (route == null || !route.isActive) return;
-    final nav = route.navigator!;
-    await Future<void>.delayed(Motion.of(nav.context, Motion.sheetOut));
-    if (_weighIn == null && route.isActive) nav.removeRoute(route);
+    if (route != null && route.isActive) route.navigator!.removeRoute(route);
   }
 
   void openWeighIn([BodyWeight? entry]) {
@@ -150,13 +147,10 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
     );
   }
 
-  void _setWeighIn(WeighInDraft? d) {
-    setState(() {
-      _weighIn = d;
-      if (d != null) _lastWeighIn = d;
-    });
-    if (d == null) unawaited(_closeWeighInRoute());
-  }
+  void _setWeighIn(WeighInDraft? d) => setState(() {
+    _weighIn = d;
+    if (d != null) _lastWeighIn = d;
+  });
 
   void _saveWeighIn() {
     final d = _weighIn;
@@ -195,6 +189,7 @@ mixin WeighIns<T extends StatefulWidget> on Deletes<T> {
       child: Sheet(
         visible: _weighIn != null,
         onDismiss: () => _setWeighIn(null),
+        onClosed: _closeWeighInRoute,
         children: [
           if (s != null)
             ..._weighInSheet(context, s, (d) {

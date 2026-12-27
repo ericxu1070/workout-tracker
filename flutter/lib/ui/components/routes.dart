@@ -58,19 +58,13 @@ mixin EdgeBack<T> on PageRoute<T> {
     BuildContext context,
     Animation<double> secondary,
     Widget child,
-  ) => FadeTransition(
-    opacity: ReverseAnimation(
-      !_fades
-          ? kAlwaysDismissedAnimation
-          : Navigator.of(context).userGestureInProgress
-          ? secondary
-          : CurvedAnimation(
-              parent: secondary,
-              curve: const Interval(0, 2 / 3, curve: Curves.fastOutSlowIn),
-              reverseCurve: Curves.fastOutSlowIn.flipped,
-            ),
-    ),
-    child: child,
+  ) => Eased(
+    animation: _fades ? secondary : kAlwaysDismissedAnimation,
+    curve: const Interval(0, 2 / 3, curve: Curves.fastOutSlowIn),
+    back: Curves.fastOutSlowIn.flipped,
+    straight: Navigator.of(context).userGestureInProgress,
+    builder: (faded, _) =>
+        FadeTransition(opacity: ReverseAnimation(faded), child: child),
   );
 
   static const _edge = 20.0;
@@ -228,17 +222,17 @@ class PushRoute<T> extends PageRouteBuilder<T> with EdgeBack<T> {
   ) => under(
     context,
     secondaryAnimation,
-    SlideTransition(
-      position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(
-        popGestureInProgress
-            ? animation
-            : CurvedAnimation(
-                parent: animation,
-                curve: Motion.sheetEase,
-                reverseCurve: Motion.sheetEase.flipped,
-              ),
+    Eased(
+      animation: animation,
+      curve: Motion.sheetEase,
+      back: Motion.sheetEase.flipped,
+      straight: popGestureInProgress,
+      builder: (slid, _) => SlideTransition(
+        position: slid.drive(
+          Tween(begin: const Offset(1, 0), end: Offset.zero),
+        ),
+        child: edgeBack(child),
       ),
-      child: edgeBack(child),
     ),
   );
 }

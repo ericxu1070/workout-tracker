@@ -844,7 +844,8 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     onSave: () => _confirm(s),
   );
 
-  Widget _page() {
+  /// The workout's page, or null once none runs.
+  Widget? _page() {
     final s = _state;
     final plates = _prefs.plates;
     final undo = UndoBar(
@@ -862,8 +863,9 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     );
     final a = s.active;
     if (a == null) {
-      if (!_starting && (ModalRoute.isCurrentOf(context) ?? true)) _leave();
-      return const SizedBox.expand();
+      if (_starting) return const SizedBox.expand();
+      if (ModalRoute.isCurrentOf(context) ?? true) _leave();
+      return null;
     }
     if (!a.clock) {
       return TopSetsScreen(
@@ -921,7 +923,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
       },
       child: Stack(
         children: [
-          Positioned.fill(child: _page()),
+          Positioned.fill(child: LastLook(child: _page())),
           AbsorbPointer(
             absorbing:
                 (_sheet != null || askIdle) && (_justAsked?.isActive ?? false),

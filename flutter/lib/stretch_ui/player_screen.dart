@@ -657,26 +657,27 @@ class RollingNumber extends StatelessWidget {
                   transitionBuilder: (child, a) {
                     final incoming = child.key == ValueKey(c);
                     final fade = incoming ? 180 / 260 : 120 / 260;
-                    return SlideTransition(
-                      position:
+                    return Eased(
+                      animation: a,
+                      curve: Motion.easeOutQuart,
+                      back: Motion.easeOutQuart.flipped,
+                      builder: (rolled, _) => SlideTransition(
+                        position: rolled.drive(
                           Tween(
                             begin: Offset(0, incoming ? -1 : 1),
                             end: Offset.zero,
-                          ).animate(
-                            CurvedAnimation(
-                              parent: a,
-                              curve: Motion.easeOutQuart,
-                              reverseCurve: Motion.easeOutQuart.flipped,
+                          ),
+                        ),
+                        child: FadeTransition(
+                          opacity: a.drive(
+                            CurveTween(
+                              curve: incoming
+                                  ? Interval(0, fade)
+                                  : Interval(1 - fade, 1),
                             ),
                           ),
-                      child: FadeTransition(
-                        opacity: CurvedAnimation(
-                          parent: a,
-                          curve: incoming
-                              ? Interval(0, fade)
-                              : Interval(1 - fade, 1),
+                          child: child,
                         ),
-                        child: child,
                       ),
                     );
                   },

@@ -135,10 +135,21 @@ class Dropdown<T> extends StatefulWidget {
 class _DropdownState<T> extends State<Dropdown<T>> {
   final _menu = OverlayPortalController();
 
-  void _open() => setState(_menu.show);
+  var _opened = false;
+
+  void _open() => setState(() {
+    _opened = true;
+    _menu.show();
+  });
 
   void _close() {
-    if (_menu.isShowing) setState(_menu.hide);
+    if (!_opened) return;
+    setState(() => _opened = false);
+    if (!Motion.on(context)) _menu.hide();
+  }
+
+  void _faded() {
+    if (!_opened) _menu.hide();
   }
 
   void _pick(T value) {
@@ -161,18 +172,30 @@ class _DropdownState<T> extends State<Dropdown<T>> {
     ].firstOrNull;
     return OverlayPortal(
       controller: _menu,
-      overlayChildBuilder: (overlay) => _DropMenu(
-        anchor: _anchor(Overlay.of(context).context),
-        label: label,
-        options: options,
-        selected: selected,
-        onPick: _pick,
-        onClose: _close,
+      overlayChildBuilder: (overlay) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: _opened ? 1 : 0),
+        duration: Motion.of(context, _opened ? Motion.fadeIn : Motion.fadeOut),
+        onEnd: _faded,
+        builder: (context, t, menu) => Opacity(opacity: t, child: menu),
+        child: IgnorePointer(
+          ignoring: !_opened,
+          child: ExcludeSemantics(
+            excluding: !_opened,
+            child: _DropMenu(
+              anchor: _anchor(Overlay.of(context).context),
+              label: label,
+              options: options,
+              selected: selected,
+              onPick: _pick,
+              onClose: _close,
+            ),
+          ),
+        ),
       ),
       child: Semantics(
         label: current == null ? label : '$label: $current',
         button: true,
-        value: _menu.isShowing ? 'Open' : 'Closed',
+        value: _opened ? 'Open' : 'Closed',
         excludeSemantics: true,
         onTap: _open,
         child: FilterChip(
@@ -278,12 +301,7 @@ class _DropMenu<T> extends StatelessWidget {
         ),
         CustomSingleChildLayout(
           delegate: _DropPlace(anchor, MediaQuery.paddingOf(context)),
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: Motion.of(context, Motion.fadeIn),
-            builder: (context, t, child) => Opacity(opacity: t, child: child),
-            child: menu,
-          ),
+          child: menu,
         ),
       ],
     );

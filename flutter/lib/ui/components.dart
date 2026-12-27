@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter, SemanticsRole;
+import 'dart:ui' as ui show Image;
+import 'dart:ui' show Color, ImageFilter, SemanticsRole, lerpDouble;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
@@ -31,6 +32,8 @@ part 'components/fields.dart';
 part 'components/wheel.dart';
 part 'components/edit_rows.dart';
 part 'components/routes.dart';
+part 'components/eased.dart';
+part 'components/last_look.dart';
 part 'components/swipe_to_delete.dart';
 part 'components/tag.dart';
 

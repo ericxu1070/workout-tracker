@@ -317,7 +317,7 @@ class Stepper extends StatelessWidget {
 }
 
 /// An on/off switch, 51 by 31 dp: the accent track when on, the white knob
-/// sliding across in 200 ms.
+/// sliding across and the track taking its color in the same 200 ms.
 class Toggle extends StatelessWidget {
   const Toggle(this.on, this.label, this.onChange, {super.key});
 
@@ -328,36 +328,42 @@ class Toggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    return Pressable(
-      onTap: () => onChange(!on),
-      shape: _stadium,
-      fill: on ? p.accent : p.fillPressed,
-      label: label,
-      role: PressRole.toggle,
-      toggled: on,
-      child: SizedBox.fromSize(
-        size: Sizes.toggle,
-        child: Stack(
-          children: [
-            AnimatedPositioned(
-              duration: Motion.of(context, Motion.toggle),
-              curve: Motion.standard,
-              left: on
-                  ? Sizes.toggle.width - Sizes.knob - Sizes.knobInset
-                  : Sizes.knobInset,
-              top: Sizes.knobInset,
-              width: Sizes.knob,
-              height: Sizes.knob,
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: on && contrast(Shades.white, p.accent) < 2
-                      ? p.onAccent
-                      : Shades.white,
-                  shape: _circle,
+    final knobOn = contrast(Shades.white, p.accent) < 2
+        ? p.onAccent
+        : Shades.white;
+    return TweenAnimationBuilder(
+      tween: Tween<double>(end: on ? 1 : 0),
+      duration: Motion.of(context, Motion.toggle),
+      curve: Motion.standard,
+      builder: (context, t, _) => Pressable(
+        onTap: () => onChange(!on),
+        shape: _stadium,
+        fill: Color.lerp(p.fillPressed, p.accent, t)!,
+        label: label,
+        role: PressRole.toggle,
+        toggled: on,
+        child: SizedBox.fromSize(
+          size: Sizes.toggle,
+          child: Stack(
+            children: [
+              Positioned(
+                left: lerpDouble(
+                  Sizes.knobInset,
+                  Sizes.toggle.width - Sizes.knob - Sizes.knobInset,
+                  t,
+                ),
+                top: Sizes.knobInset,
+                width: Sizes.knob,
+                height: Sizes.knob,
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: Color.lerp(Shades.white, knobOn, t),
+                    shape: _circle,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
