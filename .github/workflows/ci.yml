@@ -87,8 +87,6 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: false
       - name: Which NDK this Flutter builds with
         id: ndk
         run: |
