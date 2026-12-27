@@ -8,13 +8,10 @@ import 'package:repsilon/settings_ui/program_builder.dart';
 import 'package:repsilon/settings_ui/program_screens.dart';
 import 'package:repsilon/settings_ui/settings_screen.dart';
 
+import '../stretch_ui/sweep.dart' show eachFit;
 import 'harness.dart';
 
 const scales = [1.0, 1.15, 1.3, 1.5, 1.8, 2.0];
-
-/// Each width takes one density at one text size and the other at the next, so
-/// every width is laid out at every size and at both densities.
-const densities = [2.0, 3.0];
 
 /// Every Settings page, the Days, split and split day pages, Starting
 /// weights, and each step of the guided builder, over the fixture log.
@@ -64,49 +61,41 @@ Program builtDraft(AppState state) {
 /// overflow, any text cut short, any word broken inside itself, or any text
 /// past the screen's edges outside a row that scrolls sideways.
 Future<void> sweep(WidgetTester tester, Host host, WidgetBuilder page) async {
-  addTearDown(tester.view.reset);
-  for (final density in densities) {
-    for (var width = 320; width <= 440; width++) {
-      for (final scale in scales) {
-        if ((width + scales.indexOf(scale)).isOdd == (density == 2)) continue;
-        final at = '$width dp, ${scale}x text, ${density}x density';
-        tester.view
-          ..devicePixelRatio = density
-          ..physicalSize = Size(width * density, 4000 * density);
-        await tester.pumpWidget(
-          app(host, width: width.toDouble(), scale: scale, page: page),
+  await eachFit(
+    tester,
+    (scale) => app(host, width: double.infinity, scale: scale, page: page),
+    (at, width) {
+      for (final e in find.byType(RichText).evaluate()) {
+        final p = e.renderObject! as RenderParagraph;
+        if (!p.attached || !p.hasSize) continue;
+        final text = p.text.toPlainText();
+        final why = '"$text" at $at';
+        expect(p.didExceedMaxLines, isFalse, reason: 'cut: $why');
+        expect(
+          p.getMinIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(p.size.width + 0.01),
+          reason: 'word broken: $why',
         );
-        expect(tester.takeException(), isNull, reason: at);
-        for (final e in find.byType(RichText).evaluate()) {
-          final p = e.renderObject! as RenderParagraph;
-          if (!p.attached || !p.hasSize) continue;
-          final text = p.text.toPlainText();
-          final why = '"$text" at $at';
-          expect(p.didExceedMaxLines, isFalse, reason: 'cut: $why');
-          expect(
-            p.getMinIntrinsicWidth(double.infinity),
-            lessThanOrEqualTo(p.size.width + 0.01),
-            reason: 'word broken: $why',
-          );
-          final scroll = e.findAncestorWidgetOfExactType<Scrollable>();
-          if (scroll != null &&
-              axisDirectionToAxis(scroll.axisDirection) == Axis.horizontal) {
-            continue;
-          }
-          final box = MatrixUtils.transformRect(
-            p.getTransformTo(null),
-            Offset.zero & p.size,
-          );
-          expect(box.left, greaterThanOrEqualTo(-0.5), reason: 'left: $why');
-          expect(
-            box.right,
-            lessThanOrEqualTo(width + 0.5),
-            reason: 'right: $why',
-          );
+        final scroll = e.findAncestorWidgetOfExactType<Scrollable>();
+        if (scroll != null &&
+            axisDirectionToAxis(scroll.axisDirection) == Axis.horizontal) {
+          continue;
         }
+        final box = MatrixUtils.transformRect(
+          p.getTransformTo(null),
+          Offset.zero & p.size,
+        );
+        expect(box.left, greaterThanOrEqualTo(-0.5), reason: 'left: $why');
+        expect(
+          box.right,
+          lessThanOrEqualTo(width + 0.5),
+          reason: 'right: $why',
+        );
       }
-    }
-  }
+    },
+    sizes: scales,
+    height: () => 4000,
+  );
   await tester.pumpWidget(const SizedBox());
 }
 
