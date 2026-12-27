@@ -749,7 +749,7 @@ Motion _pistol(
       final it = f.at(0.0, lerp(0.14, 0.24, d), 0.0);
       final c =
           it +
-          f.z * (p.proud([Bone.chest], it, f.z, r: 0.1) + lerp(0.08, 0.38, d));
+          f.z * (p.proud([Bone.chest], it, f.z, r: 0.1) + lerp(0.08, 0.42, d));
       var top = 0.0;
       p.skin([Bone.thighR, Bone.shinR], (x, y, z) {
         if ((z - c.z).abs() < 0.1 && (x - c.x).abs() < 0.12 && y > top) {

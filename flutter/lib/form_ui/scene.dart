@@ -725,11 +725,13 @@ final class Scene {
     return (half, tall, tall > _flat(half[1]) && _flat(half[0]) > 0.25);
   }
 
-  /// How much nearer than it is [g] sorts if it is a wall, 0 if not: the body
-  /// is all on one side, so a wall is behind all of it or in front of it.
+  /// How much nearer than it is [g] sorts if it is a wall or a low plate, 0 if
+  /// not: the body is all on one side of a wall, so it is behind all of the body
+  /// or in front of it, and everything stands on the plate.
   double _wall(Placed g) {
     if (!identical(g.mesh, Body.box)) return 0;
-    final (half, _, wall) = _lies(g);
+    final (half, tall, wall) = _lies(g);
+    if (g.frame.o.y + tall < 0.08) return -_clear;
     if (!wall) return 0;
     final e = pr._eye, o = g.frame.o, n = half[1];
     final eye = (V(e[0], e[1], e[2]) - o).dot(n);
