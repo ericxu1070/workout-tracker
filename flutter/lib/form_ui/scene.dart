@@ -765,10 +765,12 @@ final class Scene {
       if (!pose.has(b) || b == Bone.handL || b == Bone.handR) continue;
       for (var i = 0; i < _marks; i++) {
         final r = _print[b]![3] * _wide * (i % 3 + 1) / 3;
-        wide = _mark(wide, b, i, -r, 0);
-        wide = _mark(wide, b, i, r, 0);
-        wide = _mark(wide, b, i, 0, -r);
-        wide = _mark(wide, b, i, 0, r);
+        _mark(wide, b, i, 0, 0);
+        final far = _bones[wide + 2];
+        wide = _mark(wide, b, i, -r, 0, far);
+        wide = _mark(wide, b, i, r, 0, far);
+        wide = _mark(wide, b, i, 0, -r, far);
+        wide = _mark(wide, b, i, 0, r, far);
       }
     }
     _shade.fillRange(0, _nv, 0);
@@ -800,15 +802,16 @@ final class Scene {
   }
 
   /// Puts place [i] along bone [b], [x] and [z] metres off its axis, at [n] in
-  /// [_bones], and returns where the next one goes.
-  int _mark(int n, Bone b, int i, double x, double z) {
+  /// [_bones], and returns where the next one goes. It counts as no deeper than
+  /// [far], so the wall a limb leans on is not in front of the limb.
+  int _mark(int n, Bone b, int i, double x, double z, [double far = 1e9]) {
     final p = _print[b]!;
     final y = p[0] + (p[1] - p[0]) * i / (_marks - 1);
     final at = pose[b].at(x, y, p[2] + z);
     pr.project(at.x, at.y, at.z);
     _bones[n] = pr.sx;
     _bones[n + 1] = pr.sy;
-    _bones[n + 2] = pr.depth;
+    _bones[n + 2] = math.min(pr.depth, far);
     return n + 3;
   }
 

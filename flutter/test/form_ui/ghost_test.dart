@@ -107,6 +107,27 @@ void main() {
     });
   }
 
+  test('the wall of a handstand turns solid again on every body', () {
+    addTearDown(() => Figure.shape = Figure.bodies.first);
+    for (final body in Figure.bodies) {
+      Figure.shape = body;
+      final m = Motions.of('wall_handstand_hold')..solve();
+      final scene = Scene();
+      final seen = <bool>[];
+      for (var t = 0.0; t < 15; t += 1 / 30) {
+        _draw(
+          scene,
+          'wall_handstand_hold',
+          m.tempo.at(t),
+          (m.yaw ?? defaultYaw) + 12 * t,
+        );
+        seen.add(scene.seeThrough(0));
+      }
+      expect(seen.first, isTrue, reason: body);
+      expect(seen.last, isFalse, reason: body);
+    }
+  });
+
   test('a still does not depend on the one drawn before it', () {
     final m = Motions.of('hack_squat')..solve();
     List<bool> at(Scene scene, double t) {
