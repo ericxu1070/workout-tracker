@@ -90,8 +90,10 @@ void main() {
     expect(await before / after, inInclusiveRange(0.9, 1.1));
   });
 
-  testWidgets('two figures share one sheet, draw again when it is painted, '
-      'and keep it when their page opens again', (tester) async {
+  testWidgets('two kept figures share one sheet, are drawn once it is '
+      'painted and not before, and keep it when their page opens again', (
+    tester,
+  ) async {
     await tester.runAsync(() async {
       await loadFigure();
       await Motions.solved('squat');
@@ -100,18 +102,20 @@ void main() {
     final look = Palettes.of(true, Tint.values[1]);
     final drawn = Stills.drawn;
     await tester.pumpWidget(squats(look, count: 2));
+    await frames(tester);
+    expect(Stills.drawn, drawn);
     await tester.runAsync(() => painted(was + 1));
     await frames(tester);
     final sheet = Tones(look).muscles;
     expect(sheet, isNotNull);
-    expect(Stills.drawn, drawn + 2);
+    expect(Stills.drawn, drawn + 1);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(squats(look));
     await frames(tester);
     expect(Tones(look).muscles, same(sheet));
     expect(Tones.painted.value, was + 1);
-    expect(Stills.drawn, drawn + 2);
+    expect(Stills.drawn, drawn + 1);
   });
 
   testWidgets('a theme that changes, and a page that goes, while a sheet is '

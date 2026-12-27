@@ -90,11 +90,12 @@ Future<void> loadFigure([String? name]) {
 /// read every frame, sets the seconds into the rep instead of the clock.
 /// [focus], asked once the figure is ready, lights where a stretch is felt
 /// or the muscles an exercise works, rising with the rep while the figure is
-/// [moving]; [mirror] shows the other side. The camera holds the whole body,
-/// what it lifts and its pads, and stays put through the rep and any turn by
-/// hand ([form.Motion.tilting]). A [still] view goes in close on the far end
-/// of the rep ([form.Motion.resting]) and, as [turning] goes to 1, out to
-/// what holds the rep from every side ([form.Motion.turning]).
+/// [moving]; [mirror] shows the other side. The camera holds the whole body
+/// and what it lifts, and stays put through the rep and any turn by hand
+/// ([form.Motion.tilting]); a wall or a box may run out of view. A [still]
+/// view goes in close on the far end of the rep, pads and all
+/// ([form.Motion.resting]), and, as [turning] goes to 1, out to what holds
+/// the rep from every side ([form.Motion.turning]).
 /// It draws [waiting] until the body is read from the bundle and the move is
 /// solved on it in the background, and draws plain until a stretch's [focus]
 /// is weighed on it there too; a worked muscle lights at once, its edges

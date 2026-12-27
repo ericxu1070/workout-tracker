@@ -189,7 +189,7 @@ class _FigureWellState extends State<FigureWell>
             focus: focus,
             still: c.pose,
             orbit: c.orbit,
-            turning: 1 - c.k,
+            turning: c.turning,
             moving: playing,
             waiting: FittedBox(
               child: SizedBox.square(dimension: thumb, child: row(m)),
@@ -253,6 +253,10 @@ final class _Cam {
   double k = 1;
 
   double get seconds => start + sec;
+
+  /// How far the camera has drawn back, well ahead of the pose, so that a rep
+  /// starting or stopping stays in view.
+  double get turning => 1 - k * k * k;
 
   double get pose => toFloat((1 - k) * toFloat(tempo.at(seconds)) + k * _still);
 

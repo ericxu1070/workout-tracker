@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'rig.dart';
 
@@ -16,7 +17,7 @@ const _room = 0.92;
 
 /// The box a figure takes in the camera's view, as slopes off its line of
 /// sight: [fill] zooms and centres it in a view.
-final class Fit {
+final class Framed {
   double _left = double.infinity;
   double _right = -double.infinity;
   double _low = double.infinity;
@@ -44,43 +45,44 @@ final class Sight {
   final List<double> center;
   final double dist;
 
-  /// How far out from the middle the points reach, by the centimetre up.
-  final _rings = <int, double>{};
-  static const _slice = 0.01;
+  /// How far out from the middle the points reach, by the centimeter up from
+  /// 5 m below it; -1 where there are none.
+  final _rings = Float64List(1000)..fillRange(0, 1000, -1);
 
   void add(double x, double y, double z) {
     final out = math.sqrt(sq(x - center[0]) + sq(z - center[2]));
-    final at = ((y - center[1]) / _slice).floor();
-    if (out > (_rings[at] ?? -1)) _rings[at] = out;
+    final at = ((y - center[1] + 5) * 100).toInt();
+    if (out > _rings[at]) _rings[at] = out;
   }
 
   /// What holds the points from every side, seen from [defaultPitch] or,
   /// [tilted], from any height. A turn sweeps each point round a ring, whose
   /// widest, highest and lowest points on screen are exact.
-  Fit around({required bool tilted}) {
-    final fit = Fit();
+  Framed around({required bool tilted}) {
+    final fit = Framed();
     for (var pitch = tilted ? 0.0 : defaultPitch; ; pitch += 3) {
       final at = math.min(pitch, tilted ? maxPitch : defaultPitch);
       final c = math.cos(at * deg), s = math.sin(at * deg);
-      _rings.forEach((slice, out) {
-        for (final y in [slice * _slice, (slice + 1) * _slice]) {
+      for (final (slice, out) in _rings.indexed) {
+        if (out < 0) continue;
+        for (final y in [slice / 100 - 5, (slice + 1) / 100 - 5]) {
           final to = dist - s * y;
           final wide = out / math.sqrt(sq(to) - sq(c * out));
           fit
             .._hold(wide, (c * y - s * out) / (to - c * out))
             .._hold(-wide, (c * y + s * out) / (to + c * out));
         }
-      });
+      }
       if (at < pitch || !tilted) return fit;
     }
   }
 
   /// What holds [points] seen from [yaw] at [defaultPitch].
-  Fit from(
+  Framed from(
     double yaw,
     void Function(void Function(double x, double y, double z)) points,
   ) {
-    final fit = Fit();
+    final fit = Framed();
     final cy = math.cos(yaw * deg), sy = math.sin(yaw * deg);
     final cp = math.cos(defaultPitch * deg), sp = math.sin(defaultPitch * deg);
     points((x, y, z) {

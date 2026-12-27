@@ -3,9 +3,9 @@ import 'dart:typed_data';
 
 import '../log/kotlin.dart' show toFloat;
 
-import 'body.dart' show Tone;
 import 'elbows.dart';
 import 'figure.dart';
+import 'body.dart' show Tone;
 import 'fit.dart';
 import 'rig.dart';
 
@@ -174,7 +174,7 @@ final class Motion {
     final sight = Sight(_center, _radius * eyeAt);
     for (var k = 0; k <= steps; k++) {
       pose(p, k / steps);
-      p.framed(sight.add, pads: true);
+      p.framed(sight.add);
     }
     _turning = sight.around(tilted: false);
     _tilting = sight.around(tilted: true);
@@ -216,24 +216,24 @@ final class Motion {
     return _radius;
   }
 
-  late final Fit _resting;
-  late final Fit _turning;
-  late final Fit _tilting;
+  late final Framed _resting;
+  late final Framed _turning;
+  late final Framed _tilting;
 
   /// What holds the far end of the rep from the bearing it opens on.
-  Fit get resting {
+  Framed get resting {
     solve();
     return _resting;
   }
 
   /// What holds the whole rep from every side.
-  Fit get turning {
+  Framed get turning {
     solve();
     return _turning;
   }
 
   /// What holds the whole rep from every side and height.
-  Fit get tilting {
+  Framed get tilting {
     solve();
     return _tilting;
   }

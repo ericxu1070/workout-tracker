@@ -21,6 +21,7 @@ SECONDS = {
     "test/app/reminders_test.dart": 91,
     "test/workout/number_wheel_test.dart": 90,
     "test/cardio/fit_cardio_test.dart": 77,
+    "test/form/fit_test.dart": 72,
     "test/settings_ui/builder_test.dart": 69,
     "test/food_ui/fit_food_test.dart": 67,
     "test/onboarding/onboarding_fit_test.dart": 67,

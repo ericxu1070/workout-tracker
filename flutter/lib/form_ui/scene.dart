@@ -525,7 +525,7 @@ final class Scene {
 
   /// Draws [motion] at [d] on a [w] by [h] canvas in pixels: [ink] is the
   /// outline's width in pixels, [glow] scales [focus]'s light, and [frame] is
-  /// a [Fit.fill] of that canvas, by default the move's [Motion.turning].
+  /// a [Framed.fill] of that canvas, by default the move's [Motion.turning].
   void draw(
     ui.Canvas c,
     double w,
