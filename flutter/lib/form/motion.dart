@@ -239,6 +239,32 @@ final class Motion {
     return _tilting;
   }
 
+  /// Where a still at [d], seen from [yaw], sits in a view [w] by [h]: as in
+  /// its row, in the square in the middle, and as [open] goes to 1 where
+  /// [turning] has it. In between it passes poses [resting] has no room for,
+  /// so there the view gives way to the pose, set on [p].
+  (double, double, double) opening(
+    Poser p,
+    double open,
+    double d,
+    double yaw,
+    double w,
+    double h,
+  ) {
+    final side = math.min(w, h);
+    final (f, x, y) = resting.fill(side, side);
+    final (f1, x1, y1) = turning.fill(w, h);
+    double go(double from, double to) => from + (to - from) * open;
+    final view = (
+      go(f, f1),
+      go(x + (w - side) / 2, x1),
+      go(y + (h - side) / 2, y1),
+    );
+    if (open <= 0 || open >= 1) return view;
+    pose(p, d);
+    return Sight(_center, _radius * eyeAt).from(yaw, p.framed).keep(view, w, h);
+  }
+
   /// Poses [p] at progress [d]; [breath] (0..1) lifts the chest a little.
   void pose(Poser p, double d, [double breath = 0.0]) {
     solve();

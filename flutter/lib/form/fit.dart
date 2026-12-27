@@ -12,8 +12,10 @@ const maxPitch = 89.0;
 /// How far from the figure the camera stands, in its [Motion.radius]es.
 const eyeAt = 3.5;
 
-/// The most of its box a figure fills, across or up.
+/// The most of its box a figure fills, across or up, and what is left on
+/// each side.
 const _room = 0.92;
+const _edge = (1 - _room) / 2;
 
 /// The box a figure takes in the camera's view, as slopes off its line of
 /// sight: [fill] zooms and centres it in a view.
@@ -36,6 +38,22 @@ final class Framed {
     final f = _room * math.min(w / (_right - _left), h / (_high - _low));
     return (f, (w - f * (_left + _right)) / 2, (h + f * (_low + _high)) / 2);
   }
+
+  /// [view], a [fill] of something else, drawn back and moved only as far as
+  /// shows this whole in [w] by [h].
+  (double, double, double) keep(
+    (double, double, double) view,
+    double w,
+    double h,
+  ) {
+    final (from, x, y) = view;
+    final f = math.min(from, fill(w, h).$1);
+    double on(double at, double side, double low, double high) => math.min(
+      math.max(side / 2 + (at - side / 2) * f / from, _edge * side - f * low),
+      side - _edge * side - f * high,
+    );
+    return (f, on(x, w, _left, _right), on(y, h, -_high, -_low));
+  }
 }
 
 /// The points a camera [dist] from [center] keeps in view.
@@ -47,7 +65,7 @@ final class Sight {
 
   /// How far out from the middle the points reach, by the centimeter up from
   /// 5 m below it; -1 where there are none.
-  final _rings = Float64List(1000)..fillRange(0, 1000, -1);
+  late final _rings = Float64List(1000)..fillRange(0, 1000, -1);
 
   void add(double x, double y, double z) {
     final out = math.sqrt(sq(x - center[0]) + sq(z - center[2]));

@@ -474,19 +474,9 @@ class _FormPainter extends CustomPainter {
 
   bool get _painted => !(focus?.worked ?? false) || tones.muscles != null;
 
-  /// Where the figure sits in a view [w] by [h]: a still in the square in its
-  /// middle, as in its row, so that opening the row moves nothing.
-  (double, double, double) _frame(form.Motion motion, double w, double h) {
-    if (still == null) return motion.tilting.fill(w, h);
-    final side = math.min(w, h);
-    final (f, x, y) = motion.resting.fill(side, side);
-    final (f1, x1, y1) = motion.turning.fill(w, h);
-    double go(double from, double to) => from + (to - from) * turning;
-    return (go(f, f1), go(x + (w - side) / 2, x1), go(y + (h - side) / 2, y1));
-  }
-
   void _draw(Canvas canvas, Size size, Scene scene) {
     final motion = this.motion!;
+    final w = size.width * dpr, h = size.height * dpr;
     final sec = clock.value.inMicroseconds / 1e6;
     final d = still ?? motion.tempo.at(time?.call() ?? sec);
     final breath = still != null
@@ -509,8 +499,8 @@ class _FormPainter extends CustomPainter {
       body,
       () => scene.draw(
         canvas,
-        size.width * dpr,
-        size.height * dpr,
+        w,
+        h,
         motion,
         d,
         breath,
@@ -519,7 +509,9 @@ class _FormPainter extends CustomPainter {
         tones,
         f,
         ink,
-        frame: _frame(motion, size.width * dpr, size.height * dpr),
+        frame: still == null
+            ? motion.tilting.fill(w, h)
+            : motion.opening(scene.pose, turning, d, orbit.yaw, w, h),
         glow: lit,
       ),
     );

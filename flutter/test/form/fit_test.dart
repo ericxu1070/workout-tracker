@@ -67,6 +67,9 @@ const _turned = [
   (392.0, 128.0),
 ];
 
+/// The figure's box on its way from a row to its page.
+const _opening = [(56.0, 56.0), (165.0, 118.0), (328.0, 205.0)];
+
 void main() {
   setUpAll(loadBodies);
 
@@ -158,6 +161,64 @@ void main() {
             defaultPitch,
             const [(56, 56)],
           );
+        }
+      });
+      expect(bad, isEmpty);
+    });
+
+    test('on the $body body every move stays whole while its page opens or '
+        'closes, and jumps at neither end', () {
+      final bad = <String>{};
+      final pr = Projector();
+      final p = Poser();
+      withBody(body, () {
+        for (final id in ids) {
+          final m = Motions.of(id);
+          final home = m.yaw ?? defaultYaw;
+          for (final (w, h) in _opening) {
+            /// Notes the most a view changes from the [end] of the way to
+            /// just before it.
+            void meets(double end, double near, double d) {
+              final (f, x, y) = m.opening(p, end, d, home, w, h);
+              final (f1, x1, y1) = m.opening(p, near, d, home, w, h);
+              final off = [
+                (f1 / f - 1).abs() * w,
+                (x1 - x).abs(),
+                (y1 - y).abs(),
+              ].reduce(math.max);
+              if (off > 0.01) bad.add('$id jumps $off at $end, $w x $h');
+            }
+
+            meets(0, 1e-9, 1);
+            meets(1, 1 - 1e-9, 0);
+          }
+          for (final (i, from) in const [0.0, 0.3, 0.7].indexed) {
+            for (final k in const [0.1, 0.3, 0.45, 0.6, 0.75, 0.9]) {
+              final d = (1 - k) * from + k;
+              final yaw = home + (1 - k) * 120 * i;
+              pr.set(yaw, defaultPitch, m.center, m.radius * eyeAt, 1, 0, 0);
+              m.pose(p, d);
+              var left = double.infinity, right = -left;
+              var top = left, bottom = -left;
+              p.framed((x, y, z) {
+                pr.project(x, y, z);
+                left = math.min(left, pr.sx);
+                right = math.max(right, pr.sx);
+                top = math.min(top, pr.sy);
+                bottom = math.max(bottom, pr.sy);
+              });
+              for (final (w, h) in _opening) {
+                final (f, x, y) = m.opening(p, 1 - k * k * k, d, yaw, w, h);
+                final spare = [
+                  (x + f * left) / w,
+                  1 - (x + f * right) / w,
+                  (y + f * top) / h,
+                  1 - (y + f * bottom) / h,
+                ].reduce(math.min);
+                if (spare < 0.02) bad.add('$id $w x $h, $k in: $spare');
+              }
+            }
+          }
         }
       });
       expect(bad, isEmpty);
