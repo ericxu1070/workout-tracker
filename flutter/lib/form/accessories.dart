@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'body.dart';
-import 'holds.dart';
 import 'lifts.dart';
 import 'motion.dart';
 import 'motions.dart';
@@ -578,12 +577,12 @@ final Map<String, Make> accessories = {
   }),
   'kettlebell_swing': () => _swing(true),
   'cable_pull_through': () => _swing(false),
-  'farmers_carry': () => Motion(holding, balance: true, (p, d) {
+  'farmers_carry': () => sideToSide(const Tempo(0.3, 0.1, 0.3, 0.1), (p, d, s) {
     p.pelvis(const V(0.0, stand - 0.01, 0.0));
     p.spine(waist: -6.0, chest: 4.0);
     p.shoulders(up: -0.01);
-    p.plant(l, V(0.1, 0.0, lerp(0.1, 0.32, d)), out: 6.0);
-    p.plant(r, V(-0.1, 0.0, lerp(0.1, -0.12, d)), out: 6.0, rise: 30.0 * d);
+    p.plant(-s, V(-s * 0.1, 0.0, 0.1), out: 6.0);
+    p.plant(s, V(s * 0.1, 0.1 * d, 0.1 + 0.08 * d), out: 6.0, rise: 15 * d);
     for (final s in sides) {
       p.arm(
         s,
