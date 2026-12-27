@@ -5,6 +5,7 @@ import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/log/water.dart';
 import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/water/vessel.dart';
 import 'package:repsilon/water/water_screen.dart';
 
@@ -74,6 +75,23 @@ Future<void> wait410(WidgetTester tester) => tester.runAsync(
 
 WaterCupState cup(WidgetTester tester) =>
     tester.state<WaterCupState>(find.byType(WaterCup));
+
+List<CupPoint> outline(WidgetTester tester) => tester
+    .widgetList<CustomPaint>(find.byType(CustomPaint))
+    .map((w) => w.painter)
+    .whereType<CupPainter>()
+    .single
+    .points;
+
+/// The middle of the size slider's thumb at [ml].
+Offset thumb(WidgetTester tester, int ml) {
+  final r = tester.getRect(find.byType(StepSlider));
+  final inset = Sizes.sliderKnob / 2;
+  return Offset(
+    r.left + inset + (r.width - inset * 2) * (ml - 100) / 900,
+    r.center.dy,
+  );
+}
 
 void main() {
   test('water.cup: from the tumbler to the tall glass the right wall runs '
@@ -281,6 +299,112 @@ void main() {
     await tester.pump();
     expect(chosen.last, 100);
     expect(find.text('Espresso cup'), findsOneWidget);
+  });
+
+  testWidgets('water.cup-shape: at every size the outline blends under the '
+      'finger, then rests on the named vessel with the amount unchanged', (
+    tester,
+  ) async {
+    final chosen = <int>[];
+    await open(tester, onCupSize: chosen.add);
+    for (var ml = 100; ml <= 1000; ml += 50) {
+      await tester.tapAt(thumb(tester, ml > 500 ? 100 : 1000));
+      await tester.pumpAndSettle();
+      final g = await tester.startGesture(thumb(tester, ml));
+      await tester.pumpAndSettle();
+      expect(chosen.last, ml);
+      final held = outline(tester);
+      expect(held, interpolatePoints(ml), reason: '$ml ml held');
+      final sent = chosen.length;
+      await g.up();
+      await tester.pump();
+      expect(outline(tester), held, reason: '$ml ml lifted');
+      await tester.pumpAndSettle();
+      final vessel = keyframes[keyframeSizes.indexOf(vesselSize(ml))];
+      expect(outline(tester), vessel, reason: '$ml ml at rest');
+      expect(chosen, hasLength(sent));
+      expect(
+        find.text('Log ${WaterLog.formatVolume(ml)}'),
+        findsOneWidget,
+        reason: '$ml ml',
+      );
+    }
+  });
+
+  testWidgets('water.cup-shape: a log and a pour while the outline settles '
+      'write the chosen size', (tester) async {
+    final log = await open(tester);
+    await tester.tapAt(thumb(tester, 450));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(outline(tester), isNot(keyframes[2]));
+    await tester.tap(find.text('Log 450 ml'));
+    expect(log.lines(), logged(450));
+    await tester.pumpAndSettle();
+
+    await tester.tapAt(thumb(tester, 700));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    final box = tester.getRect(find.byType(WaterCup));
+    final g = await tester.startGesture(box.bottomCenter - const Offset(0, 4));
+    await g.moveTo(box.center + const Offset(0, 30));
+    await g.moveTo(box.center);
+    await tester.pump(const Duration(seconds: 1));
+    expect(outline(tester), keyframes[3]);
+    final now = tester.getRect(find.byType(WaterCup));
+    await g.moveTo(now.center);
+    await tester.pump();
+    expect(cup(tester).shown, closeTo(0.5, 1e-9));
+    await g.up();
+    expect(log.calls, hasLength(2));
+    expect((log.calls.last.single as WaterLogged).ml, 350);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('water.cup-shape: grabbed again while it settles, the outline '
+      'goes on from where it is', (tester) async {
+    await open(tester);
+    await tester.tapAt(thumb(tester, 1000));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    final before = outline(tester);
+    expect(before, isNot(keyframes.last));
+    final g = await tester.startGesture(thumb(tester, 600));
+    await tester.pump();
+    expect(outline(tester), before);
+    await tester.pumpAndSettle();
+    expect(outline(tester), interpolatePoints(600));
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(outline(tester), keyframes[2]);
+  });
+
+  testWidgets('water.cup-shape: with Remove animations it is on the shape at '
+      'once', (tester) async {
+    await open(tester, reduced: true);
+    final g = await tester.startGesture(thumb(tester, 700));
+    await tester.pump();
+    expect(outline(tester), keyframes[3]);
+    await g.up();
+    await tester.pump();
+    expect(outline(tester), keyframes[3]);
+    expect(find.text('Log 700 ml'), findsOneWidget);
+  });
+
+  testWidgets('water.cup-shape: a finger that lifts after the page is gone '
+      'changes nothing', (tester) async {
+    for (final lift in [
+      (TestGesture g) => g.up(),
+      (TestGesture g) => g.cancel(),
+    ]) {
+      await open(tester);
+      final g = await tester.startGesture(thumb(tester, 700));
+      await tester.pump();
+      await tester.pumpWidget(app(const SizedBox()));
+      expect(find.byType(WaterScreen), findsNothing);
+      await lift(g);
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('water.ring: percent, amount and pace read as one sentence', (
