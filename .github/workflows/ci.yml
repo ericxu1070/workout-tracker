@@ -31,7 +31,6 @@ jobs:
       - name: Design rules a script can judge
         run: ../tools/check-design.sh
 
-  # The test files are split over the shards by measured time: tools/test-shard.py.
   shard:
     name: shard (${{ matrix.shard }})
     runs-on: ubuntu-latest
@@ -56,8 +55,6 @@ jobs:
           mapfile -t files <<< "$list"
           flutter test --no-pub "${files[@]}"
 
-  # The names the main ruleset requires. Each passes only when every shard did;
-  # always(), because a skipped required check counts as passing.
   tests:
     name: ${{ matrix.name }}
     needs: shard
