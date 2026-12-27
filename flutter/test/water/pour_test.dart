@@ -230,7 +230,8 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    await tester.tap(find.text('Log 250 ml'));
+    // A screen reader's tap shows no press, so every frame here is the pour's.
+    tester.semantics.tap(find.semantics.byLabel('Log 250 ml'));
     await tester.pump();
     await tester.pump(_frame);
     final rebuilt = <String>[];

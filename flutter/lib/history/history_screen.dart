@@ -73,6 +73,8 @@ class _HistoryScreenState extends State<HistoryScreen>
   late final _pages = PageController(initialPage: _view.index);
   final _scrolls = [for (final _ in HistoryView.values) ScrollController()];
   final _holds = ValueNotifier(0);
+  var _taps = 0;
+  var _gliding = false;
   var _top = 0.0;
   var _title = 0.0;
   Day? _monday;
@@ -100,17 +102,25 @@ class _HistoryScreenState extends State<HistoryScreen>
     super.dispose();
   }
 
-  void _select(int i) {
+  /// Shows view [i]. The views passed on the way there are not the choice; a
+  /// drag that stops the pages half way makes the nearest one it.
+  Future<void> _select(int i) async {
+    final tap = ++_taps;
     setState(() => _view = HistoryView.values[i]);
-    if (!Motion.on(context)) {
-      _pages.jumpToPage(i);
-    } else {
-      _pages.animateToPage(
-        i,
-        duration: Motion.pagesSettle,
-        curve: Motion.pagesCurve,
-      );
-    }
+    _gliding = Motion.on(context);
+    if (!_gliding) return _pages.jumpToPage(i);
+    await _pages.animateToPage(
+      i,
+      duration: Motion.pagesSettle,
+      curve: Motion.pagesCurve,
+    );
+    if (!mounted || tap != _taps) return;
+    _gliding = false;
+    _landed(_pages.page!.round());
+  }
+
+  void _landed(int i) {
+    if (!_gliding) setState(() => _view = HistoryView.values[i]);
   }
 
   /// What was logged on [d]: its workout, else its quick log, else its
@@ -277,8 +287,7 @@ class _HistoryScreenState extends State<HistoryScreen>
                         physics: holds > 0
                             ? const NeverScrollableScrollPhysics()
                             : const SpringPages(),
-                        onPageChanged: (i) =>
-                            setState(() => _view = HistoryView.values[i]),
+                        onPageChanged: _landed,
                         children: [
                           _page(
                             HistoryView.week,

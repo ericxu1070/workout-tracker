@@ -86,11 +86,6 @@ class _UndoBarState extends State<UndoBar> with TickerProviderStateMixin {
     final p = RepsilonTheme.of(context);
     final inMs = Motion.sheetIn.inMicroseconds;
     final outMs = Motion.sheetOut.inMicroseconds;
-    final rise = CurvedAnimation(
-      parent: _c,
-      curve: Motion.sheetEase,
-      reverseCurve: Motion.sheetEase.flipped,
-    );
     final stack =
         _again != null || MediaQuery.textScalerOf(context).scale(10) > 13;
     final text = Padding(
@@ -127,32 +122,39 @@ class _UndoBarState extends State<UndoBar> with TickerProviderStateMixin {
     );
     return AnimatedBuilder(
       animation: _c,
-      builder: (context, child) => _c.isDismissed
-          ? const SizedBox.shrink()
-          : Align(
-              alignment: Alignment.bottomCenter,
-              heightFactor: rise.value,
-              child: child,
-            ),
-      child: SlideTransition(
-        position: Tween(
-          begin: const Offset(0, 1),
-          end: Offset.zero,
-        ).animate(rise),
-        child: FadeTransition(
-          opacity: CurvedAnimation(
-            parent: _c,
-            curve: Interval(
-              0,
-              Motion.undoFadeIn.inMicroseconds / inMs,
-              curve: Motion.standard,
-            ),
-            reverseCurve: Interval(
-              1 - Motion.undoFadeOut.inMicroseconds / outMs,
-              1,
-              curve: Motion.standard.flipped,
-            ),
+      builder: (context, child) =>
+          _c.isDismissed ? const SizedBox.shrink() : child!,
+      child: Eased(
+        animation: _c,
+        curve: Motion.sheetEase,
+        back: Motion.sheetEase.flipped,
+        builder: (rise, child) => AnimatedBuilder(
+          animation: rise,
+          builder: (context, child) => Align(
+            alignment: Alignment.bottomCenter,
+            heightFactor: rise.value,
+            child: child,
           ),
+          child: SlideTransition(
+            position: rise.drive(
+              Tween(begin: const Offset(0, 1), end: Offset.zero),
+            ),
+            child: child,
+          ),
+        ),
+        child: Eased(
+          animation: _c,
+          curve: Interval(
+            0,
+            Motion.undoFadeIn.inMicroseconds / inMs,
+            curve: Motion.standard,
+          ),
+          back: Interval(
+            1 - Motion.undoFadeOut.inMicroseconds / outMs,
+            1,
+            curve: Motion.standard.flipped,
+          ),
+          builder: (fade, child) => FadeTransition(opacity: fade, child: child),
           child: AnimatedBuilder(
             animation: _drag,
             builder: (context, child) => Transform.translate(

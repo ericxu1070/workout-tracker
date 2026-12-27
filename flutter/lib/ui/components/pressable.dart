@@ -60,8 +60,10 @@ class Pressable extends StatefulWidget {
 
 class _PressableState extends State<Pressable>
     with SingleTickerProviderStateMixin {
-  late final _press = AnimationController(vsync: this, value: 0);
+  late final _press = AnimationController(vsync: this, value: 0)
+    ..addStatusListener((_) => _easeOut());
   bool _down = false;
+  bool _lifted = false;
   bool _focused = false;
   Timer? _repeat;
   final _since = Stopwatch();
@@ -84,10 +86,24 @@ class _PressableState extends State<Pressable>
     widget.onTap();
   }
 
-  void _tapDown(Object _) => _setDown(true);
-  void _tapUp(Object _) => _setDown(false);
+  void _tapDown(Object _) {
+    _lifted = false;
+    _setDown(true);
+  }
+
+  /// A quick tap on a page that scrolls comes down and up at once, so its
+  /// press goes all the way in before it eases out.
+  void _tapUp(Object _) {
+    _lifted = true;
+    _easeOut();
+  }
+
+  void _easeOut() {
+    if (_lifted && _press.value == 1) _setDown(false);
+  }
+
   void _tapCancel() {
-    if (!(_repeat?.isActive ?? false)) _setDown(false);
+    if (!_lifted && !(_repeat?.isActive ?? false)) _setDown(false);
   }
 
   void _longStart(Object _) {
