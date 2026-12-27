@@ -41,9 +41,12 @@ const _short = 0.2;
 const _ghost = 77;
 
 /// How many places along each bone stand for the body, and how many of them
-/// a piece of gear must stand in front of before it fades.
+/// a piece of gear must stand in front of before it fades. The head is as
+/// wide as it is long, so it has a row on each side too, this many metres out.
 const _marks = 24;
 const _hidden = 3;
+const _row = [0.0];
+const _headRows = [-0.063, 0.0, 0.063];
 
 /// Contact shadows fade out by this height above the floor, in metres.
 const _lift = 0.35;
@@ -361,7 +364,7 @@ final class Scene {
   final _placed = <Mesh>[];
   var _starts = Int32List(32);
   var _gearAt = Int32List(64);
-  final _bones = Float64List(Bone.values.length * _marks * 3);
+  final _bones = Float64List((Bone.values.length + 2) * _marks * 3);
   final _bits = Float32List(1);
   late final _bitsInt = Int32List.view(_bits.buffer);
   Float32List? _fig;
@@ -733,11 +736,13 @@ final class Scene {
       final p = _print[b]!;
       for (var i = 0; i < _marks; i++) {
         final y = p[0] + (p[1] - p[0]) * i / (_marks - 1);
-        final at = pose[b].at(0, y, p[2]);
-        pr.project(at.x, at.y, at.z);
-        _bones[n++] = pr.sx;
-        _bones[n++] = pr.sy;
-        _bones[n++] = pr.depth;
+        for (final x in b == Bone.head ? _headRows : _row) {
+          final at = pose[b].at(x, y, p[2]);
+          pr.project(at.x, at.y, at.z);
+          _bones[n++] = pr.sx;
+          _bones[n++] = pr.sy;
+          _bones[n++] = pr.depth;
+        }
       }
     }
     _shade.fillRange(0, _nv, 0);

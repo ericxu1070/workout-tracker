@@ -72,6 +72,16 @@ void main() {
     });
   }
 
+  test('the machine row lever fades where it crosses the face', () {
+    addTearDown(() => Figure.shape = Figure.bodies.first);
+    for (final body in Figure.bodies) {
+      Figure.shape = body;
+      Motions.of('machine_row').solve();
+      final scene = drawn('machine_row', 1, defaultYaw);
+      expect(scene.seeThrough(5), isTrue, reason: body);
+    }
+  });
+
   test('a cable or a band never fades, whole or in part', () {
     for (final id in ['assisted_pull_up', 'cable_curl', 'chest_fly']) {
       final scene = drawn(id, 1, Motions.of(id).yaw ?? defaultYaw);
