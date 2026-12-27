@@ -87,10 +87,14 @@ class _WaterScreenState extends State<WaterScreen>
     return over.globalToLocal(box.localToGlobal(at(box.size)));
   }
 
+  /// Aims the drops at where the cup and the ring under it stand once the cup
+  /// has settled.
   void _aim() {
+    final cup = _cupKey.currentState;
+    if (cup == null) return;
     _pour
-      ..from = _anchor(_cupKey, (s) => s.bottomCenter(Offset.zero))
-      ..to = _anchor(_ringKey, (s) => s.center(Offset.zero));
+      ..from = _anchor(_cupKey, (_) => cup.base)
+      ..to = _anchor(_ringKey, (s) => s.center(Offset(0, cup.growth)));
   }
 
   /// Logs [ml]: the cup fills to it unless a pour already [filled] it, then
@@ -322,6 +326,17 @@ class CupSizeSlider extends StatelessWidget {
 const cupSide = 240.0;
 const _cupPad = 2.0;
 
+/// The highest and the lowest y of [points].
+(double, double) _span(List<Corner> points) => (
+  points.map((e) => e.y).reduce(math.min),
+  points.map((e) => e.y).reduce(math.max),
+);
+
+double _cupHeight(List<Corner> points) {
+  final (top, bottom) = _span(points);
+  return cupSide * (bottom - top) + _cupPad * 2;
+}
+
 /// The cup: a tap logs a full cup; a drag up fills it to the finger with a
 /// moving wave, a tick each 50 ml, and letting go at 10% or more logs that
 /// share, while less drains back over 320 ms. At rest it stands empty, in the
@@ -375,6 +390,16 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
 
   /// The wave's phase, 0 while the water is still.
   double get phase => _wave.value * 2 * math.pi;
+
+  List<Corner> get _rest => interpolatePoints(vesselSize(widget.cupMl));
+
+  /// How much taller the cup is at rest than it is drawn now.
+  double get growth =>
+      _cupHeight(_rest) - _cupHeight(interpolatePoints(_shape.value));
+
+  /// The middle of the cup's base at rest.
+  Offset get base =>
+      Offset(cupSide * (_rest[5].x + _rest[6].x) / 2, _cupHeight(_rest));
 
   /// Fills the cup from where it stands over [Motion.cupFill] unless it is
   /// [filled], then empties it over [Motion.drain]; with Remove animations
@@ -497,9 +522,7 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final points = interpolatePoints(_shape.value);
-    final top = points.map((e) => e.y).reduce(math.min);
-    final bottom = points.map((e) => e.y).reduce(math.max);
-    final height = cupSide * (bottom - top) + _cupPad * 2;
+    final height = _cupHeight(points);
     final p = RepsilonTheme.of(context);
     return Semantics(
       container: true,
@@ -529,10 +552,11 @@ class WaterCupState extends State<WaterCup> with TickerProviderStateMixin {
               size: Size(cupSide, height),
               painter: CupPainter(
                 points: points,
+                handle: handleAt(_shape.value),
                 fill: () => shown,
                 phase: () => phase,
                 repaint: _moving,
-                offset: _cupPad - cupSide * top,
+                offset: _cupPad - cupSide * _span(points).$1,
                 colors: (
                   empty: p.fill,
                   water: p.accent,
@@ -579,12 +603,35 @@ final class _FillDrain extends Simulation {
   bool isDone(double time) => time >= _fill + _drain;
 }
 
+/// [corners] in a [cupSide] square, joined by straight lines and rounded by
+/// circle arcs that take at most half of an edge.
+Path roundedPath(List<Corner> corners) {
+  final path = Path();
+  final at = [for (final c in corners) Offset(c.x, c.y) * cupSide];
+  for (final (i, here) in at.indexed) {
+    final back = at[(i + at.length - 1) % at.length] - here;
+    final on = at[(i + 1) % at.length] - here;
+    final cut = math.min(
+      corners[i].cut * cupSide,
+      math.min(back.distance, on.distance) / 2,
+    );
+    final (u, v) = (back / back.distance, on / on.distance);
+    final (from, to) = (here + u * cut, here + v * cut);
+    i == 0 ? path.moveTo(from.dx, from.dy) : path.lineTo(from.dx, from.dy);
+    // A conic is a circle's arc at the sine of half the corner's angle.
+    final weight = math.sqrt(math.max(0, (1 - u.dx * v.dx - u.dy * v.dy) / 2));
+    path.conicTo(here.dx, here.dy, to.dx, to.dy, weight);
+  }
+  return path..close();
+}
+
 /// Draws the vessel [points] in a [cupSide] square moved down by [offset],
 /// filled to [fill] with a wave at [phase], both read as it paints and
-/// painted again on each [repaint].
+/// painted again on each [repaint]. The [handle] is solid and holds no water.
 class CupPainter extends CustomPainter {
   CupPainter({
     required this.points,
+    required this.handle,
     required this.fill,
     required this.phase,
     required Listenable repaint,
@@ -592,7 +639,8 @@ class CupPainter extends CustomPainter {
     required this.colors,
   }) : super(repaint: repaint);
 
-  final List<CupPoint> points;
+  final List<Corner> points;
+  final List<List<Corner>> handle;
   final ValueGetter<double> fill;
   final ValueGetter<double> phase;
   final double offset;
@@ -604,19 +652,28 @@ class CupPainter extends CustomPainter {
     canvas.translate(0, offset);
     const w = cupSide;
     const h = cupSide;
-    final cup = Path()..moveTo(points[0].x * w, points[0].y * h);
-    for (final pt in points.skip(1)) {
-      cup.lineTo(pt.x * w, pt.y * h);
+    final cup = roundedPath(points);
+    final line = Paint()
+      ..color = colors.outline
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    if (handle case [final outer, final inner]) {
+      const cut = PathOperation.difference;
+      final band = Path.combine(cut, roundedPath(outer), roundedPath(inner));
+      final grip = Path.combine(cut, band, cup);
+      canvas
+        ..drawPath(grip, Paint()..color = colors.empty)
+        ..drawPath(grip, line);
     }
-    cup.close();
     canvas
       ..save()
       ..clipPath(cup)
       ..drawPath(cup, Paint()..color = colors.empty);
     if (fill > 0.001) {
-      final minY = points.map((e) => e.y).reduce(math.min) * h;
-      final maxY = points.map((e) => e.y).reduce(math.max) * h;
-      final waterY = maxY - fill.clamp(0.0, 1.0) * (maxY - minY);
+      final (top, bottom) = _span(points);
+      final waterY = (bottom - fill.clamp(0.0, 1.0) * (bottom - top)) * h;
       final amp = fill > 0.02 && fill < 0.98 ? 5.0 : 0.0;
       const steps = 40;
       final surface = [
@@ -648,15 +705,7 @@ class CupPainter extends CustomPainter {
     }
     canvas
       ..restore()
-      ..drawPath(
-        cup,
-        Paint()
-          ..color = colors.outline
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round,
-      );
+      ..drawPath(cup, line);
   }
 
   @override

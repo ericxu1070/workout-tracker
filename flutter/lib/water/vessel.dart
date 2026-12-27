@@ -1,170 +1,125 @@
 import 'dart:math' as math;
 
-/// A point of a vessel's outline, as fractions of its drawing square.
-typedef CupPoint = ({double x, double y});
+/// A corner of an outline as fractions of its drawing square, and how far
+/// along each edge its rounding starts.
+typedef Corner = ({double x, double y, double cut});
 
 /// The five vessels' cup sizes, in the order of [keyframes].
 const keyframeSizes = [100, 325, 550, 775, 1000];
 
-/// Espresso cup, tumbler, tall glass, bottle and jug, each 20 points on the
-/// same landmarks, so they morph point by point.
-const keyframes = <List<CupPoint>>[
-  [
-    (x: 0.28, y: 0.50),
-    (x: 0.38, y: 0.50),
-    (x: 0.50, y: 0.50),
-    (x: 0.62, y: 0.50),
-    (x: 0.72, y: 0.50),
-    (x: 0.71, y: 0.55),
-    (x: 0.85, y: 0.58),
-    (x: 0.92, y: 0.67),
-    (x: 0.85, y: 0.76),
-    (x: 0.67, y: 0.78),
-    (x: 0.66, y: 0.82),
-    (x: 0.64, y: 0.86),
-    (x: 0.62, y: 0.90),
-    (x: 0.54, y: 0.90),
-    (x: 0.46, y: 0.90),
-    (x: 0.38, y: 0.90),
-    (x: 0.36, y: 0.86),
-    (x: 0.34, y: 0.82),
-    (x: 0.31, y: 0.68),
-    (x: 0.28, y: 0.55),
-  ],
-  [
-    (x: 0.25, y: 0.35),
-    (x: 0.37, y: 0.35),
-    (x: 0.50, y: 0.35),
-    (x: 0.63, y: 0.35),
-    (x: 0.75, y: 0.35),
-    (x: 0.7389, y: 0.44),
-    (x: 0.7279, y: 0.53),
-    (x: 0.7168, y: 0.62),
-    (x: 0.7058, y: 0.71),
-    (x: 0.6947, y: 0.80),
-    (x: 0.6886, y: 0.85),
-    (x: 0.6849, y: 0.88),
-    (x: 0.68, y: 0.92),
-    (x: 0.56, y: 0.92),
-    (x: 0.44, y: 0.92),
-    (x: 0.32, y: 0.92),
-    (x: 0.3151, y: 0.88),
-    (x: 0.3114, y: 0.85),
-    (x: 0.2905, y: 0.68),
-    (x: 0.2709, y: 0.52),
-  ],
-  [
-    (x: 0.28, y: 0.15),
-    (x: 0.39, y: 0.15),
-    (x: 0.50, y: 0.15),
-    (x: 0.61, y: 0.15),
-    (x: 0.72, y: 0.15),
-    (x: 0.7089, y: 0.28),
-    (x: 0.6977, y: 0.41),
-    (x: 0.6866, y: 0.54),
-    (x: 0.6754, y: 0.67),
-    (x: 0.6643, y: 0.80),
-    (x: 0.66, y: 0.85),
-    (x: 0.655, y: 0.90),
-    (x: 0.65, y: 0.94),
-    (x: 0.55, y: 0.94),
-    (x: 0.45, y: 0.94),
-    (x: 0.35, y: 0.94),
-    (x: 0.345, y: 0.90),
-    (x: 0.34, y: 0.85),
-    (x: 0.32, y: 0.61),
-    (x: 0.30, y: 0.38),
-  ],
-  [
-    (x: 0.44, y: 0.08),
-    (x: 0.47, y: 0.08),
-    (x: 0.50, y: 0.08),
-    (x: 0.53, y: 0.08),
-    (x: 0.56, y: 0.08),
-    (x: 0.56, y: 0.22),
-    (x: 0.62, y: 0.30),
-    (x: 0.70, y: 0.38),
-    (x: 0.72, y: 0.48),
-    (x: 0.72, y: 0.62),
-    (x: 0.72, y: 0.76),
-    (x: 0.71, y: 0.88),
-    (x: 0.70, y: 0.94),
-    (x: 0.57, y: 0.94),
-    (x: 0.43, y: 0.94),
-    (x: 0.30, y: 0.94),
-    (x: 0.29, y: 0.88),
-    (x: 0.28, y: 0.76),
-    (x: 0.28, y: 0.48),
-    (x: 0.44, y: 0.22),
-  ],
-  [
-    (x: 0.15, y: 0.12),
-    (x: 0.28, y: 0.16),
-    (x: 0.42, y: 0.19),
-    (x: 0.56, y: 0.21),
-    (x: 0.68, y: 0.22),
-    (x: 0.70, y: 0.28),
-    (x: 0.86, y: 0.36),
-    (x: 0.95, y: 0.50),
-    (x: 0.88, y: 0.66),
-    (x: 0.76, y: 0.72),
-    (x: 0.78, y: 0.78),
-    (x: 0.76, y: 0.86),
-    (x: 0.74, y: 0.92),
-    (x: 0.58, y: 0.92),
-    (x: 0.42, y: 0.92),
-    (x: 0.26, y: 0.92),
-    (x: 0.24, y: 0.86),
-    (x: 0.22, y: 0.74),
-    (x: 0.18, y: 0.48),
-    (x: 0.14, y: 0.26),
+/// Both sides from the right one's rim, neck, shoulder, belly and foot, each
+/// as (half the width, y, cut).
+List<Corner> _even(List<(double, double, double)> side) => [
+  (x: 0.5 - side[0].$1, y: side[0].$2, cut: side[0].$3),
+  for (final (w, y, cut) in side) (x: 0.5 + w, y: y, cut: cut),
+  for (final (w, y, cut) in side.reversed.take(4)) (x: 0.5 - w, y: y, cut: cut),
+];
+
+/// Straight walls from half the width [w0] at [y0] to [w1] at [y1].
+List<Corner> _glass(double w0, double y0, double w1, double y1) => _even([
+  (w0, y0, 0.012),
+  for (final f in [0.15, 0.35, 0.6])
+    (w0 + (w1 - w0) * f, y0 + (y1 - y0) * f, 0.05),
+  (w1, y1, 0.05),
+]);
+
+/// Espresso cup, tumbler, tall glass, bottle and jug without their handles,
+/// each 10 corners on the same landmarks, clockwise from the rim's left, so
+/// they morph corner by corner.
+final keyframes = <List<Corner>>[
+  _even([
+    (0.22, 0.50, 0.012),
+    (0.218, 0.57, 0.03),
+    (0.212, 0.66, 0.05),
+    (0.19, 0.80, 0.08),
+    (0.11, 0.90, 0.05),
+  ]),
+  _glass(0.25, 0.35, 0.18, 0.92),
+  _glass(0.22, 0.15, 0.15, 0.94),
+  _even([
+    (0.065, 0.08, 0.012),
+    (0.065, 0.20, 0.09),
+    (0.22, 0.345, 0.12),
+    (0.22, 0.64, 0.10),
+    (0.22, 0.94, 0.05),
+  ]),
+  const [
+    (x: 0.10, y: 0.12, cut: 0.02),
+    (x: 0.64, y: 0.12, cut: 0.012),
+    (x: 0.645, y: 0.24, cut: 0.06),
+    (x: 0.66, y: 0.42, cut: 0.08),
+    (x: 0.675, y: 0.62, cut: 0.10),
+    (x: 0.69, y: 0.92, cut: 0.07),
+    (x: 0.17, y: 0.92, cut: 0.07),
+    (x: 0.185, y: 0.62, cut: 0.10),
+    (x: 0.20, y: 0.42, cut: 0.08),
+    (x: 0.215, y: 0.25, cut: 0.09),
   ],
 ];
 
-/// The espresso cup's walls as (points, rim, base): the handle and the wall
-/// under it on the right, the rounded base on the left. Each folds onto the
-/// straight line from its rim to its base by halfway to the tumbler, so no
-/// cup between them shows a half-folded handle.
-const _walls = [
-  (first: 5, last: 11, rim: 4, base: 12),
-  (first: 16, last: 19, rim: 0, base: 15),
+/// A handle's outer and inner edge, each as its two round corners from the
+/// body's right shoulder.
+typedef _Handle = List<(Corner, Corner)>;
+
+const _Handle _cupHandle = [
+  ((x: 0.18, y: -0.10, cut: 0.10), (x: 0.16, y: 0.12, cut: 0.12)),
+  ((x: 0.13, y: -0.053, cut: 0.06), (x: 0.115, y: 0.073, cut: 0.075)),
+];
+const _Handle _jugHandle = [
+  ((x: 0.28, y: -0.20, cut: 0.17), (x: 0.26, y: 0.28, cut: 0.24)),
+  ((x: 0.217, y: -0.137, cut: 0.115), (x: 0.198, y: 0.217, cut: 0.17)),
 ];
 
-CupPoint _lerp(CupPoint a, CupPoint b, double f) =>
-    (x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f);
+/// The keyframe at or under [cupMl], and how far it is to the next one.
+(int, double) _between(num cupMl) {
+  final at = (cupMl.clamp(100, 1000) - 100) / 225;
+  final i = math.min(at.floor(), keyframes.length - 2);
+  return (i, at - i);
+}
 
-/// The outline of the vessel for [cupMl], 20 points, morphed between the two
-/// keyframes around it.
-List<CupPoint> interpolatePoints(num cupMl) {
-  final size = cupMl.clamp(100, 1000);
-  for (var i = 0; i < keyframeSizes.length - 1; i++) {
-    final s0 = keyframeSizes[i];
-    final s1 = keyframeSizes[i + 1];
-    if (size < s0 || size > s1) continue;
-    final t = (size - s0) / (s1 - s0);
-    if (t <= 0) return keyframes[i];
-    if (t >= 1) return keyframes[i + 1];
-    final k0 = keyframes[i];
-    final k1 = keyframes[i + 1];
-    return [
-      for (var idx = 0; idx < k0.length; idx++)
-        switch (_walls
-            .where((w) => i == 0 && idx >= w.first && idx <= w.last)
-            .firstOrNull) {
-          final w? => _lerp(
-            k0[idx],
-            _lerp(
-              _lerp(k0[w.rim], k1[w.rim], t),
-              _lerp(k0[w.base], k1[w.base], t),
-              (k1[idx].y - k1[w.rim].y) / (k1[w.base].y - k1[w.rim].y),
-            ),
-            math.min(t * 2, 1),
-          ),
-          null => _lerp(k0[idx], k1[idx], t),
-        },
-    ];
-  }
-  return keyframes.last;
+double _mix(double a, double b, double t) => a + (b - a) * t;
+
+/// The outline of the vessel for [cupMl] without its handle, 10 corners,
+/// morphed between the two keyframes around it.
+List<Corner> interpolatePoints(num cupMl) {
+  final (i, t) = _between(cupMl);
+  if (t == 0) return keyframes[i];
+  if (t == 1) return keyframes[i + 1];
+  return [
+    for (final (n, a) in keyframes[i].indexed)
+      switch (keyframes[i + 1][n]) {
+        final b => (
+          x: _mix(a.x, b.x, t),
+          y: _mix(a.y, b.y, t),
+          cut: _mix(a.cut, b.cut, t),
+        ),
+      },
+  ];
+}
+
+/// The outer and inner edge of the handle for [cupMl], or none. The espresso
+/// cup's shrinks into its wall towards the tumbler, and the jug's grows out
+/// of the bottle's. Both edges start inside the body, which covers them.
+List<List<Corner>> handleAt(num cupMl) {
+  final (i, t) = _between(cupMl);
+  final (handle, size) = switch (i) {
+    0 => (_cupHandle, 1 - t),
+    3 => (_jugHandle, t),
+    _ => (_cupHandle, 0.0),
+  };
+  // Smaller than this it is hidden by the outline.
+  if (size < 0.02) return const [];
+  final wall = interpolatePoints(cupMl)[3];
+  final root = wall.x - 0.12;
+  return [
+    for (final (a, b) in handle)
+      [
+        (x: root, y: wall.y + a.y * size, cut: 0),
+        for (final c in [a, b])
+          (x: wall.x + c.x * size, y: wall.y + c.y * size, cut: c.cut * size),
+        (x: root, y: wall.y + b.y * size, cut: 0),
+      ],
+  ];
 }
 
 const _names = ['Espresso cup', 'Tumbler', 'Tall glass', 'Bottle', 'Jug'];
