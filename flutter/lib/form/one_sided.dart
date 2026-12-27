@@ -210,16 +210,16 @@ final Map<String, Make> oneSided = {
   }),
   'cable_glute_kickback': () =>
       Motion(const Tempo(0.9, 0.4, 1.5, 0.6), balance: true, side: l, (p, d) {
-        p.pelvis(const V(0.0, stand - 0.08, 0.0), pitch: 22.0);
+        p.pelvis(const V(0.0, stand - 0.03, 0.0), pitch: 22.0);
         p.spine(waist: -4.0, chest: 2.0);
         p.head(nod: -4.0);
         p.plant(r, const V(-0.1, 0.0, 0.1), out: 6.0);
         p.leg(
           l,
-          raise: lerp(18.0, -14.0, d),
-          plane: 90.0,
-          knee: lerp(65.0, 8.0, d),
-          ankle: 0.0,
+          raise: lerp(42.0, -28.0, d),
+          plane: lerp(85.0, 90.0, d),
+          knee: lerp(66.0, 8.0, d),
+          ankle: lerp(20.0, 0.0, d),
         );
         _holdUpright(p, l, 0.0, 0.5, 1.18, const V(0.6, -1.0, -0.5));
         _holdUpright(p, r, 0.0, 0.5, 1.02, const V(-0.6, -1.0, -0.5));

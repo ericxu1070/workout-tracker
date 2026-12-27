@@ -216,21 +216,6 @@ Motion _pull(
   (p, d) => p.pulling(kind, chin, d, width: width, legs: legs),
 );
 
-/// A move done to each side in turn, a [rep] over the left arm and then one
-/// over the right; d = 0 is the far end over the left.
-Motion _sideToSide(
-  Tempo rep,
-  void Function(Poser p, double d, int side) pose,
-) => Motion(Tempo(rep.period, 0.0, rep.period, 0.0, 0.0), (p, d) {
-  final t = 2 * rep.period * d;
-  final turn = rep.pause + rep.back + rep.rest / 2;
-  pose(
-    p,
-    rep.at(rep.out + t),
-    (t - turn) % (2 * rep.period) < rep.period ? r : l,
-  );
-});
-
 Motion _deadHang() => Motion(holding, balance: true, (p, d) {
   const width = 0.62;
   p.shoulders(up: lerp(-0.02, 0.04, d));
@@ -646,9 +631,9 @@ Motion _muscleUp(Kind kind) => Motion(const Tempo(2.2, 0.6, 2.4, 0.8), (p, d) {
       _bar + 0.12,
       _bar + drop(0.6) - 0.04,
     ]),
-    spline(d, const [0.0, -0.12, 0.1, 0.0]),
+    spline(d, const [0.0, -0.12, 0.04, 0.0]),
   );
-  final lean = spline(d, const [0.0, -18.0, 35.0, 14.0]) * deg;
+  final lean = spline(d, const [0.0, -18.0, 22.0, 14.0]) * deg;
   p.shoulders(up: spline(d, const [0.03, 0.0, 0.01, -0.04]));
   p.trunk(sh - V(0.0, math.cos(lean), math.sin(lean)) * 0.51, sh);
   p.head(nod: spline(d, const [0.0, -15.0, 20.0, 5.0]));
@@ -660,7 +645,7 @@ Motion _muscleUp(Kind kind) => Motion(const Tempo(2.2, 0.6, 2.4, 0.8), (p, d) {
     lerpV(
       const V(1.0, -0.2, 0.25),
       const V(0.3, 0.0, -1.0),
-      phase(d, 0.4, 0.7),
+      phase(d, 0.2, 0.8),
     ),
     round: 1,
   );
@@ -675,18 +660,17 @@ const _low = 0.95;
 Motion _invertedRow(Kind kind) =>
     Motion(const Tempo(1.0, 0.4, 1.6, 0.6), (p, d) {
       const bar = V(0.0, _low, 0.0);
-      p.shoulders(fwd: lerp(0.03, -0.04, d));
       void lie(double span) {
         if (kind == Kind.assisted) {
-          const kn = V(0.0, 0.5, 0.75);
+          const kn = V(0.0, 0.5, 0.7);
           final sh = reach(bar, kn, span, 0.94, V.down);
           p.trunk(kn + (sh - kn).unit() * Build.thigh, sh);
           for (final s in sides) {
-            p.plant(s, V(s * 0.12, 0.0, 0.955), knee: V.up);
+            p.plant(s, V(s * 0.12, 0.0, 0.905), knee: V.up);
           }
         } else {
           V heelAt(V u) =>
-              const V(0.0, 0.025, 1.2) + (V.up.across(u).unit() + u) * 0.05;
+              const V(0.0, 0.025, 0.9) + (V.up.across(u).unit() + u) * 0.05;
           var ank = heelAt(V.back);
           for (var n = 0; n < 2; n++) {
             ank = heelAt((reach(bar, ank, span, 1.365, V.down) - ank).unit());
@@ -706,8 +690,8 @@ Motion _invertedRow(Kind kind) =>
         }
       }
 
-      final span = lerp(0.615, 0.17, d);
-      lie(span);
+      const near = 0.17;
+      lie(near);
       final over = p.sunk(
         [Bone.chest, Bone.waist],
         bar,
@@ -715,7 +699,8 @@ Motion _invertedRow(Kind kind) =>
         0.016,
         V.left,
       );
-      if (over > 0) lie(span + over);
+      lie(lerp(0.645, near + atLeast(over, 0.0), d));
+      p.shoulders(fwd: lerp(0.03, -0.04, d));
       p.head(nod: 10.0);
       p.hold(bar, 0.5, const V(0.0, 0.0, 1.0), const V(0.5, -1.0, 0.2));
       p.rod(const V(-0.65, _low, 0.0), const V(0.65, _low, 0.0), 0.016);
@@ -927,37 +912,54 @@ Motion _declinePushUp() => Motion(_pushTempo, (p, d) {
   p.blockAt(0.0, ball - 0.08, 0.5, padTop, 0.36);
 });
 
-Motion _jumpSquat() =>
-    Motion(const Tempo(0.5, 0.15, 0.7, 0.4), balance: true, (p, d) {
-      final low = 1 - phase(d, 0.0, 0.6);
-      final toes = phase(d, 0.35, 0.6);
-      final air = phase(d, 0.55, 1.0);
+/// Loops from the top of one jump to the top of the next: a fall, a landing
+/// that sinks into the squat, and a push back up at the speed that flight
+/// needs.
+Motion _jumpSquat() {
+  const fall = 0.17;
+  const land = 0.45;
+  const push = 0.55;
+  const loop = 2 * fall + land + push;
+  const top = stand + 0.03;
+  const bottom = 0.5;
+  return Motion(
+    const Tempo(loop, 0.0, 0.0, 0.0, (fall + land) / loop),
+    balance: true,
+    (p, d) {
+      final t = loop * d;
+      final landing = t < fall + land;
+      final span = landing ? land : push;
+      final s = landing ? t : loop - t;
+      final hop = atLeast(9.81 / 2 * (fall * fall - s * s), 0.0);
+      final x = clampD((s - fall) / span, 0.0, 1.0);
+      final speed = 9.81 * fall * span / (top - bottom);
+      final sink = x * x * (3 - 2 * x);
+      final low = sink + speed * x * sq(1 - x);
       p.pelvis(
-        V(
-          0.0,
-          lerp(stand - 0.015, 0.5, low) + 0.08 * toes + 0.12 * air,
-          -0.18 * low,
-        ),
-        pitch: 6 + 32 * low,
+        V(0.0, lerp(top, bottom, low) + hop, -0.18 * sink),
+        pitch: 6 + 32 * sink,
       );
-      p.spine(waist: -10 + 8 * low, chest: 6.0);
-      p.head(nod: 6 + 8 * low);
+      p.spine(waist: -10 + 8 * sink, chest: 6.0);
+      p.head(nod: 6 + 8 * sink);
       for (final s in sides) {
         p.arm(
           s,
-          raise: lerp(-30.0, 150.0, phase(d, 0.0, 0.9)),
+          raise: lerp(80.0, -30.0, sink),
           plane: 85.0,
           elbow: 10.0,
           fist: true,
+          clear: p.hang(0.12),
         );
         p.plant(
           s,
-          V(s * 0.2, 0.14 * air, 0.12),
+          V(s * 0.2, hop, 0.12),
           out: 15.0,
-          rise: 45.0 * math.max(toes, air),
+          rise: 45 * (1 - phase(sink, 0.0, 0.5)),
         );
       }
-    });
+    },
+  );
+}
 
 void _behindHead(Poser p) {
   final head = p[Bone.head];
@@ -994,8 +996,8 @@ Motion _crunch(bool sit) => Motion(
     _onBack(
       p,
       sit ? lerp(-90.0, -20.0, d) : -90.0,
-      30 * d,
-      (sit ? 10 : 22) * d,
+      sit ? 30 * d : 0.0,
+      (sit ? 10 : 30) * d,
     );
     for (final s in sides) {
       p.plant(s, V(s * 0.15, 0.0, 0.5), out: 8.0, knee: V.up);
@@ -1028,7 +1030,7 @@ Motion _legRaise(bool bent) => Motion(
   },
 );
 
-Motion _birdDog() => _sideToSide(const Tempo(1.0, 0.8, 1.0, 0.4), (p, d, s) {
+Motion _birdDog() => sideToSide(const Tempo(1.0, 0.8, 1.0, 0.4), (p, d, s) {
   const hip = V(0.0, 0.5, -0.25);
   const sh = V(0.0, 0.56, 0.25);
   p.trunk(hip, sh, waist: -4.0);
@@ -1096,9 +1098,9 @@ Motion _nordicCurl() => Motion(const Tempo(3.5, 0.3, 1.4, 0.8), yaw: 110, (
 });
 
 Motion _abWheel() => Motion(const Tempo(1.8, 0.4, 1.4, 0.6), (p, d) {
-  final wheel = V(0.0, 0.09, lerp(0.58, 1.02, d));
+  final wheel = V(0.0, 0.09, lerp(0.58, 1.36, d));
   p.bridge(
-    kneeling(0.24, 0.0, -lerp(20.0, 52.0, d)),
+    kneeling(0.24, 0.0, -lerp(20.0, 63.0, d)),
     wheel,
     Build.arm - 0.02,
     waist: lerp(14.0, 2.0, d),
@@ -1135,7 +1137,7 @@ final Map<String, Make> bodyweight = {
   'incline_push_up': () => _pushUp(Kind.assisted),
   'knee_push_up': () => _pushUp(Kind.plain, knees: true),
   'diamond_push_up': () => _pushUp(Kind.plain, width: 0.08),
-  'archer_push_up': () => _sideToSide(
+  'archer_push_up': () => sideToSide(
     _pushTempo,
     (p, d, s) => _pushing(p, d, Kind.plain, 0.5, s, false),
   ),
@@ -1146,7 +1148,7 @@ final Map<String, Make> bodyweight = {
   'negative_pull_up': () =>
       _pull(Kind.plain, chin: false, tempo: const Tempo(0.7, 0.6, 4.0, 0.8)),
   'l_sit_pull_up': () => _pull(Kind.plain, chin: false, legs: true),
-  'archer_pull_up': () => _sideToSide(
+  'archer_pull_up': () => sideToSide(
     const Tempo(1.0, 0.4, 1.6, 0.6),
     (p, d, s) => p.pulling(Kind.plain, false, d, width: 1.0, archer: s),
   ),
@@ -1173,7 +1175,7 @@ final Map<String, Make> bodyweight = {
     yaw: 60,
     (p, d) => _pushing(p, 0.0, Kind.plain, 0.24, 0, false),
   ),
-  'mountain_climber': () => _sideToSide(const Tempo(0.35, 0.05, 0.35, 0.05), (
+  'mountain_climber': () => sideToSide(const Tempo(0.35, 0.05, 0.35, 0.05), (
     p,
     d,
     s,
@@ -1201,63 +1203,65 @@ final Map<String, Make> bodyweight = {
     );
   }),
   'jump_squat': _jumpSquat,
-  'cossack_squat': () =>
-      _sideToSide(const Tempo(1.4, 0.3, 1.2, 0.5), (p, d, s) {
-        p.pelvis(
-          V(s * 0.34 * d, lerp(stand - 0.08, 0.48, d), -0.08 * d),
-          pitch: lerp(8.0, 34.0, d),
-          yaw: s * 10.0 * d,
-        );
-        p.spine(waist: -6.0, chest: 4.0);
-        p.head(nod: lerp(4.0, 10.0, d));
-        p.plant(s, V(s * 0.48, 0.0, 0.05), out: lerp(20.0, 35.0, d));
-        p.plant(-s, V(-s * 0.48, 0.155 * d, 0.05), out: 20.0, rise: -60.0 * d);
-        for (final a in sides) {
-          p.arm(
-            a,
-            raise: lerp(20.0, 80.0, d),
-            plane: 85.0,
-            elbow: 20.0,
-            fist: true,
-          );
-        }
-      }),
-  'reverse_lunge': () =>
-      _sideToSide(const Tempo(1.2, 0.3, 1.2, 0.5), (p, d, s) {
-        final step = phase(d, 0.0, 0.6);
-        final down = phase(d, 0.2, 1.0);
-        p.pelvis(
-          V(0.0, lerp(stand - 0.01, 0.48, down), -0.35 * d),
-          pitch: lerp(2.0, 8.0, d),
-        );
-        p.spine(waist: -4.0, chest: 3.0);
-        p.head(nod: 4.0);
-        p.plant(s, V(s * 0.1, 0.0, 0.1), out: 5.0);
-        p.plant(
-          -s,
-          V(-s * 0.1, 0.06 * math.sin(math.pi * step), lerp(0.1, -0.77, step)),
-          rise: 60.0 * down,
-          knee: V.down,
-        );
-        for (final a in sides) {
-          p.arm(
-            a,
-            raise: 4.0,
-            plane: 30.0,
-            elbow: 5.0,
-            fist: true,
-            clear: p.hang(0.11),
-          );
-        }
-        p.bells();
-      }),
+  'cossack_squat': () => sideToSide(const Tempo(1.4, 0.3, 1.2, 0.5), (p, d, s) {
+    p.pelvis(
+      V(s * 0.34 * d, lerp(stand - 0.08, 0.48, d), -0.08 * d),
+      pitch: lerp(8.0, 34.0, d),
+      yaw: s * 10.0 * d,
+    );
+    p.spine(waist: -6.0, chest: 4.0);
+    p.head(nod: lerp(4.0, 10.0, d));
+    p.plant(s, V(s * 0.48, 0.0, 0.05), out: lerp(20.0, 35.0, d));
+    p.plant(-s, V(-s * 0.48, 0.155 * d, 0.05), out: 20.0, rise: -60.0 * d);
+    for (final a in sides) {
+      p.arm(
+        a,
+        raise: lerp(20.0, 80.0, d),
+        plane: 85.0,
+        elbow: 20.0,
+        fist: true,
+      );
+    }
+  }),
+  'reverse_lunge': () => sideToSide(const Tempo(1.2, 0.3, 1.2, 0.5), (p, d, s) {
+    final step = 1 - math.pow(1 - clampD(d, 0.0, 1.0), 3.0).toDouble();
+    p.pelvis(
+      V(0.0, lerp(stand - 0.01, 0.48, d), -0.35 * d),
+      pitch: lerp(2.0, 8.0, d),
+    );
+    p.spine(waist: -4.0, chest: 3.0);
+    p.head(nod: 4.0);
+    p.plant(s, V(s * 0.1, 0.0, 0.1), out: 5.0);
+    p.plant(
+      -s,
+      V(
+        -s * 0.1,
+        0.08 * math.sqrt(math.sin(math.pi * step)),
+        lerp(0.1, -0.77, step),
+      ),
+      out: 5 * (1 - step),
+      rise: 60.0 * step,
+      knee: lerpV(V.fwd, V.down, step),
+    );
+    for (final a in sides) {
+      p.arm(
+        a,
+        raise: 4.0,
+        plane: 30.0,
+        elbow: 5.0,
+        fist: true,
+        clear: p.hang(0.11),
+      );
+    }
+    p.bells();
+  }),
   'single_leg_glute_bridge': () => _gluteBridge(one: true),
   'crunch': () => _crunch(false),
   'sit_up': () => _crunch(true),
   'reverse_crunch': () => _legRaise(true),
   'lying_leg_raise': () => _legRaise(false),
   'bicycle_crunch': () =>
-      _sideToSide(const Tempo(0.6, 0.2, 0.6, 0.1), (p, d, s) {
+      sideToSide(const Tempo(0.6, 0.2, 0.6, 0.1), (p, d, s) {
         _onBack(p, -90.0, 28.0, 18.0);
         p.spine(waist: 28.0, chest: 18.0, twist: s * 28.0 * d);
         for (final a in sides) {
@@ -1272,7 +1276,7 @@ final Map<String, Make> bodyweight = {
         }
         _behindHead(p);
       }),
-  'dead_bug': () => _sideToSide(const Tempo(1.0, 0.4, 1.0, 0.4), (p, d, s) {
+  'dead_bug': () => sideToSide(const Tempo(1.0, 0.4, 1.0, 0.4), (p, d, s) {
     _onBack(p, -90.0, 0.0, 0.0);
     for (final a in sides) {
       p.arm(a, raise: a == s ? lerp(90.0, 170.0, d) : 90.0, plane: 90.0);
@@ -1286,28 +1290,27 @@ final Map<String, Make> bodyweight = {
       );
     }
   }),
-  'russian_twist': () =>
-      _sideToSide(const Tempo(0.6, 0.2, 0.6, 0.1), (p, d, s) {
-        p.pelvis(const V(0.0, 0.12, 0.0), pitch: -48.0);
-        p.spine(waist: 14.0, chest: 6.0, twist: s * 46.0 * d);
-        p.head(nod: 10.0, turn: s * 24.0 * d);
-        p.rest(0.0);
-        final c = p[Bone.chest];
-        final at = lerpV(
-          c.at(0.0, 0.08, 0.0) + c.z * 0.32,
-          p.hip(s) + V(s * 0.2, 0.06, 0.14),
-          0.75 * d,
-        );
-        for (final a in sides) {
-          p.grip(
-            a,
-            at + c.x * (a * 0.04),
-            c.x * a.toDouble() - c.y * 0.6,
-            -c.x * a.toDouble(),
-          );
-          p.leg(a, raise: 82.0, plane: 91.0, knee: 75.0, ankle: -20.0);
-        }
-      }),
+  'russian_twist': () => sideToSide(const Tempo(0.6, 0.2, 0.6, 0.1), (p, d, s) {
+    p.pelvis(const V(0.0, 0.12, 0.0), pitch: -48.0);
+    p.spine(waist: 14.0, chest: 6.0, twist: s * 46.0 * d);
+    p.head(nod: 10.0, turn: s * 24.0 * d);
+    p.rest(0.0);
+    final c = p[Bone.chest];
+    final at = lerpV(
+      c.at(0.0, 0.08, 0.0) + c.z * 0.32,
+      p.hip(s) + V(s * 0.2, 0.06, 0.14),
+      0.75 * d,
+    );
+    for (final a in sides) {
+      p.grip(
+        a,
+        at + c.x * (a * 0.04),
+        c.x * a.toDouble() - c.y * 0.6,
+        -c.x * a.toDouble(),
+      );
+      p.leg(a, raise: 82.0, plane: 91.0, knee: 75.0, ankle: -20.0);
+    }
+  }),
   'bird_dog': _birdDog,
   'reverse_plank': _reversePlank,
 };

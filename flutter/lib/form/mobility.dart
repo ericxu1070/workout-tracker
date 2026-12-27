@@ -727,8 +727,12 @@ final Map<String, Make> limber = {
             s,
             lerpV(back, front, t) + V.up * (0.12 * math.sin(math.pi * t)),
             out: 10 * t,
-            rise: lerp(70.0, 45.0, t),
-            knee: lerpV(V.down, V(s * 1.0, 0.4, 0.4), phase(t, 0.0, 0.4)),
+            rise: lerp(70.0, 45.0, t) + 40 * math.sin(math.pi * t),
+            knee: lerpV(
+              V(s * 0.3, -1.0, 0.0),
+              V(s * 1.0, 0.4, 0.4),
+              phase(t, 0.0, 0.5),
+            ),
           );
         }
       }),
