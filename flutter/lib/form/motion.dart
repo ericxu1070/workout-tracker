@@ -169,12 +169,13 @@ final class Motion {
       }
     }
     final views = tempo.flows ? math.max(4, tempo.period ~/ 0.5) : 4;
-    final ds = [for (var k = 0; k <= views; k++) k / views];
-    _radius = _frame(p, ds);
+    final seen = [
+      for (var k = 0; k <= 2 * views; k++) _seen(p, k / (2 * views)),
+    ];
+    _radius = _frame([for (var k = 0; k <= views; k++) seen[2 * k]]);
     final sight = Sight(_center, _radius * eyeAt);
-    for (var k = 0; k <= steps; k++) {
-      pose(p, k / steps);
-      p.framed(sight.add);
+    for (final at in seen) {
+      _each(at, sight.add);
     }
     _turning = sight.around(tilted: false);
     _tilting = sight.around(tilted: true);
@@ -386,12 +387,38 @@ final class Motion {
     return shift;
   }
 
-  double _frame(Poser p, List<double> ds) {
+  /// Where every point the camera keeps in view is at [d]: x, y and z in turn.
+  Float64List _seen(Poser p, double d) {
+    pose(p, d);
+    var most = Figure.mesh.verts;
+    for (final g in p.gear) {
+      most += g.mesh.verts;
+    }
+    final at = Float64List(3 * most);
+    var n = 0;
+    p.framed((x, y, z) {
+      at[n] = x;
+      at[n + 1] = y;
+      at[n + 2] = z;
+      n += 3;
+    });
+    return Float64List.sublistView(at, 0, n);
+  }
+
+  static void _each(
+    Float64List at,
+    void Function(double x, double y, double z) block,
+  ) {
+    for (var i = 0; i < at.length; i += 3) {
+      block(at[i], at[i + 1], at[i + 2]);
+    }
+  }
+
+  double _frame(List<Float64List> seen) {
     final lo = Float64List(3)..fillRange(0, 3, double.maxFinite);
     final hi = Float64List(3)..fillRange(0, 3, -double.maxFinite);
-    for (final d in ds) {
-      pose(p, d);
-      p.framed((x, y, z) {
+    for (final at in seen) {
+      _each(at, (x, y, z) {
         lo[0] = math.min(lo[0], x);
         hi[0] = math.max(hi[0], x);
         lo[1] = math.min(lo[1], y);
@@ -404,9 +431,8 @@ final class Motion {
       _center[k] = (lo[k] + hi[k]) / 2;
     }
     var far = 0.0;
-    for (final d in ds) {
-      pose(p, d);
-      p.framed((x, y, z) {
+    for (final at in seen) {
+      _each(at, (x, y, z) {
         far = math.max(
           far,
           math.sqrt(
