@@ -287,6 +287,9 @@ final class Prefs {
   bool get bodyFemale => _get(_p, 'body_female', false);
   set bodyFemale(bool v) => _set(_p, 'body_female', v);
 
+  /// The gender chosen by hand; null while [bodyFemale] is only the default.
+  bool? get bodyFemaleSet => _get<bool?>(_p, 'body_female', null);
+
   int? get birthYear => switch (_get(_p, 'birth_year', 0)) {
     final y when y > 0 => y,
     _ => null,
@@ -295,6 +298,9 @@ final class Prefs {
 
   String get bodyBuild => _get(_p, 'body_build', 'athletic');
   set bodyBuild(String v) => _set(_p, 'body_build', v);
+
+  /// The build chosen by hand; null while [bodyBuild] is only the default.
+  String? get bodyBuildSet => _get<String?>(_p, 'body_build', null);
 
   /// What the user trains for, a `BodyGoal` id; null until chosen.
   String? get bodyGoal => switch (_get(_p, 'body_goal', '')) {

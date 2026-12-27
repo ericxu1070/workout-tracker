@@ -277,6 +277,31 @@ void main() {
     expect(prefs.profileBody, isTrue);
   });
 
+  testWidgets('profile.body: what was chosen in Settings is chosen here, and '
+      'only that', (tester) async {
+    final host = settings.Host(build: []);
+    final model = host.model..changeSettings((p) => p.bodyFemale = true);
+    Future<List<String>> chosen() async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        settings.app(host, page: (_) => ProfileBodyPage(model: model)),
+      );
+      await settings.settle(tester);
+      return [
+        for (final row in tester.widgetList<CheckRow>(find.byType(CheckRow)))
+          if (row.on) row.text,
+      ];
+    }
+
+    PillButton save() => tester.widget(find.widgetWithText(PillButton, 'Save'));
+    expect(await chosen(), ['Female']);
+    expect(save().enabled, isFalse);
+    model.changeSettings((p) => p.bodyBuild = 'bodybuilder');
+    expect(await chosen(), ['Female', 'Bodybuilder']);
+    expect(Figure.shape, 'female-bodybuilder');
+    expect(save().enabled, isTrue);
+  });
+
   test('onboarding.measure: the step log keeps the newest lines beside the '
       'log, up to its cap', () async {
     final dir = await Directory.systemTemp.createTemp('steps');
