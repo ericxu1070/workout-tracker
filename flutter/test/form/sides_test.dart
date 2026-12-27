@@ -162,6 +162,7 @@ void main() {
       'lunge': 'works the front and the back leg',
       'chest_fly': 'only its stance is staggered',
       'cable_overhead_tricep_extension': 'only its stance is staggered',
+      'cable_rear_delt_fly': 'crosses one arm over the other',
       'farmers_carry': 'walks, one foot ahead of the other',
       'mountain_climber': 'drives each knee in turn',
       'cossack_squat': 'squats over each leg in turn',

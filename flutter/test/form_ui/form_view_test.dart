@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -103,6 +105,33 @@ void main() {
     final lit = await shot(tester);
     expect(off(plain, here), greaterThan(0.002));
     expect(off(lit, here), lessThan(0.001));
+  });
+
+  testWidgets('a kept still built before its body is read lights once it is, '
+      'and so does every later view of its focus', (tester) async {
+    final was = Figure.shape;
+    Figure.shape = 'female-normal';
+    Motions.apart = true;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final read = Completer<ByteData>();
+    messenger.setMockMessageHandler('flutter/assets', (_) => read.future);
+    addTearDown(() {
+      messenger.setMockMessageHandler('flutter/assets', null);
+      Figure.shape = was;
+      Motions.apart = false;
+    });
+    final focus = Focus(0.3, stretchFocus['hips_pigeon']!.spots);
+    await tester.pumpWidget(
+      host(FormView('jump_squat', still: 1, keep: true, focus: () => focus)),
+    );
+    read.complete(
+      ByteData.sublistView(
+        File('assets/form/figure-female-normal.bin').readAsBytesSync(),
+      ),
+    );
+    await figureReady(tester, 'jump_squat');
+    await tester.runAsync(() => focus.weigh(Figure.shape));
+    expect(focus.weighed(Figure.shape), isTrue);
   });
 
   testWidgets('a vertical drag on the figure tilts it and leaves the list '
