@@ -34,13 +34,13 @@ enum ShrinkPhoto {
     }
     let upright = try decode(photo, longest: long, name: source.lastPathComponent)
     let exif = about[kCGImagePropertyExifDictionary] as? [CFString: Any] ?? [:]
-    let times =
+    let exifTimes =
       taken.map { times($0, offset) }
       ?? exif.filter { $0.key == kCGImagePropertyExifDateTimeOriginal || $0.key == kCGImagePropertyExifOffsetTimeOriginal }
     var properties: [CFString: Any] = [
       kCGImageDestinationLossyCompressionQuality: quality,
       kCGImagePropertyOrientation: 1,
-      kCGImagePropertyExifDictionary: times,
+      kCGImagePropertyExifDictionary: exifTimes,
     ]
     if let taken {
       properties[kCGImagePropertyTIFFDictionary] = [kCGImagePropertyTIFFDateTime: taken]
