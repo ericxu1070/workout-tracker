@@ -135,7 +135,7 @@ CupPoint _lerp(CupPoint a, CupPoint b, double f) =>
 
 /// The outline of the vessel for [cupMl], 20 points, morphed between the two
 /// keyframes around it.
-List<CupPoint> interpolatePoints(int cupMl) {
+List<CupPoint> interpolatePoints(num cupMl) {
   final size = cupMl.clamp(100, 1000);
   for (var i = 0; i < keyframeSizes.length - 1; i++) {
     final s0 = keyframeSizes[i];
@@ -167,12 +167,19 @@ List<CupPoint> interpolatePoints(int cupMl) {
   return keyframes.last;
 }
 
-String vesselName(int cupMl) => cupMl <= 175
-    ? 'Espresso cup'
+const _names = ['Espresso cup', 'Tumbler', 'Tall glass', 'Bottle', 'Jug'];
+
+int _vessel(int cupMl) => cupMl <= 175
+    ? 0
     : cupMl <= 425
-    ? 'Tumbler'
+    ? 1
     : cupMl <= 650
-    ? 'Tall glass'
+    ? 2
     : cupMl <= 875
-    ? 'Bottle'
-    : 'Jug';
+    ? 3
+    : 4;
+
+String vesselName(int cupMl) => _names[_vessel(cupMl)];
+
+/// The size of the [keyframes] vessel that [cupMl] is named after.
+int vesselSize(int cupMl) => keyframeSizes[_vessel(cupMl)];
