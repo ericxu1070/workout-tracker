@@ -11,7 +11,7 @@ A tag builds and publishes an Android release. There is no iOS release.
    git tag v4.2.0 origin/main && git push origin v4.2.0
    ```
 
-`.github/workflows/release.yml` then builds the signed APK, checks its app ID and key against `flutter/app.properties`, and publishes a GitHub Release. In this repo it first checks the four [server values](#use-your-own-server).
+`.github/workflows/release.yml` then builds the signed APK, checks its app ID and key against `flutter/app.properties`, and publishes a GitHub Release. In this repo, `tools/check-server.sh` first checks the four [server values](#use-your-own-server): each must have the right form, and the server must accept the key. A wrong value stops the release. A fork skips this check.
 
 ## Keep the signing key
 
@@ -37,7 +37,7 @@ A fork is its own app, with its own ID, name, signing key and, if you want accou
    |---|---|
    | `APP_ID` | The app ID on Android |
    | `IOS_APP_ID` | The app ID on iOS |
-   | `APP_NAME` | The name under the icon |
+   | `APP_NAME` | The name under the icon, in the app's own texts and in the release's title |
    | `APK_NAME` | The start of the release file's name |
    | `RELEASE_CERT_SHA256` | Your key's SHA-256 fingerprint, in lowercase without colons. `apksigner verify --print-certs <apk>` prints it for an APK signed with your key. |
 

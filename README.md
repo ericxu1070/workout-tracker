@@ -45,7 +45,7 @@ There are two ways to give Repsilon your own training plan, which the app calls 
 
 ### Import a plan
 
-Importing needs a version newer than 4.1.1.
+Plan import is not in v4.1.1. It needs a newer release, or [your own build](#build).
 
 1. Give this prompt to any AI agent that can open links:
 
@@ -55,11 +55,12 @@ Importing needs a version newer than 4.1.1.
    then write my plan as a JSON file in that format.
    ```
 
-2. Save the file on your phone.
+2. Save the file on your phone. Its name must end in `.json` or `.txt`.
 3. In the app, open **Settings**, **Program**, **New program**, **Import a plan**, and pick the file.
 4. Check the plan, then tap **Save program**.
+5. Pick your new program on the **Program** page. Until then, the app keeps the one you had.
 
-The [plan file format](docs/plan-format.md) lists every field and exercise ID, so you can also write the file by hand.
+A file can be up to 64 KB, with 1 to 7 workouts and about 150 exercises in all. If it names weekdays, it must name one for each workout. The [plan file format](docs/plan-format.md) lists every field and exercise ID, so you can also write the file by hand.
 
 ### Fork the app
 
