@@ -105,19 +105,28 @@ void main() {
   setUpAll(loadBodies);
 
   for (final id in [
+    'archer_pull_up',
+    'assisted_pull_up',
     'barbell_row',
     'barbell_shrug',
     'chest_supported_row',
+    'chin_up',
     'elevated_pike_push_up',
+    'l_sit_pull_up',
     'lat_pulldown',
     'lats_rack_lean',
     'mountain_climber',
+    'negative_pull_up',
+    'one_arm_pull_up',
     'pendlay_row',
     'pike_push_up',
+    'pull_up',
     'rear_delt_fly',
     'reverse_pec_deck',
+    'scapular_pull_up',
     'shoulders_backbend',
     'shrug',
+    'straight_arm_pulldown',
     'tricep_kickback',
     'upper_back_cat',
     'upper_back_eagle',
@@ -128,6 +137,31 @@ void main() {
         for (final d in [0.0, 0.5, 1.0]) {
           expect(hidden(id, body, d, yaw), lessThan(0.1), reason: '$body $d');
         }
+      }
+    });
+  }
+
+  for (final (yaw, ids) in [
+    (
+      145,
+      [
+        'archer_pull_up',
+        'barbell_shrug',
+        'chin_up',
+        'lat_pulldown',
+        'negative_pull_up',
+        'one_arm_pull_up',
+        'pull_up',
+        'scapular_pull_up',
+        'shrug',
+      ],
+    ),
+    (-140, ['l_sit_pull_up']),
+    (-145, ['straight_arm_pulldown']),
+  ]) {
+    test('the moves for the back start from behind, at $yaw', () {
+      for (final id in ids) {
+        expect(Motions.of(id).yaw, yaw, reason: id);
       }
     });
   }
