@@ -5,8 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A file picker that answers [next]: a file's text or bytes, null when the
-/// user picks none, or an
-/// [Error] or other failure it throws.
+/// user picks none, or a failure it throws.
 final class FakePicker extends FileSelectorPlatform {
   FakePicker(this.next) {
     final before = FileSelectorPlatform.instance;
