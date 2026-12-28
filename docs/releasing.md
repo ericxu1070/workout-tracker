@@ -8,7 +8,7 @@ A tag builds and publishes an Android release. There is no iOS release.
 2. Push a tag that starts with `v`, on the commit to release:
 
    ```bash
-   git tag v4.1.0 origin/main && git push origin v4.1.0
+   git tag v4.2.0 origin/main && git push origin v4.2.0
    ```
 
 `.github/workflows/release.yml` then builds the signed APK, checks its app ID and key against `flutter/app.properties`, and publishes a GitHub Release. In this repo it first checks the four [server values](#use-your-own-server).

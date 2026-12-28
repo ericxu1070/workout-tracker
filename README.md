@@ -30,7 +30,7 @@ There is no App Store release. To use Repsilon on an iPhone, [build it](#build) 
 - **Progress.** See each week and month, your sets by muscle group, and how your lifts rank against powerlifting meet results.
 - **Your data.** Your log is a file on your phone. Signing in is optional, and adds a backup and friends.
 
-Weights are in pounds. The app does not have kilograms yet.
+Weights are in pounds. The app does not have kilograms.
 
 <p align="center">
   <a href="docs/screens.md"><img src="docs/images/themes/dark-pine.webp" width="150" alt="Home: the next workout with its lifts, and Start workout"></a>
@@ -50,7 +50,9 @@ Importing needs a version newer than 4.1.1.
 1. Give this prompt to any AI agent that can open links:
 
    ```text
-   Read https://github.com/ericxu1070/workout-tracker/blob/main/docs/plan-format.md. Ask me about my goals, training days and equipment, then write my plan as a JSON file in that format.
+   Read https://github.com/ericxu1070/workout-tracker/blob/main/docs/plan-format.md
+   Ask me about my goals, training days and equipment,
+   then write my plan as a JSON file in that format.
    ```
 
 2. Save the file on your phone.
@@ -73,7 +75,9 @@ Change anything: the plans, the exercises, the screens, the colors.
 2. Open the folder in a coding agent and paste this prompt:
 
    ```text
-   Read AGENTS.md. Ask me about my goals, training days and equipment, then add my plan and run the checks.
+   Read AGENTS.md.
+   Ask me about my goals, training days and equipment,
+   then add my plan and run the checks.
    ```
 
 3. [Build it](#build) and run it on your phone.
