@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# iOS CI on my Mac: builds each new head of my own pull requests and posts the result as the `ios (rackmini)` status.
+# There is no GitHub runner on the Mac, because this repo is public and a fork's workflow could then run its code there.
+#   mac-ci install       copy this script out of the checkout and start it at login (run again after a change here)
+#   mac-ci watch         what the login job runs
+#   mac-ci run <pr>      build one pull request now
+set -uo pipefail
+OWNER=ericxu1070 REPO=$OWNER/workout-tracker CONTEXT='ios (rackmini)'
+home=${MAC_CI_HOME:-$HOME/.local/state/mac-ci} wt=$home/repo logs=$home/logs label=com.exu23.mac-ci
+fleet=$HOME/.claude/skills/fleet-devices/scripts/fleet-device
+
+status() { gh api "repos/$REPO/statuses/$1" -f state="$2" -f context="$CONTEXT" -f description="${3:0:140}" >/dev/null; }
+
+# Prints the head of a pull request that may run here: open, from a branch of this repo, opened by me.
+allowed_head() {
+  gh api "repos/$REPO/pulls/$1" --jq "select(.state == \"open\" and .head.repo.full_name == \"$REPO\" and .user.login == \"$OWNER\") | .head.sha"
+}
+
+# In $wt/flutter, with the Flutter version that pubspec.yaml names.
+flutter_() { timeout 1200 mise x "flutter@$(sed -n 's/^  flutter: *//p' pubspec.yaml)" -- flutter "$@"; }
+build() { flutter_ pub get && "$fleet" build -- "$0" flutter build ios --simulator --debug; }
+swift_tests() {  # 75: no simulator was free
+  local udid rc
+  udid=$("$fleet" acquire ios --name mac-ci --timeout 1200) || return 75
+  timeout 1200 xcodebuild test -quiet -workspace ios/Runner.xcworkspace -scheme Runner -destination "id=$udid"; rc=$?
+  "$fleet" release --name mac-ci
+  return $rc
+}
+
+check() {  # check <pr>
+  local pr=$1 sha base log s=$SECONDS what='simulator build'
+  sha=$(allowed_head "$pr") || return
+  [ -n "$sha" ] || { echo "PR $pr: not an open pull request of mine from this repo, skipped"; return 0; }
+  log=$logs/$pr-${sha:0:8}.log
+  git -C "$wt" fetch -q origin main "$sha" || return
+  base=$(git -C "$wt" merge-base origin/main "$sha")
+  if git -C "$wt" diff --quiet "$base" "$sha" -- flutter .github/workflows/ios.yml; then echo "PR $pr: nothing for iOS"; return 0; fi
+  status "$sha" pending 'building'
+  # Like GitHub: the head merged into main. Ignored files stay, so Xcode builds only what changed.
+  git -C "$wt" checkout -qf --detach origin/main && git -C "$wt" clean -qfd
+  if ! git -C "$wt" -c user.name=ci -c user.email=ci@localhost merge -q --no-edit "$sha" > "$log" 2>&1; then
+    git -C "$wt" merge --abort; status "$sha" failure 'conflicts with main'; return 0
+  fi
+  cd "$wt/flutter" || return
+  # A failure counts only from a clean build, because old build files can cause one.
+  if ! build >> "$log" 2>&1 && ! { flutter_ clean; build; } >> "$log" 2>&1; then
+    status "$sha" failure "build failed, log on rackmini: ${log/#$HOME/\~}"; echo "PR $pr ${sha:0:8}: build failed"; return 0
+  fi
+  if ! git diff --quiet "$base" "$sha" -- ios ../.github/workflows/ios.yml; then
+    what+=' and Swift tests'
+    swift_tests >> "$log" 2>&1
+    case $? in
+      0) ;;
+      75) status "$sha" error 'no simulator was free on rackmini'; return 1 ;;
+      *) status "$sha" failure "Swift tests failed, log on rackmini: ${log/#$HOME/\~}"; echo "PR $pr ${sha:0:8}: Swift tests failed"; return 0 ;;
+    esac
+  fi
+  status "$sha" success "$what passed in $((SECONDS - s)) s"
+  echo "PR $pr ${sha:0:8}: $what passed in $((SECONDS - s)) s"
+}
+
+watch() {
+  local seen=$home/seen now ref pr n
+  # `git ls-remote` does not count toward the API limit, so it can ask often.
+  while sleep 5; do
+    now=$(git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 2>/dev/null) && [ -n "$now" ] || continue
+    [ -e "$seen" ] || echo "$now" > "$seen"  # first start: old pull requests are not built
+    while read -r ref; do
+      pr=${ref#*refs/pull/} pr=${pr%/head}
+      # Tried again on the next turn when GitHub or the network failed, at most 3 times.
+      for n in 1 2 3; do ( check "$pr" ) </dev/null && break; sleep 5; done
+      echo "$ref" >> "$seen"
+    done < <(grep -vxFf "$seen" <<<"$now")
+    find "$logs" -name '*.log' -mtime +14 -delete
+  done
+}
+
+install() {
+  local plist=$HOME/Library/LaunchAgents/$label.plist
+  command cp "$0" "$home/mac-ci" && chmod +x "$home/mac-ci"
+  cat > "$plist" <<P
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>$label</string>
+<key>ProgramArguments</key><array><string>$(command -v bash)</string><string>$home/mac-ci</string><string>watch</string></array>
+<key>EnvironmentVariables</key><dict><key>PATH</key><string>$PATH</string><key>LANG</key><string>en_US.UTF-8</string></dict>
+<key>RunAtLoad</key><true/><key>KeepAlive</key><true/>
+<key>StandardOutPath</key><string>$home/watch.log</string><key>StandardErrorPath</key><string>$home/watch.log</string>
+</dict></plist>
+P
+  launchctl bootout "gui/$UID/$label" 2>/dev/null; launchctl bootstrap "gui/$UID" "$plist" && echo "started, log: $home/watch.log"
+}
+
+mkdir -p "$logs"
+[ -d "$wt" ] || git clone -q "https://github.com/$REPO" "$wt" || exit
+case ${1:-} in
+  install) install ;;
+  watch) watch ;;
+  run) check "$2" ;;
+  flutter) shift; flutter_ "$@" ;;  # for fleet-device, which runs a command and not a function
+  *) sed -n 2,6p "$0"; exit 2 ;;
+esac
