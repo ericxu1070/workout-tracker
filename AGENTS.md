@@ -27,7 +27,7 @@ Program('machine_cable', 'Machines and cables', [
 - List the exercise IDs for one kind of equipment instead of reading the catalog:
   `perl -0777 -ne 'print "$1 " while /Move\(\s*.(\w+).,(?:(?!Move).)*?Equipment\.dumbbell/gs' flutter/lib/engine/programs.dart`
 - Cover chest, back, shoulders, arms and legs across the days, as every preset does.
-- Check it: `tools/check.sh test/engine/presets_test.dart test/settings_ui/day_focus_test.dart test/settings_ui/builder_test.dart test/onboarding`
+- Check it: `tools/check.sh test/engine test/settings_ui test/onboarding`. These are the tests a new plan can break most easily; CI runs them all.
 
 ## Set up and check
 
