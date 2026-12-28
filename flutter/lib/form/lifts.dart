@@ -197,7 +197,7 @@ Motion _atBar(
   Tempo tempo,
   double grip,
   void Function(Poser p, double d) pose,
-) => Motion(tempo, balance: true, (p, d) {
+) => Motion(tempo, balance: true, yaw: 145, (p, d) {
   p.standTall(2.0);
   pose(p, d);
   final bar = _atThighs(p, grip);

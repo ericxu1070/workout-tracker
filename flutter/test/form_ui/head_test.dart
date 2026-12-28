@@ -106,8 +106,10 @@ void main() {
 
   for (final id in [
     'barbell_row',
+    'barbell_shrug',
     'chest_supported_row',
     'elevated_pike_push_up',
+    'lat_pulldown',
     'lats_rack_lean',
     'mountain_climber',
     'pendlay_row',
@@ -115,6 +117,7 @@ void main() {
     'rear_delt_fly',
     'reverse_pec_deck',
     'shoulders_backbend',
+    'shrug',
     'tricep_kickback',
     'upper_back_cat',
     'upper_back_eagle',
