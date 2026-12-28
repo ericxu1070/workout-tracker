@@ -10,6 +10,7 @@ Repsilon is a Flutter app (Android and iOS) for lifting, cardio, stretching, bod
 | Add an exercise | `Catalog.added` in `flutter/lib/engine/programs.dart`, its muscles in `flutter/lib/log/muscles.dart`, its text in `flutter/lib/exercises/descriptions.dart`, its figure in `flutter/lib/form/accessories.dart` (a hold: `holds.dart`), and for a bodyweight one its load in `flutter/lib/log/load.dart` |
 | Add a screen | a file in its feature's folder in `flutter/lib/`, opened from `flutter/lib/app/pages.dart` (settings pages: `flutter/lib/settings_ui/settings_nav.dart`), and a layout test like `flutter/test/home/fit_test.dart` |
 | Change a color | `Palettes` and `Tint` in `flutter/lib/ui/theme.dart` |
+| Change the app's name or ID | `flutter/app.properties`, which the Android and iOS builds and the release read (a fork: "Fork" in `README.md`) |
 
 ## Add a plan
 
@@ -24,9 +25,9 @@ Program('machine-cable', 'Machines and cables', [
 ```
 
 - The plan's ID has a hyphen: without one it could hide a program the user made with the same name.
-- `_day` gives each exercise 3 sets of 12, 10, then 8 reps as the weight rises. For other sets and reps, use `ProgramDay` with `Slot(id, Tier.custom, Wave(3, [8, 8, 8]), RepsPlan(12, 5))`: 3 sets of 8, up to 12 reps, then 5 lb more.
-- List the exercise IDs for one kind of equipment instead of reading the catalog:
-  `perl -0777 -ne 'print "$1 " while /Move\(\s*.(\w+).,(?:(?!Move).)*?Equipment\.dumbbell/gs' flutter/lib/engine/programs.dart`
+- `_day` gives each exercise 3 sets of 12 one workout, 3 of 10 the next, then 3 of 8, heavier each time; the app calls these weeks. For other sets and reps, use `ProgramDay` with `Slot(id, Tier.custom, Wave(3, [8, 8, 8]), RepsPlan(12, 5))`: 3 sets of 8, up to 12 reps, then 5 lb more. A user can swap such an exercise during a workout, but not take it out of the plan's day.
+- List the exercise IDs by equipment instead of reading the catalog (`bodyweight` is every exercise with no `equipment`):
+  `perl -0777 -ne 'while (/Move\(\s*.(\w+).,(.*?)\),?\n/gs) { $i = $1; $e = $2 =~ /Equipment\.(\w+)/ ? $1 : "bodyweight"; $h{$e} .= " $i" } print "$_:$h{$_}\n" for sort keys %h' flutter/lib/engine/programs.dart`
 - Cover chest, back, shoulders, arms and legs across the days, as every preset does.
 - Check it: `tools/check.sh test/engine test/settings_ui test/onboarding`. These are the tests a new plan can break most easily; CI runs them all.
 
