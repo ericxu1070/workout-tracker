@@ -7,17 +7,27 @@ on:
 permissions:
   contents: write
 
-env:
-  RELEASE_CERT_SHA256: 6d42d94bc60939ecc83ba245b259215d4320315877333b7bbd3acc9c6d533a2e
-
 jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ vars.SUPABASE_KEY }}
+      GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: App ID, names and key fingerprint
+        run: cat flutter/app.properties >> "$GITHUB_ENV"
+      - name: The official app has its server
+        if: github.repository == 'ericxu1070/workout-tracker'
+        run: |
+          for name in SUPABASE_URL SUPABASE_KEY GOOGLE_CLIENT_ID GOOGLE_IOS_CLIENT_ID; do
+            [ -n "${!name}" ] || { echo "::error::The repository variable $name is missing or empty."; exit 1; }
+          done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -41,11 +51,13 @@ jobs:
           mkdir -p ~/.gradle/init.d && cp tools/gradle-mirror.init.gradle ~/.gradle/init.d/
           cd flutter
           flutter pub get
-          flutter build apk --release
+          flutter build apk --release --dart-define=VERSION_NAME="$VERSION_NAME" \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" --dart-define=SUPABASE_KEY="$SUPABASE_KEY" \
+            --dart-define=GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" --dart-define=GOOGLE_IOS_CLIENT_ID="$GOOGLE_IOS_CLIENT_ID"
           rm "$RELEASE_KEYSTORE"
-          mv build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/plateline-$GITHUB_REF_NAME.apk"
+          mv build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/$APK_NAME-$GITHUB_REF_NAME.apk"
       - name: Same package and key as every earlier release
-        run: tools/release-cert.sh "plateline-$GITHUB_REF_NAME.apk" dev.gzclp.tracker
+        run: tools/release-cert.sh "$APK_NAME-$GITHUB_REF_NAME.apk" "$APP_ID"
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
@@ -54,6 +66,6 @@ jobs:
           notes="docs/release-notes/$GITHUB_REF_NAME.md"
           if [ ! -f "$notes" ]; then
             notes="$RUNNER_TEMP/notes.md"
-            echo "Repsilon $GITHUB_REF_NAME" > "$notes"
+            echo "$APP_NAME $GITHUB_REF_NAME" > "$notes"
           fi
-          gh release create "$GITHUB_REF_NAME" "plateline-$GITHUB_REF_NAME.apk" --repo "$REPO" --title "Repsilon $GITHUB_REF_NAME" --notes-file "$notes"
+          gh release create "$GITHUB_REF_NAME" "$APK_NAME-$GITHUB_REF_NAME.apk" --repo "$REPO" --title "$APP_NAME $GITHUB_REF_NAME" --notes-file "$notes"

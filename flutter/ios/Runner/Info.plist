@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Repsilon</string>
+	<string>$(APP_NAME)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -33,7 +33,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save video adds the timelapse of your progress photos to Photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Repsilon keeps your meal and progress photos in its own albums in Photos, and shows them from there.</string>
+	<string>$(APP_NAME) keeps your meal and progress photos in its own albums in Photos, and shows them from there.</string>
 	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
 	<true/>
 	<key>NSSupportsLiveActivities</key>

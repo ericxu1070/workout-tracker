@@ -12,16 +12,12 @@ import '../log/time.dart';
 import '../settings_ui/body_goal.dart';
 import 'play_log.dart';
 
-/// The builds that offer the play history: the debug and playtest
-/// builds, never `dev.gzclp.tracker`, `dev.gzclp.tracker.flutter` or
-/// `dev.gzclp.repsilon`.
-const playDataPackages = {
-  'dev.gzclp.tracker.debug',
-  'dev.gzclp.tracker.playtest',
-  'dev.gzclp.repsilon.debug',
-};
-
-bool playDataAllowed(String? package) => playDataPackages.contains(package);
+/// Whether the build [package] offers the play history: only a debug or
+/// playtest build, whose ID ends as `build.gradle.kts` and the Xcode project
+/// end it, whatever the app's ID is.
+bool playDataAllowed(String? package) =>
+    package != null &&
+    (package.endsWith('.debug') || package.endsWith('.playtest'));
 
 /// The made-up gym passes the play history adds.
 const playPasses = <GymPass>[
