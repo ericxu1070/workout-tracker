@@ -335,7 +335,10 @@ final Map<String, Make> accessories = {
         p.dumbbell(c + const V(0.0, -0.012, 0.0), V.up, 0.07);
         p.carry(0.15, c);
       }),
-  'lat_pulldown': () => Motion(const Tempo(1.0, 0.3, 1.8, 0.6), (p, d) {
+  'lat_pulldown': () => Motion(const Tempo(1.0, 0.3, 1.8, 0.6), yaw: 145, (
+    p,
+    d,
+  ) {
     p.shoulders(up: 0.03 * (1 - d), fwd: -0.03 * d);
     final lean = lerp(10.0, 18.0, d) * deg;
     const hip = V(0.0, 0.58, 0.0);

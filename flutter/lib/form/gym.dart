@@ -526,22 +526,23 @@ final Map<String, Make> gym = {
         );
         p.tower(0.0, 1.25, const V(0.0, 2.1, 1.15), mid);
       }),
-  'shrug': () => Motion(const Tempo(0.8, 0.6, 1.2, 0.6), balance: true, (p, d) {
-    p.standTall(2.0);
-    p.shoulders(up: lerp(-0.01, 0.05, d));
-    for (final s in sides) {
-      p.arm(
-        s,
-        raise: 4.0,
-        plane: 30.0,
-        elbow: 5.0,
-        fist: true,
-        clear: p.hang(0.06),
-      );
-    }
-    p.bells();
-    p.carry(0.3, (p.hand(l) + p.hand(r)) * 0.5);
-  }),
+  'shrug': () =>
+      Motion(const Tempo(0.8, 0.6, 1.2, 0.6), balance: true, yaw: 145, (p, d) {
+        p.standTall(2.0);
+        p.shoulders(up: lerp(-0.01, 0.05, d));
+        for (final s in sides) {
+          p.arm(
+            s,
+            raise: 4.0,
+            plane: 30.0,
+            elbow: 5.0,
+            fist: true,
+            clear: p.hang(0.06),
+          );
+        }
+        p.bells();
+        p.carry(0.3, (p.hand(l) + p.hand(r)) * 0.5);
+      }),
   'preacher_curl': () => Motion(const Tempo(1.0, 0.3, 2.0, 0.6), (p, d) {
     _seated(p, lean: 4.0, pad: false);
     const slope = 30.0 * deg;
