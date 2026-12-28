@@ -267,17 +267,21 @@ FoodKit deviceFoods(Directory dir, Gallery? gallery) {
 }
 
 /// The account over [model]'s log, as `AppModel.kt` makes it: its backup
-/// reads the log, and a restore replaces it.
-AccountModel accountOf(AppModel model, PrefStore prefs, Transport send) =>
-    AccountModel(
-      prefs: prefs,
-      api: Supabase(Project.url, Project.key, send),
-      bytes: model.bytes,
-      state: () => model.state,
-      restoreLog: model.restoreText,
-      now: model.now,
-      offsetOf: model.offsetOf,
-    );
+/// reads the log, and a restore replaces it. A build without a server is
+/// signed out over an empty store, so a session kept in [prefs] stays there
+/// and nothing is sent.
+AccountModel accountOf(AppModel model, PrefStore prefs, Transport send) {
+  final project = Project.current;
+  return AccountModel(
+    prefs: project.exists ? prefs : MemoryStore(),
+    api: Supabase(project.url, project.key, send),
+    bytes: model.bytes,
+    state: () => model.state,
+    restoreLog: model.restoreText,
+    now: model.now,
+    offsetOf: model.offsetOf,
+  );
+}
 
 /// `Network.kt`'s channel: `available` each time a default network does.
 const networkChannel = MethodChannel('dev.gzclp.tracker/network');

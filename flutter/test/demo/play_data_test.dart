@@ -46,7 +46,11 @@ void main() {
       'dev.gzclp.tracker.flutter': false,
       'dev.gzclp.tracker.debug': true,
       'dev.gzclp.tracker.playtest': true,
-      'dev.gzclp.tracker.playtest.debug': false,
+      'dev.gzclp.repsilon': false,
+      'dev.gzclp.repsilon.debug': true,
+      'org.example.lifts': false,
+      'org.example.lifts.debug': true,
+      'org.example.lifts.playtest': true,
       null: false,
     };
 
@@ -60,7 +64,14 @@ void main() {
         'its own', () {
       expect(galleryRootOf('dev.gzclp.tracker'), 'Pictures/Repsilon');
       expect(galleryRootOf('dev.gzclp.tracker.flutter'), 'Pictures/Repsilon');
-      for (final id in builds.keys.where((id) => playDataAllowed(id))) {
+      expect(galleryRootOf('org.example.lifts'), 'Pictures/org.example.lifts');
+      expect(
+        galleryRootOf('org.example.lifts.debug'),
+        'Pictures/org.example.lifts.debug',
+      );
+      for (final id in builds.keys.where(
+        (id) => playDataAllowed(id) && id!.startsWith('dev.gzclp.'),
+      )) {
         expect(galleryRootOf(id), 'Pictures/Repsilon Playtest');
         expect(
           Gallery(filesChannel, galleryRootOf(id)).meals,
