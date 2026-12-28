@@ -3,6 +3,20 @@ import 'package:repsilon/engine/cycle.dart';
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/programs.dart';
 
+/// The plans from before the hyphen rule in [problems]; do not add to them.
+const _shipped = {
+  'gzclp',
+  'bbr',
+  'wendler',
+  'wendler_bbb',
+  'bro',
+  'ppl',
+  'upper_lower',
+  'full_body',
+  'chest_back_legs',
+  'chest_back_arms_legs',
+};
+
 /// Everything wrong with [programs], a line each, naming the plan, its day
 /// and the wrong value.
 List<String> problems(List<Program> programs) {
@@ -12,6 +26,11 @@ List<String> problems(List<Program> programs) {
   for (final p in programs) {
     final plan = 'Plan "${p.name}" (${p.id})';
     if (p.id.trim().isEmpty) out.add('$plan: blank program ID');
+    // A user's own program gets an ID of letters, digits and underscores from
+    // its name, and a preset with the same ID would hide it.
+    if (!_shipped.contains(p.id) && !p.id.contains('-')) {
+      out.add('$plan: program ID "${p.id}" needs a hyphen, as in "my-plan"');
+    }
     if (p.name.trim().isEmpty) out.add('$plan: blank name');
     if (!ids.add(p.id)) out.add('$plan: program ID "${p.id}" is used twice');
     if (p.days.isEmpty) out.add('$plan: no days');
@@ -54,6 +73,10 @@ List<String> problems(List<Program> programs) {
 }
 
 void main() {
+  test('no shipped plan ID is gone', () {
+    expect({for (final p in Programs.all) p.id}, containsAll(_shipped));
+  });
+
   test('every preset plan is valid', () {
     final bad = problems(Programs.all);
     expect(bad, isEmpty, reason: bad.join('\n'));
@@ -75,6 +98,7 @@ void main() {
       'Plan "Broken" (x), day "a", "ohp": its progression is not valid',
       'Plan "Broken" (x), day "a": day ID "a" is used twice',
       'Plan "Broken" (x), day "a": no exercises',
+      'Plan "Broken" (x): program ID "x" needs a hyphen, as in "my-plan"',
       'Plan "Broken" (x): program ID "x" is used twice',
     });
   });

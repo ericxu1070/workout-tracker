@@ -16,13 +16,14 @@ Repsilon is a Flutter app (Android and iOS) for lifting, cardio, stretching, bod
 Append this to `Programs.all`:
 
 ```dart
-Program('machine_cable', 'Machines and cables', [
+Program('machine-cable', 'Machines and cables', [
   _day('a', 'Full body A', ['leg_press', 'machine_chest_press', 'machine_row']),
   _day('b', 'Full body B', ['leg_curl', 'machine_shoulder_press', 'cable_curl']),
   _day('c', 'Full body C', ['hack_squat', 'lat_pulldown', 'tricep_pushdown']),
 ]),
 ```
 
+- The plan's ID has a hyphen: without one it could hide a program the user made with the same name.
 - `_day` gives each exercise 3 sets of 12, 10, then 8 reps as the weight rises. For other sets and reps, use `ProgramDay` with `Slot(id, Tier.custom, Wave(3, [8, 8, 8]), RepsPlan(12, 5))`: 3 sets of 8, up to 12 reps, then 5 lb more.
 - List the exercise IDs for one kind of equipment instead of reading the catalog:
   `perl -0777 -ne 'print "$1 " while /Move\(\s*.(\w+).,(?:(?!Move).)*?Equipment\.dumbbell/gs' flutter/lib/engine/programs.dart`
