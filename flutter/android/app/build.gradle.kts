@@ -1,7 +1,12 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val appProperties = Properties().apply { rootProject.file("../app.properties").inputStream().use(::load) }
+val appName: String = appProperties.getProperty("APP_NAME")
 
 android {
     namespace = "dev.gzclp.tracker"
@@ -14,14 +19,14 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.gzclp.tracker"
+        applicationId = appProperties.getProperty("APP_ID")
 
         minSdk = 31
         targetSdk = flutter.targetSdkVersion
 
         versionCode = 100_000 + (System.getenv("VERSION_CODE")?.toInt() ?: 2)
         versionName = System.getenv("VERSION_NAME") ?: flutter.versionName
-        manifestPlaceholders["appLabel"] = "Repsilon"
+        manifestPlaceholders["appLabel"] = appName
         // Flutter's plugin has already added its three processor types.
         ndk {
             abiFilters.clear()
@@ -43,12 +48,12 @@ android {
     val playtest = project.hasProperty("gzclpPlaytest")
     buildTypes.getByName("debug") {
         applicationIdSuffix = if (playtest) ".playtest" else ".debug"
-        manifestPlaceholders["appLabel"] = if (playtest) "Repsilon Playtest" else "Repsilon test"
+        manifestPlaceholders["appLabel"] = if (playtest) "$appName Playtest" else "$appName test"
     }
     if (playtest) {
         for (type in listOf(buildTypes.maybeCreate("profile"), buildTypes.getByName("release"))) type.apply {
             applicationIdSuffix = ".playtest"
-            manifestPlaceholders["appLabel"] = "Repsilon Playtest"
+            manifestPlaceholders["appLabel"] = "$appName Playtest"
             signingConfig = signingConfigs.getByName("debug")
         }
     }

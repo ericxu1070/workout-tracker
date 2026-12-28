@@ -50,6 +50,16 @@ To try one with your log, copy `gzclp-log.jsonl` from the sync folder into a new
 
 Push a tag: `git tag v4.1.0 origin/main && git push origin v4.1.0`. `.github/workflows/release.yml` builds the signed APK and publishes a GitHub Release, with notes from `docs/release-notes/<tag>.md`. The signing key lives in `~/.local/share/workout-tracker-release/` and in the Actions secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD`. Back it up: a lost key means every user must uninstall to update.
 
+## Fork
+
+A fork is its own app: its own ID, name, signing key and, if you want accounts, its own server.
+
+1. Edit `flutter/app.properties`: `APP_ID` (Android), `IOS_APP_ID`, `APP_NAME`, `APK_NAME` (the release file's name) and `RELEASE_CERT_SHA256`, your key's fingerprint in lowercase without colons (`apksigner verify --print-certs <apk>` prints it).
+2. Add your key as the four `RELEASE_*` Actions secrets above, then push a tag.
+3. Optional: for sign-in, backups and friends, set the Actions variables `SUPABASE_URL`, `SUPABASE_KEY` (the publishable one), `GOOGLE_CLIENT_ID` and `GOOGLE_IOS_CLIENT_ID` to your own. Without them the release hides all three and never contacts our server. The database schema is not in this repo.
+
+A release build on your machine takes the same four as `--dart-define=<name>=<value>`. A debug build talks to a local Supabase stack (`SUPABASE_DEBUG_URL`), and signs in with our Google client IDs unless you pass yours.
+
 ## License
 
 MIT (`LICENSE`). Third-party code, models and data keep their own licenses, listed in `NOTICE` and `flutter/assets/food/LICENSES.md`.
