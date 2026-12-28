@@ -1338,11 +1338,9 @@ class _ProgressScreenState extends State<ProgressScreen>
     } else if (_ready(_step + 1)) {
       setState(() {
         _step++;
-        _since = since + _slot;
+        _since = t;
       });
       _readyAhead();
-    } else {
-      _since = t - _slot;
     }
   }
 

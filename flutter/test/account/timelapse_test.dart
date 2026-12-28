@@ -216,6 +216,28 @@ void main() {
     expect(_showing(tester), _mar);
   });
 
+  testWidgets('a faster speed or a stalled screen never cuts the next photo '
+      'short', (tester) async {
+    await _open(tester, Shelf().seeded(), []);
+    await _play(tester);
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(_showing(tester), _jan);
+    tester.widget<Dropdown<int>>(find.byType(Dropdown<int>)).onPick(2);
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(_showing(tester), _feb);
+    await tester.pump(const Duration(milliseconds: 820));
+    expect(_showing(tester), _feb);
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(_showing(tester), _mar);
+
+    await tester.pump(const Duration(milliseconds: 840));
+    await _play(tester);
+    await tester.pump(const Duration(seconds: 3));
+    expect(_showing(tester), _feb);
+    await tester.pump(const Duration(milliseconds: 820));
+    expect(_showing(tester), _feb);
+  });
+
   testWidgets('a video cuts unless Crossfade is picked', (tester) async {
     await _open(tester, Shelf().seeded(), []);
     await tester.tap(find.bySemanticsLabel('Share'));
