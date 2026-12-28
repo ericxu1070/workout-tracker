@@ -1,6 +1,6 @@
 Third-party material in Repsilon
 
-Figure meshes (flutter/assets/form/figure-*.bin)
+Figure meshes (flutter/assets/form/figure-*.bin and skin-*.bin)
 
   Made from MakeHuman assets: the hm08 base mesh
   (makehuman/data/3dobjs/base.obj), the default skeleton
@@ -15,16 +15,20 @@ Figure meshes (flutter/assets/form/figure-*.bin)
   Released under CC0 1.0 Universal (public domain dedication):
   https://creativecommons.org/publicdomain/zero/1.0/
 
-  The mesh is subdivided, its head cut away at the neck, decimated, posed and
-  refitted to the app's skeleton. The head it wears instead, a plain ball with
-  no face, is made by the script and is not MakeHuman's. MakeHuman's source
-  code (AGPL) is not used or included.
+  The mesh is subdivided, smoothed, decimated, posed and refitted to the
+  app's skeleton. The head follows MakeHuman's head with its eyes closed,
+  smoothed. The hair, the shape of the men's chest and the muscle curves are
+  this project's own shapes. MakeHuman's source code (AGPL) is not used or
+  included.
 
 Muscle map paths (flutter/lib/ui/muscle_paths.dart)
 
   Extracted from react-native-body-highlighter 3.2.0
   (dist/assets/body*.js and dist/components/Svg*Wrapper.js),
   https://github.com/HichamELBSI/react-native-body-highlighter
+
+  The same paths are baked into flutter/assets/form/skin-*.bin as distances
+  from each point of the figure to the muscle's edge.
 
   MIT License
 

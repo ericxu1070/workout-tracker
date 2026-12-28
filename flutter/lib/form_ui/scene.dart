@@ -3,18 +3,17 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'dart:ui' show Color;
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 
 import '../form/body.dart';
 import '../form/figure.dart';
+import '../form/fit.dart';
 import '../form/focus.dart';
 import '../form/motion.dart';
+import '../form/motions.dart';
 import '../form/rig.dart';
+import '../form/skin.dart';
 import '../ui/theme.dart' show Palette, oklabLerp, withAlpha;
-
-const defaultYaw = 35.0;
-const defaultPitch = 15.0;
-const maxPitch = 89.0;
 
 /// How far each silhouette fades out past its edge, in pixels: the figure's
 /// anti-aliasing.
@@ -139,6 +138,19 @@ const _cell = 128.0;
 /// How far from a map's middle a normal that lies across the screen looks.
 const _spread = 0.47;
 
+/// How many strengths a worked muscle's light is painted at, a tile each, and
+/// how many tiles lie side by side.
+const _steps = 64;
+const _across = 8;
+
+/// A tile is a pixel a unit: right with the depth in what works, down with
+/// the depth in what helps, below which come [_hairs] units of hair whose
+/// outline is [_hairline] units down, and a pixel to spare all round.
+const _hairs = 32.0;
+const _hairline = -40.0;
+const _tileWide = 2 * Skin.rim + 2;
+const _tileTall = _tileWide + _hairs;
+
 /// 0 up to [a], 1 from [b], smooth between them.
 double _ease(double a, double b, double x) {
   final t = clampD((x - a) / (b - a), 0, 1);
@@ -166,6 +178,7 @@ final class Tones {
       _metal = argb(mix(g, white, 0.35));
       _rubber = argb(mix(g, bg, 0.52));
       _pad = argb(mix(g, bg, 0.45));
+      hair = argb(mix(fg, bg, 0.52));
       ink = argb(mix(bg, well, 0.15));
     } else {
       lo = mix(fg, bg, 0.36);
@@ -174,10 +187,11 @@ final class Tones {
       _metal = argb(mix(g, white, 0.55));
       _rubber = argb(mix(fg, bg, 0.36));
       _pad = argb(mix(fg, bg, 0.42));
+      hair = argb(mix(bg, fg, 0.44));
       ink = argb(mix(fg, well, 0.25));
     }
     body = argb(hi);
-    light = _sheet(lo, hi, p.dark);
+    _paintLight(lo, hi, p.dark);
     final f = withAlpha(fg, p.dark ? 0.07 : 0.05);
     floor = ui.Paint()
       ..shader = ui.Gradient.radial(
@@ -203,6 +217,7 @@ final class Tones {
 
   late final int ink;
   late final int body;
+  late final int hair;
 
   /// What a muscle that works, or a stretch that is felt, is lit in.
   late final int hot;
@@ -214,6 +229,17 @@ final class Tones {
   /// points on screen: a map for matte surfaces, one for metal beside it,
   /// then plain white for the outline.
   late final ui.ImageShader light;
+  late final ui.Image _lightImage;
+  final _lit = Float32List((_grid + 1) * (_grid + 1));
+  final _ramp = Int32List(256);
+  static const _grid = 64;
+
+  ui.ImageShader? _muscles;
+  bool _painting = false;
+
+  /// Counts the palettes whose [muscles] are painted, for the figures that
+  /// wait for theirs.
+  static final painted = ValueNotifier(0);
   late final ui.Paint floor;
   late final ui.Paint shadow;
 
@@ -226,7 +252,7 @@ final class Tones {
   /// How much light a surface gets, 0 to 1, whose normal points [x] right,
   /// [y] up and [z] to the eye: a wide key light from above left, the sky,
   /// and an edge light from behind.
-  static double _lit(double x, double y, double z, bool dark, bool metal) {
+  static double _shine(double x, double y, double z, bool dark, bool metal) {
     final key = _ease(-0.35, 1, -0.42 * x + 0.74 * y + 0.52 * z);
     double band(double at, double wide) =>
         math.exp(-math.pow((y - at) / wide, 2));
@@ -250,60 +276,156 @@ final class Tones {
               0.28 * math.pow(away, 3) * _ease(0.1, 0.9, 0.7 * (x + y));
   }
 
-  static ui.ImageShader _sheet(Color lo, Color hi, bool dark) {
-    const n = 64;
-    final top = hi.toARGB32();
-    final ramp = [
-      for (var i = 0; i < 256; i++)
-        () {
-          final c = oklabLerp(lo, hi, i / 255).toARGB32();
-          int ch(int s) =>
-              math.min(
-                ((c >> s) & 0xFF) * 255 ~/ math.max((top >> s) & 0xFF, 1),
-                255,
-              ) <<
-              s;
-          return Color(0xFF000000 | ch(16) | ch(8) | ch(0));
-        }(),
-    ];
+  void _paintLight(Color lo, Color hi, bool dark) {
+    for (var i = 0; i < 256; i++) {
+      final c = oklabLerp(lo, hi, i / 255).toARGB32();
+      _ramp[i] = _ratio(c, body);
+    }
     final rec = ui.PictureRecorder();
     final c = ui.Canvas(rec);
+    final at = [for (var i = 0; i <= _grid; i++) i / _grid * _cell];
+    double lean(double at) => (at / _cell - 0.5) / _spread;
     for (final metal in const [false, true]) {
-      final at = <ui.Offset>[];
-      final colors = <Color>[];
-      final tri = <int>[];
-      for (var j = 0; j <= n; j++) {
-        for (var i = 0; i <= n; i++) {
-          at.add(ui.Offset(i / n + (metal ? 1 : 0), j / n) * _cell);
-          final x = (i / n - 0.5) / _spread, y = (0.5 - j / n) / _spread;
-          final q = math.max(1.0, math.sqrt(x * x + y * y));
-          final z = math.sqrt(math.max(0, 1 - (x * x + y * y) / (q * q)));
-          final l = clampD(_lit(x / q, y / q, z, dark, metal), 0, 1);
-          colors.add(ramp[(l * 255).round()]);
-          if (i == n || j == n) continue;
-          final v = j * (n + 1) + i;
-          tri.addAll([v, v + 1, v + n + 1, v + 1, v + n + 2, v + n + 1]);
-        }
-      }
-      c.drawVertices(
-        ui.Vertices(ui.VertexMode.triangles, at, colors: colors, indices: tri),
-        ui.BlendMode.dst,
-        ui.Paint(),
-      );
+      var k = 0;
+      _tile(c, metal ? _cell : 0, 0, at, at, (u, v) {
+        final x = lean(u), y = -lean(v);
+        final q = math.max(1.0, math.sqrt(x * x + y * y));
+        final z = math.sqrt(math.max(0, 1 - (x * x + y * y) / (q * q)));
+        final l = clampD(_shine(x / q, y / q, z, dark, metal), 0, 1);
+        if (!metal) _lit[k++] = l;
+        return _ramp[(l * 255).round()];
+      });
     }
     c.drawRect(
       const ui.Rect.fromLTWH(_cell * 2, 0, _cell, _cell),
       ui.Paint()..color = const Color(0xFFFFFFFF),
     );
     final side = _cell.toInt();
-    return ui.ImageShader(
-      rec.endRecording().toImageSync(side * 3, side),
-      ui.TileMode.clamp,
-      ui.TileMode.clamp,
-      Float64List.fromList([for (var i = 0; i < 16; i++) i % 5 == 0 ? 1 : 0]),
-      filterQuality: ui.FilterQuality.low,
-    );
+    _lightImage = rec.endRecording().toImageSync(side * 3, side);
+    light = _shader(_lightImage);
   }
+
+  /// What [light]'s matte map holds at ([u], [v]).
+  int lightAt(double u, double v) {
+    final x = u / _cell * _grid, y = v / _cell * _grid;
+    final i = x.floor(), j = y.floor();
+    final fx = x - i, fy = y - j;
+    final k = j * (_grid + 1) + i, below = k + _grid + 1;
+    final top = _lit[k] + (_lit[k + 1] - _lit[k]) * fx;
+    final low = _lit[below] + (_lit[below + 1] - _lit[below]) * fx;
+    return _ramp[((top + (low - top) * fy) * 255).round()];
+  }
+
+  /// [light] and, below it, the skin's colour by how deep in the worked
+  /// muscles it is, at each of [_steps] strengths, so that a muscle ends on a
+  /// clean line inside a triangle. It is painted in the background, once a
+  /// palette, from when it is first asked for, and is null until then.
+  ui.ImageShader? get muscles {
+    if (_muscles == null && !_painting) {
+      final rec = ui.PictureRecorder();
+      _paintMuscles(ui.Canvas(rec));
+      final picture = rec.endRecording();
+      final w = (_tileWide * _across).toInt();
+      final h = (_cell + _tileTall * _steps / _across).toInt();
+      if (!Motions.apart) {
+        return _muscles = _shader(picture.toImageSync(w, h));
+      }
+      _painting = true;
+      picture
+          .toImage(w, h)
+          .then<void>(
+            (image) {
+              _muscles = _shader(image);
+              painted.value++;
+            },
+            // Painting fails while the app is out of sight: ask again later.
+            onError: (Object _) {
+              _painting = false;
+            },
+          )
+          .whenComplete(picture.dispose);
+    }
+    return _muscles;
+  }
+
+  void _paintMuscles(ui.Canvas c) {
+    c.drawImage(_lightImage, ui.Offset.zero, ui.Paint());
+    const rim = Skin.rim, soft = Focus.soft;
+    final edge = [for (var i = -4; i <= 4; i++) i / 4 * soft];
+    final works = [-rim - 1, ...edge, rim + 1];
+    final helps = [
+      -rim - _hairs - 1,
+      for (var i = -4; i <= 4; i++) _hairline + i / 4,
+      -rim - 2,
+      -rim - 1,
+      ...edge,
+      rim + 1,
+    ];
+    for (var k = 0; k < _steps; k++) {
+      final (x, y) = _tileAt(k);
+      _tile(
+        c,
+        x,
+        y,
+        [for (final a in works) a + rim + 1],
+        [for (final b in helps) b + rim + _hairs + 1],
+        (u, v) {
+          final a = u - rim - 1, b = v - rim - _hairs - 1;
+          return b < -rim - 1
+              ? _mix(body, hair, _ease(-1, 1, _hairline - b))
+              : _mix(body, hot, Focus.share(a, b) * k / (_steps - 1));
+        },
+      );
+    }
+  }
+
+  static (double, double) _tileAt(int k) =>
+      (k % _across * _tileWide, _cell + k ~/ _across * _tileTall);
+
+  /// Paints a tile at ([x], [y]) on [c] that is [color] at each of [xs]
+  /// across and [ys] down, and even between them.
+  static void _tile(
+    ui.Canvas c,
+    double x,
+    double y,
+    List<double> xs,
+    List<double> ys,
+    int Function(double, double) color,
+  ) {
+    final n = xs.length;
+    final vertices = ui.Vertices.raw(
+      ui.VertexMode.triangles,
+      Float32List.fromList([
+        for (final v in ys)
+          for (final u in xs) ...[x + u, y + v],
+      ]),
+      colors: Int32List.fromList([
+        for (final v in ys)
+          for (final u in xs) color(u, v),
+      ]),
+      indices: Uint16List.fromList([
+        for (var j = 0; j < ys.length - 1; j++)
+          for (var i = j * n; i < j * n + n - 1; i++) ...[
+            i,
+            i + 1,
+            i + n,
+            i + 1,
+            i + n + 1,
+            i + n,
+          ],
+      ]),
+    );
+    c.drawVertices(vertices, ui.BlendMode.dst, ui.Paint());
+    vertices.dispose();
+  }
+
+  static ui.ImageShader _shader(ui.Image image) => ui.ImageShader(
+    image,
+    ui.TileMode.clamp,
+    ui.TileMode.clamp,
+    Float64List.fromList([for (var i = 0; i < 16; i++) i % 5 == 0 ? 1 : 0]),
+    filterQuality: ui.FilterQuality.low,
+  );
 }
 
 /// Each bone's print on the floor for its contact shadow: from [0] to [1]
@@ -380,6 +502,14 @@ final class Scene {
   int _nv = 0;
   int _nt = 0;
   int _hot = 0;
+
+  /// How many of the first vertices are skin that looks its colour up in
+  /// [Tones.muscles], and where on it their tile is.
+  int _skin = 0;
+  (double, double) _skinAt = (0, 0);
+
+  /// What the ink is of the bare skin that their outline looks up.
+  int _skinInk = 0;
   double _map = 0;
   double _strength = 1;
   final _placed = <Mesh>[];
@@ -394,7 +524,8 @@ final class Scene {
   Float32List? _figNormal;
 
   /// Draws [motion] at [d] on a [w] by [h] canvas in pixels: [ink] is the
-  /// outline's width in pixels, [glow] scales [focus]'s light.
+  /// outline's width in pixels, [glow] scales [focus]'s light, and [frame] is
+  /// a [Framed.fill] of that canvas, by default the move's [Motion.turning].
   void draw(
     ui.Canvas c,
     double w,
@@ -407,14 +538,14 @@ final class Scene {
     Tones tones,
     Focus? focus,
     double ink, {
-    (Float32List, double)? view,
+    (double, double, double)? frame,
     double glow = 1,
   }) {
-    final r = view?.$2 ?? motion.radius;
-    final List<double> center = view?.$1 ?? motion.center;
-    final dist = r * 3.5;
-    final focal = math.min(w, h) * 0.46 * math.sqrt(dist * dist - r * r) / r;
-    pr.set(yaw, pitch, center, dist, focal, w / 2, h / 2);
+    final r = motion.radius;
+    final center = motion.center;
+    final dist = r * eyeAt;
+    final (focal, cx, cy) = frame ?? motion.turning.fill(w, h);
+    pr.set(yaw, pitch, center, dist, focal, cx, cy);
     _least = _short * focal / dist;
     motion.pose(pose, d, breath);
 
@@ -437,13 +568,16 @@ final class Scene {
     _nv = 0;
     _nt = 0;
     _nk = 0;
+    _skin = 0;
     _placed.clear();
     _hot = tones.hot;
     _map = 0;
     _strength = glow;
     _line = ink;
     _inked = tones.ink;
-    _figure(tones, glow > 0 ? focus?.figure : null);
+    _skinInk = _ratio(_inked, tones.body) & 0xFFFFFF;
+    final sheet = focus != null && focus.worked ? tones.muscles : null;
+    _figure(tones, focus, sheet != null);
     final gear = pose.gear;
     if (_gearAt.length <= gear.length) _gearAt = Int32List(gear.length * 2 + 1);
     for (var k = 0; k < gear.length; k++) {
@@ -476,8 +610,8 @@ final class Scene {
         o += 3;
       }
     }
-    _paint.shader = tones.light;
-    _over.shader = tones.light;
+    _paint.shader = sheet ?? tones.light;
+    _over.shader = _paint.shader;
     final solid = _vertices(_col);
     c.drawVertices(solid, ui.BlendMode.modulate, _paint);
     solid.dispose();
@@ -716,9 +850,10 @@ final class Scene {
     _nv += mesh.verts;
   }
 
-  /// The [Figure] mesh bent to the pose; each vertex takes its [glow] share
-  /// of the accent.
-  void _figure(Tones tones, Float32List? glow) {
+  /// The [Figure] mesh bent to the pose, darker in its [Skin]'s hollows; each
+  /// vertex takes its share of [focus]'s light, but for the hair. With
+  /// [sheet] it is lit here and looks its colour up in [Tones.muscles].
+  void _figure(Tones tones, Focus? focus, bool sheet) {
     final mesh = Figure.mesh;
     if (!_place(mesh)) return;
     final n = mesh.verts * 3;
@@ -727,7 +862,14 @@ final class Scene {
         ? _figNormal!
         : (_figNormal = Float32List(n));
     Figure.pose(pose, fig, norm: norm);
+    final skin = Skin.current;
+    final glow = _strength > 0 ? focus?.figure : null;
+    final depths = sheet ? focus!.depths : null;
+    final (left, top) = _skinAt = Tones._tileAt(
+      (_strength * (_steps - 1)).round(),
+    );
     for (var i = 0; i < mesh.verts; i++) {
+      final hair = skin.hair[i] > Skin.edge;
       _vertex(
         _nv + i,
         fig[i * 3],
@@ -736,11 +878,26 @@ final class Scene {
         norm[i * 3],
         norm[i * 3 + 1],
         norm[i * 3 + 2],
-        tones.body,
-        glow?[i] ?? 0,
+        hair ? tones.hair : tones.body,
+        hair ? 0 : glow?[i] ?? 0,
       );
+      final v = _nv + i;
+      if (depths != null) {
+        _col[v] = tones.lightAt(_uv[v * 2], _uv[v * 2 + 1]);
+        final b = skin.hairy(i)
+            ? clampD(
+                _hairline - (skin.hair[i] - Skin.edge) / 6,
+                -Skin.rim - _hairs,
+                -Skin.rim,
+              )
+            : depths.$2[i];
+        _uv[v * 2] = left + depths.$1[i] + Skin.rim + 1;
+        _uv[v * 2 + 1] = top + b + Skin.rim + _hairs + 1;
+      }
+      _col[v] = _dim(_col[v], skin.shade[i]);
     }
     _nv += mesh.verts;
+    _skin = sheet ? _nv : 0;
   }
 
   /// Marks where two lengths of one long item of gear meet end to end: it is
@@ -1091,10 +1248,10 @@ final class Scene {
   void _put(int v, double dx, double dy, int c, int s) {
     _xy[_nv * 2] = _xy[v * 2] + dx;
     _xy[_nv * 2 + 1] = _xy[v * 2 + 1] + dy;
-    _col[_nv] = c;
+    _col[_nv] = v < _skin ? _skinInk | c & 0xFF000000 : c;
     _shade[_nv] = s;
-    _uv[_nv * 2] = _cell * 2.5;
-    _uv[_nv * 2 + 1] = _cell / 2;
+    _uv[_nv * 2] = v < _skin ? _skinAt.$1 + 1 : _cell * 2.5;
+    _uv[_nv * 2 + 1] = v < _skin ? _skinAt.$2 + _hairs + 1 : _cell / 2;
     _nv++;
   }
 }
@@ -1142,6 +1299,20 @@ int _mix(int a, int b, double t) {
   }
 
   return (a & 0xFF000000) | ch(16) | ch(8) | ch(0);
+}
+
+/// What [c] is of [by], channel by channel, with [c]'s opacity.
+int _ratio(int c, int by) {
+  int ch(int s) =>
+      math.min(((c >> s) & 0xFF) * 255 ~/ math.max((by >> s) & 0xFF, 1), 255) <<
+      s;
+  return (c & 0xFF000000) | ch(16) | ch(8) | ch(0);
+}
+
+/// [c] at [k] of 255 of its brightness.
+int _dim(int c, int k) {
+  int ch(int s) => ((c >> s) & 0xFF) * k ~/ 255 << s;
+  return (c & 0xFF000000) | ch(16) | ch(8) | ch(0);
 }
 
 /// Whether [g] is a short sleeve round a longer bar, which draws over the

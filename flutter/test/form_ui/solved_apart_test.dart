@@ -39,14 +39,14 @@ Future<Uint8List> drawn(Motion motion) async {
 void main() {
   setUpAll(loadBodies);
 
-  for (final (file, id) in [
-    ('figure_bodyweight', 'side_plank'),
-    ('figure_bodyweight', 'wall_sit'),
-    ('figure_stretches', 'spine_sun_salutation_a'),
-    ('figure_lifts', 'bench'),
+  for (final id in [
+    'side_plank',
+    'wall_sit',
+    'spine_sun_salutation_a',
+    'bench',
   ]) {
-    test('$id solved in a background isolate matches Kotlin', () async {
-      final want = cases(file).firstWhere((c) {
+    test('$id solved in a background isolate matches its case', () async {
+      final want = cases('figure_changed').firstWhere((c) {
         final input = c['in']! as Map<String, Object?>;
         return input['id'] == id && input['body'] == 'male';
       })['out'];
@@ -94,7 +94,7 @@ void main() {
     final f = stretchFocus['hips_pigeon']!;
     await f.weigh(Figure.shape);
     expect(f.weighed(Figure.shape), isTrue);
-    final here = Focus(f.reach, f.spots, worked: f.worked, held: f.held);
+    final here = Focus(f.reach, f.spots);
     expect(f.figure, here.figure);
   });
 }

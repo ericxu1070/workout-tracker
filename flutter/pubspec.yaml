@@ -45,6 +45,12 @@ flutter:
     - assets/form/figure-male-normal.bin
     - assets/form/figure-female-bodybuilder.bin
     - assets/form/figure-female-normal.bin
+    - assets/form/skin-male.bin
+    - assets/form/skin-female.bin
+    - assets/form/skin-male-bodybuilder.bin
+    - assets/form/skin-male-normal.bin
+    - assets/form/skin-female-bodybuilder.bin
+    - assets/form/skin-female-normal.bin
     - path: assets/pose/
       platforms: [android]
     - assets/voice/brian/

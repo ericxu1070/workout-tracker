@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -6,10 +7,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart' hide Focus;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/form/figure.dart';
+import 'package:repsilon/form/fit.dart';
 import 'package:repsilon/form/focus.dart';
 import 'package:repsilon/form/motions.dart';
 import 'package:repsilon/form_ui/form_view.dart';
-import 'package:repsilon/form_ui/scene.dart';
 import 'package:repsilon/ui/theme.dart';
 
 import '../looks.dart';
@@ -113,8 +114,12 @@ void main() {
     Figure.shape = 'female-normal';
     Motions.apart = true;
     final messenger = tester.binding.defaultBinaryMessenger;
-    final read = Completer<ByteData>();
-    messenger.setMockMessageHandler('flutter/assets', (_) => read.future);
+    final read = Completer<void>();
+    messenger.setMockMessageHandler('flutter/assets', (asked) async {
+      await read.future;
+      final name = utf8.decode(Uint8List.sublistView(asked!));
+      return ByteData.sublistView(File(name).readAsBytesSync());
+    });
     addTearDown(() {
       messenger.setMockMessageHandler('flutter/assets', null);
       Figure.shape = was;
@@ -124,11 +129,7 @@ void main() {
     await tester.pumpWidget(
       host(FormView('jump_squat', still: 1, keep: true, focus: () => focus)),
     );
-    read.complete(
-      ByteData.sublistView(
-        File('assets/form/figure-female-normal.bin').readAsBytesSync(),
-      ),
-    );
+    read.complete();
     await figureReady(tester, 'jump_squat');
     await tester.runAsync(() => focus.weigh(Figure.shape));
     expect(focus.weighed(Figure.shape), isTrue);

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
@@ -9,9 +8,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Focus;
 
 import '../form/figure.dart';
+import '../form/fit.dart';
 import '../form/focus.dart';
 import '../form/motion.dart' as form;
 import '../form/motions.dart';
+import '../form/skin.dart';
 import '../form/worked.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
@@ -66,14 +67,18 @@ final class Orbit extends ChangeNotifier {
 
 final _loading = <String, Future<void Function()>>{};
 
-/// Reads the body the figure wears from the bundle, once: every caller
-/// shares the one read, whatever zone asked first.
+/// Reads the body the figure wears and its skin from the bundle, once: every
+/// caller shares the one read, whatever zone asked first.
 Future<void> loadFigure([String? name]) {
   final n = name ?? Figure.shape;
   if (Figure.loaded(n)) return Future.value();
   return (_loading[n] ??= Figure.shared(
     () => rootBundle
-        .load('assets/form/figure-$n.bin')
+        .load('assets/form/skin-$n.bin')
+        .then((bytes) {
+          Skin.load(n, bytes);
+          return rootBundle.load('assets/form/figure-$n.bin');
+        })
         .then((bytes) => Figure.load(n, bytes)),
   )).then((done) => done());
 }
@@ -84,17 +89,24 @@ Future<void> loadFigure([String? name]) {
 /// it at one point of the rep and stops the clock and the circling. [time],
 /// read every frame, sets the seconds into the rep instead of the clock.
 /// [focus], asked once the figure is ready, lights where a stretch is felt
-/// or the muscles an exercise works, at [glow] of its strength, rising with
-/// the rep while the figure is [moving]; [mirror] shows the other side.
+/// or the muscles an exercise works, rising with the rep while the figure is
+/// [moving]; [mirror] shows the other side. The camera holds the whole body
+/// and what it lifts, and stays put through the rep and any turn by hand
+/// ([form.Motion.tilting]); a wall or a box may run out of view. A [still]
+/// view goes in close on the far end of the rep, pads and all
+/// ([form.Motion.resting]), and, as [turning] goes to 1, out to what holds
+/// the rep from every side ([form.Motion.turning]).
 /// It draws [waiting] until the body is read from the bundle and the move is
-/// solved on it in the background, and draws plain until the [focus] is
-/// weighed on it there too; when the body changes it keeps drawing the one
-/// it has until the new one is ready. A body that cannot be read or a move
-/// that cannot be solved is reported to [FlutterError] and leaves the
-/// figure as it was, and the view asks again once its move or body
-/// changes. A [still] view that [keep]s draws once: its frame is kept as an
-/// image by move, size, palette, body, pose, angle, focus and glow, so a
-/// list of them costs nothing a frame.
+/// solved on it in the background, and draws plain until a stretch's [focus]
+/// is weighed on it there too; a worked muscle lights at once, its edges
+/// soft until [Tones.muscles] is painted. When the body changes it keeps
+/// drawing the one it has until the new one is ready. A body that cannot be
+/// read or a move that cannot be solved is reported to [FlutterError] and
+/// leaves the figure as it was, and the view asks again once its move or
+/// body changes. A [still] view that [keep]s draws once: its frame is kept
+/// as an image by move, size, palette, body, pose, angle, focus and
+/// [turning], once [Tones.muscles] is painted if it lights muscles, so a list
+/// of them costs nothing a frame.
 class FormView extends StatefulWidget {
   const FormView(
     this.id, {
@@ -104,7 +116,7 @@ class FormView extends StatefulWidget {
     this.still,
     this.time,
     this.orbit,
-    this.glow = 1,
+    this.turning = 0,
     this.moving,
     this.keep = false,
     this.waiting,
@@ -116,7 +128,7 @@ class FormView extends StatefulWidget {
   final double? still;
   final double Function()? time;
   final Orbit? orbit;
-  final double glow;
+  final double turning;
   final bool? moving;
   final bool keep;
 
@@ -281,11 +293,8 @@ class _FormViewState extends State<FormView>
       orbit: orbit,
       clock: _clock,
       still: widget.still,
-      view: motion != null && widget.still != null && motion.tempo.flows
-          ? motion.still(widget.still!)
-          : null,
       time: widget.time,
-      glow: widget.glow,
+      turning: widget.turning,
       moving: widget.moving ?? (widget.still == null && _live),
       dpr: MediaQuery.devicePixelRatioOf(context),
     );
@@ -331,8 +340,8 @@ class _FormViewState extends State<FormView>
 final _tones = Expando<Tones>();
 
 /// The still a [FormView] of [id] that [FormView.keep]s shows at [still],
-/// plain and at its move's own angle, [size] dp at [dpr] in [palette]: its
-/// key in [Stills], its width and height in pixels, and how to draw it,
+/// lit by [focus] and at its move's own angle, [size] dp at [dpr] in [palette]:
+/// its key in [Stills], its width and height in pixels, and how to draw it,
 /// which needs the move solved on the body the figure wears.
 (Object, int, int, void Function(ui.Canvas)) keptStill(
   String id,
@@ -340,6 +349,7 @@ final _tones = Expando<Tones>();
   Size size,
   double dpr,
   Palette palette,
+  Focus? focus,
 ) {
   final yaw = Motions.of(id).yaw ?? defaultYaw;
   _FormPainter painter(form.Motion? motion) => _FormPainter(
@@ -349,13 +359,12 @@ final _tones = Expando<Tones>();
     scene: Stills.scene,
     tones: _tones[palette] ??= Tones(palette),
     motion: motion,
-    focus: null,
+    focus: focus,
     orbit: Orbit(yaw),
     clock: ValueNotifier(Duration.zero),
     still: still,
-    view: motion != null && motion.tempo.flows ? motion.still(still) : null,
     time: null,
-    glow: 1,
+    turning: 0,
     moving: false,
     dpr: dpr,
   );
@@ -393,9 +402,8 @@ class _FormPainter extends CustomPainter {
     required this.orbit,
     required this.clock,
     required this.still,
-    required this.view,
     required this.time,
-    required this.glow,
+    required this.turning,
     required this.moving,
     required this.dpr,
   }) : super(
@@ -403,6 +411,7 @@ class _FormPainter extends CustomPainter {
            orbit,
            clock,
            kept == null ? null : Stills.turn,
+           Tones.painted,
          ]),
        );
 
@@ -416,9 +425,8 @@ class _FormPainter extends CustomPainter {
   final Orbit orbit;
   final ValueNotifier<Duration> clock;
   final double? still;
-  final (Float32List, double)? view;
   final double Function()? time;
-  final double glow;
+  final double turning;
   final bool moving;
   final double dpr;
 
@@ -429,7 +437,7 @@ class _FormPainter extends CustomPainter {
     final h = (size.height * dpr).ceil();
     final key = _key(size);
     final image = shown.show(
-      motion == null
+      motion == null || Stills.kept(key) == null && !_painted
           ? Stills.kept(key)
           : Stills.of(
               key,
@@ -461,11 +469,14 @@ class _FormPainter extends CustomPainter {
     orbit.yaw,
     orbit.pitch,
     focus,
-    glow,
+    turning,
   );
+
+  bool get _painted => !(focus?.worked ?? false) || tones.muscles != null;
 
   void _draw(Canvas canvas, Size size, Scene scene) {
     final motion = this.motion!;
+    final w = size.width * dpr, h = size.height * dpr;
     final sec = clock.value.inMicroseconds / 1e6;
     final d = still ?? motion.tempo.at(time?.call() ?? sec);
     final breath = still != null
@@ -479,8 +490,8 @@ class _FormPainter extends CustomPainter {
         dpr;
     final f = focus;
     final lit = f != null && f.worked
-        ? glow * Worked.strength(motion.tempo, d, moving && !f.held)
-        : glow;
+        ? Worked.strength(motion.tempo, d, moving && !f.held)
+        : 1.0;
     canvas
       ..save()
       ..scale(1 / dpr);
@@ -488,8 +499,8 @@ class _FormPainter extends CustomPainter {
       body,
       () => scene.draw(
         canvas,
-        size.width * dpr,
-        size.height * dpr,
+        w,
+        h,
         motion,
         d,
         breath,
@@ -498,7 +509,9 @@ class _FormPainter extends CustomPainter {
         tones,
         f,
         ink,
-        view: view,
+        frame: still == null
+            ? motion.tilting.fill(w, h)
+            : motion.opening(scene.pose, turning, d, orbit.yaw, w, h),
         glow: lit,
       ),
     );
@@ -511,10 +524,9 @@ class _FormPainter extends CustomPainter {
 
 /// A collapsed Show form row that opens the exercise's 3D figure inline, in
 /// a well about as tall as a phone's row is wide, since the figure is framed
-/// to fit any angle it turns to and so scales with the well's shorter side;
-/// it loads and animates nothing until opened, and is absent for an
-/// exercise with no motion of its own. It opens by itself once [open]
-/// turns true, then runs [onOpened].
+/// to fit any angle it turns to; it loads and animates nothing until opened,
+/// and is absent for an exercise with no motion of its own. It opens by itself
+/// once [open] turns true, then runs [onOpened].
 class FormToggle extends StatefulWidget {
   const FormToggle(this.exId, {super.key, this.open = false, this.onOpened});
 

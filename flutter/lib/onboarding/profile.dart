@@ -102,8 +102,8 @@ class ProfileCard extends StatelessWidget {
 }
 
 /// Your body: the exercise figure, which wears what is chosen, gender,
-/// build and birth year, none chosen at first; Save writes them and answers
-/// Your body.
+/// build and birth year, at first only what Settings was given; Save writes
+/// them and answers Your body.
 class ProfileBodyPage extends StatefulWidget {
   const ProfileBodyPage({super.key, required this.model});
 
@@ -120,8 +120,8 @@ class _ProfileBodyPageState extends State<ProfileBodyPage> {
     ('normal', 'Normal'),
   ];
 
-  bool? _female;
-  String? _build;
+  late bool? _female = widget.model.prefs.bodyFemaleSet;
+  late String? _build = widget.model.prefs.bodyBuildSet;
   late int? _birthYear = widget.model.prefs.birthYear;
 
   void _choose(VoidCallback choice) => setState(() {
@@ -179,7 +179,11 @@ class _ProfileBodyPageState extends State<ProfileBodyPage> {
             color: p.elevated,
             borderRadius: BorderRadius.circular(Radii.lg),
           ),
-          child: FormView('squat', still: Motion.on(context) ? null : 0),
+          child: FormView(
+            'squat',
+            still: Motion.on(context) ? null : 0,
+            turning: 1,
+          ),
         ),
         const GroupHeader('Gender'),
         Group(

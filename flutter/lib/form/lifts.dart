@@ -144,7 +144,7 @@ Motion _press(Tempo tempo, double dip) => Motion(tempo, balance: true, (p, d) {
 });
 
 Motion _row(V hip, V torso, double nod) =>
-    Motion(const Tempo(0.9, 0.3, 1.5, 0.6), balance: true, (p, d) {
+    Motion(const Tempo(0.9, 0.3, 1.5, 0.6), balance: true, yaw: 60, (p, d) {
       p.trunk(hip, hip + torso, waist: -3.0, chest: 3.0);
       p.shoulders(fwd: lerp(0.03, -0.04, d));
       p.head(nod: nod);

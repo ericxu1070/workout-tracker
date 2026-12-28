@@ -18,6 +18,7 @@ PARTS = {
     "test/app/track_menu_test.dart": {"only between words": 110, "finger dragged": 80},
 }
 SECONDS = {
+    "test/form/fit_test.dart": 150,
     "test/home/fit_test.dart": 133,
     "test/app/reminders_test.dart": 128,
     "test/workout/number_wheel_test.dart": 127,

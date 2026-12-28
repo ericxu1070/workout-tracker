@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/exercises/library.dart';
 import 'package:repsilon/exercises/lift_screen.dart';
+import 'package:repsilon/form/worked.dart';
 import 'package:repsilon/form_ui/form_view.dart';
 import 'package:repsilon/ui/icons.dart';
 
@@ -33,15 +34,17 @@ Widget squat({bool still = false}) {
 }
 
 void main() {
-  testWidgets('a row shows its move still, plain, and kept as an image', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      app(const SizedBox.square(dimension: 56, child: FigureWell('bench'))),
-    );
-    final f = well(tester);
-    expect((f.id, f.still, f.keep, f.focus), ('bench', 1, true, null));
-  });
+  testWidgets(
+    'a row shows its move still, its muscles lit, and kept as an image',
+    (tester) async {
+      await tester.pumpWidget(
+        app(const SizedBox.square(dimension: 56, child: FigureWell('bench'))),
+      );
+      final f = well(tester);
+      expect((f.id, f.still, f.keep), ('bench', 1, true));
+      expect(f.focus!(), Worked.of('bench'));
+    },
+  );
 
   testWidgets('an exercise with no motion of its own shows a dumbbell', (
     tester,
@@ -58,16 +61,16 @@ void main() {
     );
   });
 
-  testWidgets("the page plays the rep from the row's still pose, lighting "
-      'the muscles as it goes, and rests when the page goes', (tester) async {
+  testWidgets("the page plays the rep from the row's still pose, drawing "
+      'back as it goes, and rests when the page goes', (tester) async {
     surface(tester, 360, 2400);
     await tester.pumpWidget(app(squat()));
-    expect((well(tester).still, well(tester).glow), (1, 0));
+    expect((well(tester).still, well(tester).turning), (1, 0));
     final from = figureSeconds('squat');
     await run(tester, 1000);
     expect(figureSeconds('squat') - from, closeTo(1, 0.01));
     expect(well(tester).still, isNot(1));
-    expect(well(tester).glow, greaterThan(0.99));
+    expect(well(tester).turning, greaterThan(0.99));
     expect(well(tester).moving, isTrue);
     await tester.pumpWidget(app(const SizedBox()));
     expect(figureSeconds('squat'), from);
@@ -91,14 +94,14 @@ void main() {
     expect(figureSeconds('bench') - from, closeTo(0.5, 0.01));
   });
 
-  testWidgets('with Remove animations the page stands still, fully lit', (
+  testWidgets('with Remove animations the page stands still, as in its row', (
     tester,
   ) async {
     surface(tester, 360, 2400);
     await tester.pumpWidget(app(squat(still: true)));
     await tester.pumpAndSettle();
     final f = well(tester);
-    expect((f.still, f.glow, f.moving), (1, 1, false));
+    expect((f.still, f.turning, f.moving), (1, 0, false));
   });
 
   testWidgets('with Remove animations a playing figure skips its zoom', (
@@ -119,7 +122,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 16));
-    expect(well(tester).glow, 1);
+    expect(well(tester).turning, 1);
   });
 
   testWidgets('tapping the figure opens it in 3D in step with the page, '
