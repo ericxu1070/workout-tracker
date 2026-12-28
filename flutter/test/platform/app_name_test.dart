@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/food_ui/photos.dart';
 import 'package:repsilon/platform/app_name.dart';
 import 'package:repsilon/settings/science.dart';
+import 'package:repsilon/settings_ui/settings_screen.dart';
 import 'package:repsilon/social/social_screen.dart';
 
 void main() {
@@ -27,6 +28,7 @@ void main() {
     );
     expect(allowInSettings, contains('allow all photos for Übung in Settings'));
     expect(scienceNote, startsWith('Each rule Übung uses'));
+    expect(SettingsPage.science.title, 'The science behind Übung');
   });
 
   test('no text in the app spells the name out', () {
@@ -52,8 +54,6 @@ void main() {
         // The official app's photo folders.
         "lib/food/gallery.dart: const galleryRoot = 'Pictures/Repsilon';",
         "lib/food/gallery.dart: const playtestRoot = 'Pictures/Repsilon Playtest';",
-        // Waits for #567, which changes the same file.
-        "lib/settings_ui/settings_screen.dart: science('The science behind Repsilon'),",
       ]),
     );
   });

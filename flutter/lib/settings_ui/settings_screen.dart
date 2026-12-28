@@ -13,6 +13,7 @@ import '../log/commands.dart';
 import '../log/picks.dart';
 import '../log/time.dart';
 import '../platform/app_icon.dart';
+import '../platform/app_name.dart';
 import '../platform/features.dart';
 import '../remind/habit.dart';
 import '../settings/prefs.dart' hide Mode, Tint, Theme;
@@ -40,11 +41,13 @@ enum SettingsPage {
   stretching('Stretching'),
   reminders('Reminders'),
   appearance('Appearance'),
-  science('The science behind Repsilon'),
+  science('The science behind '),
   advanced('Advanced');
 
-  const SettingsPage(this.title);
-  final String title;
+  const SettingsPage(this._title);
+  final String _title;
+
+  String get title => this == science ? '$_title$appName' : _title;
 }
 
 const _flexibility = 'Flexibility';

@@ -581,6 +581,36 @@ class PillWithRound extends StatelessWidget {
   );
 }
 
+/// Why a program is too long to save, with [label] to go back to it, and
+/// Discard to give its changes up where [onDiscard] is given.
+class TooLongSheet extends StatelessWidget {
+  const TooLongSheet(
+    this.why,
+    this.onBack, {
+    super.key,
+    this.label = 'Keep editing',
+    this.onDiscard,
+  });
+
+  final String why;
+  final VoidCallback onBack;
+  final String label;
+  final VoidCallback? onDiscard;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.lg,
+    children: [
+      SheetTitle('Too long to save', body: why),
+      if (onDiscard case final discard?)
+        PillButton('Discard', discard, danger: true),
+      PillButton(label, onBack, onSurface: true),
+    ],
+  );
+}
+
 /// Cancel beside a primary [action], for a sheet's confirm step; red when
 /// [destructive]. [afterCircle] is for a question a [PillWithRound] circle
 /// opens: its action ignores taps for half a second, so a double tap on the

@@ -310,6 +310,30 @@ void main() {
     expect(200 - cut, closeTo(most, 3));
   });
 
+  test('a program is refused for its days alone when they are too many', () {
+    Program days(int n) => Program('p', 'P', [
+      for (var i = 0; i < n; i++) ProgramDay('day-$i', 'Day $i', const []),
+    ], 'ppl');
+    expect(
+      () => PlanFile.define(days(1000)),
+      throwsA(
+        isA<PlanProblem>().having(
+          (e) => e.text,
+          'text',
+          matches(
+            r'^This program has too many days to save\. '
+            r'Take out about \d+ of its 1000\.$',
+          ),
+        ),
+      ),
+    );
+    expect(
+      PlanFile.define(days(999), days(1000)).days,
+      hasLength(999),
+      reason: 'shorter than the one it replaces',
+    );
+  });
+
   test('refuses files that are not JSON, are too large or nest deeply', () {
     void bytes(List<int> b, String why) =>
         expect(() => PlanFile.read(AppState(), b), refuses(why));

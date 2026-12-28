@@ -9,7 +9,8 @@ import 'events.dart';
 import 'store.dart' show javaUtf8;
 import 'time.dart';
 
-/// Why a plan file cannot be imported, in one sentence for the user.
+/// Why a plan file cannot be imported, or a program not saved, in one sentence
+/// for the user.
 final class PlanProblem implements Exception {
   const PlanProblem(this.text);
 
@@ -89,25 +90,35 @@ abstract final class PlanFile {
         }
       }
     }
-    if (tooLong(state, program) case final why?) _no(why);
+    Commands.saveProgram(state, program, use: false);
     return program;
   }
 
-  /// Why [draft] cannot be saved, or null when its log line fits the backup,
-  /// which stops for good at a line that does not.
-  static String? tooLong(AppState state, Program draft) {
-    final e = Commands.saveProgram(
-      state,
-      draft,
-      use: false,
-    ).whereType<ProgramDefine>().firstOrNull;
-    if (e == null) return null;
-    final over = _bytes(e, e.days) - Backup.maxLine;
-    if (over <= 0) return null;
+  /// The line that saves [program] in place of [old]. Throws [PlanProblem]
+  /// when it is too long for the backup, which stops for good at such a line,
+  /// unless it is shorter than [old]'s.
+  static ProgramDefine define(Program program, [Program? old]) {
+    final e = program.toDefine();
+    final size = _bytes(e, e.days);
+    if (size > Backup.maxLine) {
+      final was = old?.toDefine();
+      if (was == null || size >= _bytes(was, was.days)) _no(_tooLong(e, size));
+    }
+    return e;
+  }
+
+  static String _tooLong(ProgramDefine e, int size) {
+    final over = size - Backup.maxLine;
     final bare = _bytes(e, [
       for (final d in e.days)
         SplitDay(day: d.day, title: d.title, exercises: const []),
     ]);
+    if (bare > Backup.maxLine) {
+      final days = e.days.length;
+      final cut = ((bare - Backup.maxLine) * days / bare).ceil();
+      return 'This program has too many days to save. '
+          'Take out about $cut of its $days.';
+    }
     final count = e.days.fold(0, (n, d) => n + d.exercises.length);
     final cut = (over * count / (over + Backup.maxLine - bare)).ceil();
     return 'This program has too many exercises to save. '

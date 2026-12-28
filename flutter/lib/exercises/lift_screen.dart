@@ -18,6 +18,7 @@ import '../log/events.dart';
 import '../log/kotlin.dart';
 import '../log/load.dart';
 import '../log/muscles.dart';
+import '../log/plan_file.dart' show PlanProblem;
 import '../log/standing.dart';
 import '../log/stats.dart';
 import '../log/time.dart';
@@ -82,6 +83,7 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
   var _quickLogs = 0;
   var _single = false;
   String? _added;
+  String? _tooLong;
   late var _view = widget.initialView;
   late var _id = widget.id;
 
@@ -225,7 +227,10 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
                     const SizedBox(height: Space.xl),
                     PillPair(
                       'Add to program',
-                      () => setState(() => _adding = true),
+                      () => setState(() {
+                        _adding = true;
+                        _tooLong = null;
+                      }),
                       'Quick log',
                       () => _quickLog(false),
                       enabled: state.started,
@@ -290,26 +295,43 @@ class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
           child: Sheet(
             visible: _adding,
             onDismiss: () => setState(() => _adding = false),
-            children: addToSplitSheet(
-              context,
-              splits: state.customPrograms.values.toList(),
-              id: id,
-              onPick: (split, day) {
-                widget.apply(
-                  Commands.addSplitExercise(state, split.id, day, name),
-                );
-                setState(() {
-                  _added = '${split.day(day)?.title} in ${split.name}';
-                  _adding = false;
-                });
-              },
-              onNewSplit: widget.onNewSplit == null
-                  ? null
-                  : () {
-                      setState(() => _adding = false);
-                      widget.onNewSplit!();
+            children: _tooLong != null
+                ? [
+                    TooLongSheet(
+                      _tooLong!,
+                      () => setState(() => _adding = false),
+                      label: 'Close',
+                    ),
+                  ]
+                : addToSplitSheet(
+                    context,
+                    splits: state.customPrograms.values.toList(),
+                    id: id,
+                    onPick: (split, day) {
+                      final List<Event> events;
+                      try {
+                        events = Commands.addSplitExercise(
+                          state,
+                          split.id,
+                          day,
+                          name,
+                        );
+                      } on PlanProblem catch (e) {
+                        return setState(() => _tooLong = e.text);
+                      }
+                      widget.apply(events);
+                      setState(() {
+                        _added = '${split.day(day)?.title} in ${split.name}';
+                        _adding = false;
+                      });
                     },
-            ),
+                    onNewSplit: widget.onNewSplit == null
+                        ? null
+                        : () {
+                            setState(() => _adding = false);
+                            widget.onNewSplit!();
+                          },
+                  ),
           ),
         ),
         Positioned.fill(

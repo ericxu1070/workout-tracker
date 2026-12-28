@@ -8,6 +8,7 @@ import 'package:repsilon/log/plan_file.dart';
 import 'package:repsilon/settings_ui/program_builder.dart';
 import 'package:repsilon/settings_ui/program_screens.dart';
 import 'package:repsilon/settings_ui/settings_screen.dart';
+import 'package:repsilon/ui/sheets.dart';
 
 import '../stretch_ui/sweep.dart' show eachFit;
 import 'harness.dart';
@@ -126,6 +127,20 @@ void main() {
       expect(find.text(_refused.text, findRichText: true), findsOneWidget);
     }
     await sweep(tester, host, page);
+  });
+  testWidgets('Too long to save fits every width and text size', (
+    tester,
+  ) async {
+    await sweep(
+      tester,
+      Host(),
+      (_) => TooLongSheet(
+        'This program has too many exercises to save. '
+        'Take out about 173 of its 332.',
+        () {},
+        onDiscard: () {},
+      ),
+    );
   });
   for (final name in screens(Host()).keys) {
     testWidgets('$name fits every width and text size', (tester) async {
