@@ -129,7 +129,7 @@ jobs:
         working-directory: flutter
         run: |
           flutter build apk --config-only
-          cd android && ./gradlew --console=plain :app:testDebugUnitTest
+          cd android && ./gradlew --console=plain :app:testDebugUnitTest --rerun
 
   android:
     needs: android-build
