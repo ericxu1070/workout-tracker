@@ -9,7 +9,6 @@ import '../log/plan_file.dart';
 // shortcut: Android's picker plugin reads the whole file before the size
 // check, so only JSON and text files are offered; replace it if that crashes.
 Future<Program?> pickPlan(AppState state) async {
-  final List<int> bytes;
   try {
     final file = await openFile(
       acceptedTypeGroups: const [
@@ -21,11 +20,10 @@ Future<Program?> pickPlan(AppState state) async {
     );
     if (file == null) return null;
     if (await file.length() > PlanFile.bytesMax) throw PlanFile.tooLarge;
-    bytes = await file.readAsBytes();
+    return PlanFile.read(state, await file.readAsBytes());
   } on PlanProblem {
     rethrow;
-  } on Exception {
+  } on Object {
     throw const PlanProblem('The app could not open this file.');
   }
-  return PlanFile.read(state, bytes);
 }

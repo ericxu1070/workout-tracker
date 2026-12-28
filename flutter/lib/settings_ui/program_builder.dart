@@ -7,6 +7,7 @@ import '../log/app_state.dart';
 import '../log/builtins.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
+import '../log/plan_file.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
@@ -266,7 +267,20 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
     _ownFocus = null;
   });
 
+  Widget _tooLongSheet(String why) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.lg,
+    children: [
+      SheetTitle('Too long to save', body: why),
+      PillButton('Keep editing', () => _show?.call(null), onSurface: true),
+    ],
+  );
+
   Future<void> _save() async {
+    if (PlanFile.tooLong(_state, _program) case final why?) {
+      return _show?.call((_) => _tooLongSheet(why));
+    }
     if (widget.onBuilt case final built?) {
       built(_program);
       return Navigator.of(context).pop();

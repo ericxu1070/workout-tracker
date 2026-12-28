@@ -2,11 +2,12 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/programs.dart';
+import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/settings_ui/settings_screen.dart';
 import 'package:repsilon/ui/components.dart';
 
-import '../log/plan_file_test.dart' show example;
+import '../log/plan_file_test.dart' show example, longPlan;
 import 'harness.dart';
 import 'pick_fake.dart';
 
@@ -93,9 +94,22 @@ void main() {
       ),
       findsOneWidget,
     );
+    picker.next = StateError('');
+    await tapText(tester, 'Import a plan');
+    expect(text('The app could not open this file.'), findsOneWidget);
+    expect(find.textContaining('squats'), findsNothing);
     picker.next = Exception();
     await tapText(tester, 'Import a plan');
     expect(text('The app could not open this file.'), findsOneWidget);
+    picker.next = example.replaceFirst('"lb": 5', '"lb": 1e999');
+    await tapText(tester, 'Import a plan');
+    expect(
+      find.textContaining('has a progression the app cannot use.'),
+      findsOneWidget,
+    );
+    picker.next = jsonEncode(longPlan(200));
+    await tapText(tester, 'Import a plan');
+    expect(find.textContaining('too many exercises to save'), findsOneWidget);
     picker.next = utf8.encode(' ' * 70000);
     await tapText(tester, 'Import a plan');
     expect(text('This file is too large to be a plan.'), findsOneWidget);
@@ -103,7 +117,34 @@ void main() {
     picker.next = example;
     await tapText(tester, 'Import a plan');
     expect(text('Your program'), findsOneWidget);
-    expect(picker.opened, 4);
+    expect(picker.opened, 7);
+  });
+
+  testWidgets('a program grown too long is not saved, says so, and keeps the '
+      'draft', (tester) async {
+    final host = Host();
+    await open(
+      tester,
+      host,
+      (c, nav) => nav.reviewPlan(
+        c,
+        Program('', 'Long', [
+          for (var day = 0; day < 7; day++)
+            ProgramDay('day_$day', 'Day $day', [
+              for (final m in Catalog.all.take(29))
+                Commands.suggestedSlot(host.model.state, m.id),
+            ]),
+        ]),
+      ),
+    );
+    await tapText(tester, 'Save program');
+    expect(text('Too long to save'), findsOneWidget);
+    expect(find.textContaining('of its 203.'), findsOneWidget);
+    expect(host.written(), isEmpty);
+    await tapText(tester, 'Keep editing');
+    expect(text('Too long to save'), findsNothing);
+    expect(text('Your program'), findsOneWidget);
+    expect(text('Long'), findsOneWidget);
   });
 
   testWidgets('every exercise the app knows, and one of the user\'s own, '

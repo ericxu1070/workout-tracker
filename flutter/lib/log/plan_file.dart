@@ -1,10 +1,13 @@
 import 'dart:convert';
 
+import '../account/backup.dart' show Backup;
 import '../engine/cycle.dart';
 import '../engine/programs.dart';
 import 'app_state.dart';
 import 'commands.dart';
 import 'events.dart';
+import 'store.dart' show javaUtf8;
+import 'time.dart';
 
 /// Why a plan file cannot be imported, in one sentence for the user.
 final class PlanProblem implements Exception {
@@ -50,6 +53,12 @@ abstract final class PlanFile {
     if (days is! List || days.isEmpty || days.length > daysMax) {
       _no('A plan must have 1 to $daysMax days.');
     }
+    if (weekdays is List && weekdays.length != days.length) {
+      _no(
+        'The plan must have as many weekdays as days, but it has '
+        '${weekdays.length} and ${days.length}.',
+      );
+    }
     final ids = <String>{};
     final checked = [
       for (final (i, d) in days.indexed) _day(state, i + 1, d, ids),
@@ -80,8 +89,47 @@ abstract final class PlanFile {
         }
       }
     }
+    if (tooLong(state, program) case final why?) _no(why);
     return program;
   }
+
+  /// Why [draft] cannot be saved, or null when its log line fits the backup,
+  /// which stops for good at a line that does not.
+  static String? tooLong(AppState state, Program draft) {
+    final e = Commands.saveProgram(
+      state,
+      draft,
+      use: false,
+    ).whereType<ProgramDefine>().firstOrNull;
+    if (e == null) return null;
+    final over = _bytes(e, e.days) - Backup.maxLine;
+    if (over <= 0) return null;
+    final bare = _bytes(e, [
+      for (final d in e.days)
+        SplitDay(day: d.day, title: d.title, exercises: const []),
+    ]);
+    final count = e.days.fold(0, (n, d) => n + d.exercises.length);
+    final cut = (over * count / (over + Backup.maxLine - bare)).ceil();
+    return 'This program has too many exercises to save. '
+        'Take out about $cut of its $count.';
+  }
+
+  /// The size of [e]'s log line with [days], at the longest number and time.
+  static int _bytes(ProgramDefine e, List<SplitDay> days) => javaUtf8(
+    LogCodec.encode(
+      Entry(
+        999999999,
+        const Stamp(Day(2000, 1, 1), 0, 3600),
+        ProgramDefine(
+          program: e.program,
+          name: e.name,
+          from: e.from,
+          days: days,
+          weekdays: e.weekdays,
+        ),
+      ),
+    ),
+  ).length;
 
   static ({
     Map<String, Object?> json,
@@ -125,7 +173,7 @@ abstract final class PlanFile {
         if (rule is Map<String, Object?>)
           'progression': {
             for (final MapEntry(:key, :value) in rule.entries)
-              if (value is num || value is String) key: value,
+              if (value is int || value is String) key: value,
           },
       });
     }

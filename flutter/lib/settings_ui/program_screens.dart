@@ -572,15 +572,14 @@ class _NewSplitSheetState extends State<NewSplitSheet> {
   Future<void> _import(Future<void> Function() import) async {
     if (_picking) return;
     _picking = true;
-    String? problem;
+    setState(() => _problem = null);
     try {
       await import();
     } on PlanProblem catch (e) {
-      problem = e.text;
+      if (mounted) setState(() => _problem = e.text);
     } finally {
       _picking = false;
     }
-    if (mounted) setState(() => _problem = problem);
   }
 
   @override

@@ -7,6 +7,10 @@ the user taps Save program.
 Write one JSON object in UTF-8, up to 64 KB, in a file that ends in `.json` or `.txt`. No comments,
 no text around the JSON.
 
+The program must also fit in 16,384 bytes as the app saves it, without spaces or ignored fields:
+about 150 exercises in all days together. The app refuses a longer plan and says how many exercises
+to take out.
+
 ## Example
 
 ```json
@@ -70,7 +74,7 @@ no text around the JSON.
 | --- | --- |
 | `version` | `1` |
 | `name` | The program's name, 1 to 40 characters |
-| `weekdays` | Optional. The days to train, different numbers from 1 (Monday) to 7 (Sunday) |
+| `weekdays` | Optional. The days to train, different numbers from 1 (Monday) to 7 (Sunday), as many as there are `days` |
 | `days` | 1 to 7 workouts, in the order they are done |
 | `days[].title` | The workout's name, 1 to 40 characters |
 | `days[].exercises` | At least one, in order, none twice in the same workout |

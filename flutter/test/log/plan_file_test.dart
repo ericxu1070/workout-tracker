@@ -2,9 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/account/backup.dart';
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/log/app_state.dart';
+import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/plan_file.dart';
 import 'package:repsilon/log/time.dart';
@@ -53,6 +55,28 @@ Map<String, Object?> plan({
         },
       ],
 };
+
+/// Seven days of [n] exercises in all, as long as an exercise can be written.
+Map<String, Object?> longPlan(int n) {
+  final ids = [for (final m in Catalog.all) m.id];
+  return plan(
+    days: [
+      for (var day = 0; day < 7; day++)
+        {
+          'title': 'Día $day',
+          'exercises': [
+            for (var i = day; i < n; i += 7)
+              {
+                'exercise': ids[i ~/ 7],
+                'sets': 10,
+                'reps': [12, 12, 12],
+                'progression': {'kind': 'reps', 'top': 15, 'lb': 5},
+              },
+          ],
+        },
+    ],
+  );
+}
 
 void main() {
   test('the example in the docs reads as the program it describes', () {
@@ -150,6 +174,18 @@ void main() {
         plan(weekdays: w),
         'Weekdays must be different numbers from 1 to 7.',
       ),
+    for (final w in [
+      [1],
+      [1, 3],
+    ])
+      'weekdays $w for another number of days': (
+        plan(
+          weekdays: w,
+          days: w.length == 1 ? List.filled(2, <String, Object?>{}) : null,
+        ),
+        'The plan must have as many weekdays as days, but it has '
+            '${w.length} and ${3 - w.length}.',
+      ),
     for (final d in [<Object>[], 'x', List.filled(8, <String, Object?>{})])
       'days ${d.runtimeType} $d': (
         plan(days: d),
@@ -226,6 +262,53 @@ void main() {
   for (final MapEntry(key: name, value: (json, why)) in refused.entries) {
     test('refuses $name', () => expect(() => read(json), refuses(why)));
   }
+
+  test('refuses a progression with a number too large to hold', () {
+    final file = jsonEncode(
+      second('progression', {'kind': 'weight', 'weeks': 1, 'lb': 7}),
+    ).replaceFirst('"lb":7', '"lb":1e999');
+    expect(() => PlanFile.read(AppState(), utf8.encode(file)), refuses(rule));
+  });
+
+  test('the longest plan accepted can be backed up, and one more exercise is '
+      'refused with how many to take out', () {
+    String? problem(int n) {
+      try {
+        read(longPlan(n));
+        return null;
+      } on PlanProblem catch (e) {
+        return e.text;
+      }
+    }
+
+    int size(int n) {
+      final [event] = Commands.saveProgram(
+        AppState(),
+        read(longPlan(n)),
+        use: false,
+      );
+      final line = LogCodec.encode(
+        Entry(123456, Stamp(Day(2030, 1, 1), 0, -18000), event),
+      );
+      expect(Backup.sendable(123456, line), isTrue);
+      return utf8.encode(line).length;
+    }
+
+    var most = 100;
+    while (problem(most + 1) == null) {
+      most++;
+    }
+    expect(size(most), inInclusiveRange(Backup.maxLine - 200, Backup.maxLine));
+    expect(
+      problem(most + 1),
+      'This program has too many exercises to save. '
+      'Take out about 1 of its ${most + 1}.',
+    );
+    final cut = int.parse(
+      RegExp(r'about (\d+) of its 200').firstMatch(problem(200)!)![1]!,
+    );
+    expect(200 - cut, closeTo(most, 3));
+  });
 
   test('refuses files that are not JSON, are too large or nest deeply', () {
     void bytes(List<int> b, String why) =>
