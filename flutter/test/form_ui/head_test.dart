@@ -106,7 +106,6 @@ void main() {
 
   for (final id in [
     'archer_pull_up',
-    'assisted_pull_up',
     'barbell_row',
     'barbell_shrug',
     'chest_supported_row',
@@ -165,6 +164,12 @@ void main() {
       }
     });
   }
+
+  test('the assisted pull-ups start from the front, where their band is', () {
+    for (final id in ['assisted_chin_up', 'assisted_pull_up']) {
+      expect(Motions.of(id).yaw, isNull, reason: id);
+    }
+  });
 
   test('the head hides much of a barbell row seen from the front', () {
     expect(hidden('barbell_row', 'male', 0, defaultYaw), greaterThan(0.2));

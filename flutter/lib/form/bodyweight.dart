@@ -213,7 +213,11 @@ Motion _pull(
 }) => Motion(
   tempo,
   balance: true,
-  yaw: legs ? -140 : 145,
+  yaw: legs
+      ? -140
+      : kind == Kind.assisted
+      ? null
+      : 145,
   (p, d) => p.pulling(kind, chin, d, width: width, legs: legs),
 );
 
