@@ -82,7 +82,7 @@ To publish your fork, give it its own [name, ID, signing key and server](docs/re
 
 ## Build
 
-You need Flutter at the version in `flutter/pubspec.yaml`. For Android, add JDK 21 and an Android SDK. For an iPhone, add Xcode on a Mac.
+You need Flutter at the version in `flutter/pubspec.yaml`. For Android, add JDK 21 and an Android SDK. The Android app runs only on 64-bit ARM. For an iPhone, add Xcode on a Mac.
 
 With a phone connected, or an emulator or simulator open:
 
