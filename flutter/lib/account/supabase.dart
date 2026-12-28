@@ -6,26 +6,51 @@ import '../log/json.dart';
 import '../log/kotlin.dart';
 import '../log/store.dart' show javaUtf8;
 
-/// The project the app talks to: the real one in a release build, the local
-/// stack in a debug one. All three values are public by design.
-abstract final class Project {
-  static const releaseUrl = 'https://ievaikqxvgoljfxexldp.supabase.co';
-  static const releaseKey = 'sb_publishable__19yVLRPbffEWPDPF9vXNQ_LkZ0_Yn_';
+/// The project the app talks to: in a release build the one named by the
+/// build's `--dart-define`s, or none; in a debug one the local stack. Every
+/// value is public by design.
+final class Project {
+  const Project(
+    this.url,
+    this.key,
+    this.googleClientId,
+    this.googleIosClientId,
+  );
+
+  static const _release = bool.fromEnvironment('dart.vm.product');
   static const debugUrl = String.fromEnvironment(
     'SUPABASE_DEBUG_URL',
     defaultValue: 'http://10.0.2.2:54321',
   );
   static const debugKey = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
-  static const googleClientId =
+  static const _debugGoogleClientId =
       '969448638487-dgasus69eh9jll7heddc4uamg95u4aoj.apps.googleusercontent.com';
-  static const googleIosClientId = String.fromEnvironment(
-    'GOOGLE_IOS_CLIENT_ID',
-    defaultValue: '969448638487-1fr664qcpmmd56ls2tqmcp1p72e59hla.apps.googleusercontent.com',
+  static const _debugGoogleIosClientId =
+      '969448638487-1fr664qcpmmd56ls2tqmcp1p72e59hla.apps.googleusercontent.com';
+
+  static const built = Project(
+    _release ? String.fromEnvironment('SUPABASE_URL') : debugUrl,
+    _release ? String.fromEnvironment('SUPABASE_KEY') : debugKey,
+    String.fromEnvironment(
+      'GOOGLE_CLIENT_ID',
+      defaultValue: _release ? '' : _debugGoogleClientId,
+    ),
+    String.fromEnvironment(
+      'GOOGLE_IOS_CLIENT_ID',
+      defaultValue: _release ? '' : _debugGoogleIosClientId,
+    ),
   );
 
-  static const _release = bool.fromEnvironment('dart.vm.product');
-  static const url = _release ? releaseUrl : debugUrl;
-  static const key = _release ? releaseKey : debugKey;
+  /// This build's project; only a test changes it.
+  static Project current = built;
+
+  final String url;
+  final String key;
+  final String googleClientId;
+  final String googleIosClientId;
+
+  /// Whether the build has a server for accounts, backups and friends.
+  bool get exists => url.isNotEmpty && key.isNotEmpty;
 }
 
 /// One HTTP answer. A request that never got one throws an [IOException] or

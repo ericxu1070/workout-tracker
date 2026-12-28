@@ -48,7 +48,7 @@ GalleryItem _item(Object? raw) {
 /// have a Photos row for the app.
 enum GalleryAccess { full, partial, none, unasked }
 
-/// The builds whose photos live under [galleryRoot], the app in use.
+/// The official builds whose photos live under [galleryRoot].
 const releasePackages = {
   'dev.gzclp.tracker',
   'dev.gzclp.tracker.flutter',
@@ -56,13 +56,17 @@ const releasePackages = {
   'dev.gzclp.repsilon.free',
 };
 
-/// Where every other build keeps its photos, so a test build never lists,
-/// writes or moves the photos of the app in use.
+/// Where every other official build keeps its photos, so a test build never
+/// lists, writes or moves the photos of the app in use.
 const playtestRoot = 'Pictures/Repsilon Playtest';
 
-/// The gallery folder the build [package] keeps its photos under.
-String galleryRootOf(String? package) =>
-    releasePackages.contains(package) ? galleryRoot : playtestRoot;
+/// The gallery folder the build [package] keeps its photos under. A fork's
+/// is named by its app ID, so two apps on one phone never share photos.
+String galleryRootOf(String? package) => switch (package) {
+  _ when releasePackages.contains(package) => galleryRoot,
+  final p? when !p.startsWith('dev.gzclp.') => 'Pictures/$p',
+  _ => playtestRoot,
+};
 
 /// The phone's gallery through `Gallery.kt` on [channel], with this build's
 /// photos under [root].
