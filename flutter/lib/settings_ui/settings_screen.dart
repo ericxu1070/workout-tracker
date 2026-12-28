@@ -25,6 +25,7 @@ import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'appearance.dart';
 import 'body_goal.dart';
+import 'pick_plan.dart';
 import 'program_screens.dart';
 import 'rows.dart';
 import 'science_rows.dart';
@@ -413,6 +414,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       onScratch: () {
         _show(null);
         nav.buildProgram(context);
+      },
+      onImport: () async {
+        final plan = await pickPlan(nav.model.state);
+        if (plan == null || !context.mounted) return;
+        _show(null);
+        nav.reviewPlan(context, plan);
       },
       onPick: (from) {
         _show(null);

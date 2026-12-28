@@ -6,6 +6,7 @@ import '../engine/programs.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
+import '../log/plan_file.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
@@ -543,19 +544,43 @@ class _SplitDayScreenState extends State<SplitDayScreen> {
   }
 }
 
-/// "New program": Start from scratch first and biggest, then each preset
-/// but GZCLP, which a new program copies.
-class NewSplitSheet extends StatelessWidget {
+/// "New program": Start from scratch first and biggest, then a plan from a
+/// file, then each preset but GZCLP, which a new program copies. A
+/// [PlanProblem] from [onImport] shows under its row.
+class NewSplitSheet extends StatefulWidget {
   const NewSplitSheet({
     super.key,
     required this.onPick,
     required this.onCancel,
     this.onScratch,
+    this.onImport,
   });
 
   final ValueChanged<String> onPick;
   final VoidCallback onCancel;
   final VoidCallback? onScratch;
+  final Future<void> Function()? onImport;
+
+  @override
+  State<NewSplitSheet> createState() => _NewSplitSheetState();
+}
+
+class _NewSplitSheetState extends State<NewSplitSheet> {
+  var _picking = false;
+  String? _problem;
+
+  Future<void> _import(Future<void> Function() import) async {
+    if (_picking) return;
+    _picking = true;
+    setState(() => _problem = null);
+    try {
+      await import();
+    } on PlanProblem catch (e) {
+      if (mounted) setState(() => _problem = e.text);
+    } finally {
+      _picking = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -570,45 +595,31 @@ class NewSplitSheet extends StatelessWidget {
       spacing: Space.lg,
       children: [
         const SheetTitle('New program'),
-        if (onScratch case final scratch?)
-          Pressable(
-            onTap: scratch,
-            fill: p.elevated,
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(Radii.lg)),
-            ),
-            label: 'Start from scratch',
-            child: Padding(
-              padding: const EdgeInsets.all(Space.lg),
-              child: Row(
-                spacing: Space.md,
-                children: [
-                  Container(
-                    width: Sizes.tapTarget,
-                    height: Sizes.tapTarget,
-                    decoration: ShapeDecoration(
-                      color: p.accent,
-                      shape: const CircleBorder(),
-                    ),
-                    child: Center(
-                      child: GlyphIcon(Glyph.plus, color: p.onAccent),
-                    ),
-                  ),
-                  Expanded(child: Txt('Start from scratch', TextStyles.title3)),
-                ],
+        if (widget.onScratch case final scratch?)
+          _BigRow(Glyph.plus, 'Start from scratch', scratch),
+        if (widget.onImport case final import?)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _BigRow(Glyph.download, 'Import a plan', () => _import(import)),
+              Semantics(
+                liveRegion: true,
+                child: _problem == null
+                    ? null
+                    : GroupFooter(_problem!, color: p.red),
               ),
-            ),
+            ],
           ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (onScratch != null) const GroupHeader('Or copy a preset'),
+            if (widget.onScratch != null) const GroupHeader('Or copy a preset'),
             Group(
               children: [
                 for (final (i, prog) in presets.indexed)
                   GroupRow(
                     first: i == 0,
-                    onTap: () => onPick(prog.id),
+                    onTap: () => widget.onPick(prog.id),
                     children: [
                       Expanded(
                         child: Column(
@@ -634,8 +645,47 @@ class NewSplitSheet extends StatelessWidget {
             ),
           ],
         ),
-        PillButton('Cancel', onCancel, onSurface: true),
+        PillButton('Cancel', widget.onCancel, onSurface: true),
       ],
+    );
+  }
+}
+
+class _BigRow extends StatelessWidget {
+  const _BigRow(this.glyph, this.label, this.onTap);
+
+  final Glyph glyph;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = RepsilonTheme.of(context);
+    return Pressable(
+      onTap: onTap,
+      fill: p.elevated,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(Radii.lg)),
+      ),
+      label: label,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.lg),
+        child: Row(
+          spacing: Space.md,
+          children: [
+            Container(
+              width: Sizes.tapTarget,
+              height: Sizes.tapTarget,
+              decoration: ShapeDecoration(
+                color: p.accent,
+                shape: const CircleBorder(),
+              ),
+              child: Center(child: GlyphIcon(glyph, color: p.onAccent)),
+            ),
+            Expanded(child: Txt(label, TextStyles.title3)),
+          ],
+        ),
+      ),
     );
   }
 }

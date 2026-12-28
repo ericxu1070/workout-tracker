@@ -15,6 +15,7 @@ dependencies:
       ref: fc92e4bc1737b1f63bf6ca29551a4f26fa8afd67
       path: barcode
   camera: ^0.12.2
+  file_selector: ^1.1.0
   flutter:
     sdk: flutter
   flutter_litert: ^4.3.0
@@ -27,6 +28,7 @@ dependencies:
 
 dev_dependencies:
   camera_platform_interface: ^2.15.1
+  file_selector_platform_interface: ^2.7.0
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
