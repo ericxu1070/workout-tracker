@@ -104,11 +104,13 @@ final class Rig {
   List<String> get lines => logLines(store.bytes);
 }
 
-/// [rig]'s app as `main` runs it, [width] wide on an 800 dp tall surface.
+/// [rig]'s app as `main` runs it, with [account] in place of its own when
+/// given, [width] wide on an 800 dp tall surface.
 Future<void> launch(
   WidgetTester tester,
   Rig rig, {
   double width = 360,
+  AccountModel? account,
   AccountKit? kept,
   FoodKit? foods,
 }) async {
@@ -120,7 +122,7 @@ Future<void> launch(
     Repsilon(
       key: ObjectKey(rig),
       model: rig.model,
-      account: rig.account,
+      account: account ?? rig.account,
       coachOf: (_) => FakeCoach(),
       celebrations: Celebrations(CelebrationPrefs(MemoryStore())),
       kept: kept,

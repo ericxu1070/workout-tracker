@@ -19,8 +19,8 @@ abstract final class GoogleSignIn {
       final r = await channel.invokeMapMethod<String, String>(
         'request',
         defaultTargetPlatform == TargetPlatform.iOS
-            ? Project.googleIosClientId
-            : Project.googleClientId,
+            ? Project.current.googleIosClientId
+            : Project.current.googleClientId,
       );
       return (idToken: r!['idToken']!, nonce: r['nonce']!);
     } on PlatformException catch (e) {
