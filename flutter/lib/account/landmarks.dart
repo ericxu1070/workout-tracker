@@ -88,9 +88,9 @@ Future<Fixed> partOf(
   return part;
 }
 
-/// Whether [points], set by hand on [photo], mark the places that hold [fixed]
-/// still, near enough that a photo aligned by it does not visibly jump; null
-/// when those are not found there.
+/// Whether [points], set by hand on [photo] in either order, mark the places
+/// that hold [fixed] still, near enough that a photo aligned by it does not
+/// visibly jump; null when those are not found there.
 Future<bool?> marks(
   Fixed fixed,
   File photo,
@@ -100,8 +100,9 @@ Future<bool?> marks(
   final at = anchorsFor(fixed, await find(photo, face: fixed == Fixed.face));
   if (at == null) return null;
   final most = math.min(0.05, (at.$1 - at.$2).distance * 0.15);
-  return (at.$1 - points.$1).distance <= most &&
-      (at.$2 - points.$2).distance <= most;
+  bool near(Offset one, Offset two) =>
+      (at.$1 - one).distance <= most && (at.$2 - two).distance <= most;
+  return near(points.$1, points.$2) || near(points.$2, points.$1);
 }
 
 const landmarksChannel = MethodChannel('dev.gzclp.tracker/landmarks');

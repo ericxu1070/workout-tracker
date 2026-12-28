@@ -765,10 +765,20 @@ class _ProgressScreenState extends State<ProgressScreen>
   Meal? _on;
 
   late final Ticker _ticker = createTicker(_tick);
-  var _t = Duration.zero;
-  var _from = Duration.zero;
+
+  /// The photo the timelapse is at, and when it came on; null until it shows.
+  var _step = 0;
+  Duration? _since;
+
+  /// The timelapse's photos asked to decode, and whether each has.
+  final _decoded = <TileImage, bool>{};
+
+  /// The photo's frame in physical pixels.
+  var _box = Size.zero;
   var _speed = 1;
-  var _fade = true;
+
+  /// Whether the shared video crossfades; the page always cuts.
+  var _fade = false;
 
   /// Whether the timelapse began by itself, so any touch stops it.
   var _auto = false;
@@ -1284,20 +1294,64 @@ class _ProgressScreenState extends State<ProgressScreen>
   Duration get _slot =>
       timelapseSlot(timelapseSpeeds[_speed].$2, math.max(1, _film.length));
 
-  (int, double) get _frameNow =>
-      timelapseAt(_t, math.max(1, _film.length), _slot, _fade);
+  /// How many photos decode ahead of the one that shows.
+  static const _ahead = 4;
 
-  void _tick(Duration t) => setState(() {
-    _t = t - _from;
-    if (_t >= _slot * _film.length) _halt();
-  });
+  /// Whether photo [i] of the timelapse can show at once; asks for it when
+  /// not. One that cannot be read holds nothing up.
+  bool _ready(int i) {
+    final photo = _film[i].file;
+    final image = linedImage(
+      photo,
+      lineUp(_album, _film, photo),
+      _box,
+      passing: true,
+    );
+    return _decoded.putIfAbsent(image, () {
+      precacheImage(
+        image,
+        context,
+        onError: (_, _) {},
+      ).whenComplete(() => _decoded[image] = true);
+      return false;
+    });
+  }
+
+  void _readyAhead() {
+    for (var i = _step; i < _film.length && i <= _step + _ahead; i++) {
+      _ready(i);
+    }
+  }
+
+  /// Holds each photo for [_slot] from when it shows, then cuts to the next,
+  /// once that has decoded.
+  void _tick(Duration t) {
+    final last = _film.length - 1;
+    final since = _since;
+    if (since == null) {
+      _readyAhead();
+      if (_ready(_step)) _since = t;
+    } else if (t - since < _slot) {
+      return;
+    } else if (_step >= last) {
+      setState(_halt);
+    } else if (_ready(_step + 1)) {
+      setState(() {
+        _step++;
+        _since = t;
+      });
+      _readyAhead();
+    }
+  }
 
   /// Plays the photos once, oldest first, and stops on the latest.
   void _play({bool auto = false}) => setState(() {
     _note = null;
     _auto = auto;
-    _t = _from = Duration.zero;
     _halt();
+    _step = 0;
+    _since = null;
+    _decoded.clear();
     _kept = [..._shots];
     _ticker.start();
   });
@@ -1311,7 +1365,7 @@ class _ProgressScreenState extends State<ProgressScreen>
   }
 
   /// Stops on the photo showing.
-  void _stop() => setState(() => _halt(_film.elementAtOrNull(_frameNow.$1)));
+  void _stop() => setState(() => _halt(_film.elementAtOrNull(_step)));
 
   void _compare() => setState(() {
     _halt();
@@ -1319,13 +1373,7 @@ class _ProgressScreenState extends State<ProgressScreen>
     _comparing = true;
   });
 
-  void _pickSpeed(int i) => setState(() {
-    final (at, _) = _frameNow;
-    final elapsed = _t + _from;
-    _speed = i;
-    _from = elapsed - _slot * at;
-    _t = _slot * at;
-  });
+  void _pickSpeed(int i) => setState(() => _speed = i);
 
   /// The photo Align opens on: the one showing when it is not aligned, else
   /// the first.
@@ -1827,7 +1875,7 @@ class _ProgressScreenState extends State<ProgressScreen>
   );
 
   int _at(List<Meal> film) {
-    if (_ticker.isActive) return _frameNow.$1.clamp(0, film.length - 1);
+    if (_ticker.isActive) return _step.clamp(0, film.length - 1);
     final i = _on == null ? -1 : film.indexOf(_on!);
     return i < 0 ? film.length - 1 : i;
   }
@@ -1939,7 +1987,7 @@ class _ProgressScreenState extends State<ProgressScreen>
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Txt(
-                      _dateOf(film[_dated(film, at!)]),
+                      _dateOf(film[at!]),
                       TextStyles.tabularOf(TextStyles.title2),
                     ),
                     if (playing)
@@ -2032,27 +2080,20 @@ class _ProgressScreenState extends State<ProgressScreen>
       ? setState(() => _adding = true)
       : unawaited(_add(true));
 
-  /// The photo whose date shows: the one under until the next is half in.
-  int _dated(List<Meal> film, int at) =>
-      _ticker.isActive && Motion.on(context) && _frameNow.$2 < 0.5
-      ? (at - 1) % film.length
-      : at;
-
-  Widget _photo(BuildContext context, List<Meal> film, int at) {
-    final shown = _ticker.isActive && Motion.on(context) ? _frameNow.$2 : 1.0;
-    Widget lined(int i) =>
-        LinedPhoto(film[i].file, lineUp(_album, film, film[i].file));
-    return ColoredBox(
-      color: RepsilonTheme.of(context).fill,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (shown < 1) lined((at - 1) % film.length),
-          Opacity(key: const ValueKey(0), opacity: shown, child: lined(at)),
-        ],
-      ),
-    );
-  }
+  Widget _photo(BuildContext context, List<Meal> film, int at) => ColoredBox(
+    color: RepsilonTheme.of(context).fill,
+    child: LayoutBuilder(
+      builder: (context, c) {
+        _box = c.biggest * MediaQuery.devicePixelRatioOf(context);
+        final photo = film[at].file;
+        return LinedPhoto(
+          photo,
+          lineUp(_album, film, photo),
+          passing: _ticker.isActive,
+        );
+      },
+    ),
+  );
 
   /// The page without a photo: the frame the first one goes in, saying where
   /// photos are kept until there is one.

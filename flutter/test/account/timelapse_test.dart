@@ -37,55 +37,37 @@ Future<void> _open(
 Future<void> _play(WidgetTester tester) async {
   await tester.tap(find.text('Play'));
   await tester.pump();
+  await _decode(tester);
 }
 
-/// The photos in the frame, the one fading in last.
+/// Lets every photo asked for decode, while the timelapse stands still.
+Future<void> _decode(WidgetTester tester) async {
+  await tester.pump();
+  for (var i = 0; i < 200 && imageCache.pendingImageCount > 0; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
+    await tester.pump();
+  }
+  expect(imageCache.pendingImageCount, 0);
+  await tester.pump();
+}
+
+/// The photo in the frame.
 Finder get _photos => find.byType(LinedPhoto);
 
 String _showing(WidgetTester tester) =>
     tester.widgetList<LinedPhoto>(_photos).last.photo.uri.pathSegments.last;
 
-double _topOpacity(WidgetTester tester) => tester
-    .widget<Opacity>(
-      find.ancestor(of: _photos.last, matching: find.byType(Opacity)).first,
-    )
-    .opacity;
-
 const _jan = '20300113T080000-0700.jpg';
 const _feb = '20300212T080000-0700.jpg';
 const _mar = '20300314T080000-0700.jpg';
 
-/// Picks [choice] on the Save video sheet and shuts the sheet.
-Future<void> _onSheet(WidgetTester tester, String choice) async {
-  await tester.tap(find.bySemanticsLabel('Share'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text(choice).first);
-  await tester.tapAt(const Offset(10, 10));
-  await tester.pumpAndSettle();
-}
-
 void main() {
-  test('each photo holds its slot and fades in through the first half, '
-      'looping', () {
-    const slot = Duration(milliseconds: 400);
-    Duration ms(int n) => Duration(milliseconds: n);
-    expect(timelapseAt(Duration.zero, 3, slot, true), (0, 1.0));
-    expect(timelapseAt(ms(399), 3, slot, true), (0, 1.0));
-    expect(timelapseAt(ms(400), 3, slot, true), (1, 0.0));
-    expect(timelapseAt(ms(500), 3, slot, true), (1, 0.5));
-    expect(timelapseAt(ms(600), 3, slot, true), (1, 1.0));
-    expect(timelapseAt(ms(800), 3, slot, true), (2, 0.0));
-    expect(timelapseAt(ms(1200), 3, slot, true).$1, 0);
-  });
-
-  test('a hard cut shows each photo whole from the start of its slot', () {
-    const slot = Duration(milliseconds: 400);
-    Duration ms(int n) => Duration(milliseconds: n);
-    expect(timelapseAt(Duration.zero, 3, slot, false), (0, 1.0));
-    expect(timelapseAt(ms(400), 3, slot, false), (1, 1.0));
-    expect(timelapseAt(ms(500), 3, slot, false), (1, 1.0));
-    expect(timelapseAt(ms(800), 3, slot, false), (2, 1.0));
-    expect(timelapseAt(ms(1200), 3, slot, false).$1, 0);
+  tearDown(() {
+    imageCache
+      ..clear()
+      ..clearLiveImages();
   });
 
   test('Slow, Normal and Fast play the whole loop in 10, 5 and 2.5 s, each '
@@ -118,10 +100,8 @@ void main() {
     expect(find.text('Jan\u00a013'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 1590));
     expect(_showing(tester), _jan);
-    await tester.pump(const Duration(milliseconds: 410));
+    await tester.pump(const Duration(milliseconds: 20));
     expect(_showing(tester), _feb);
-    expect(_topOpacity(tester), closeTo(0.5, 0.05));
-    await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Feb\u00a012'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 1600));
     expect(_showing(tester), _mar);
@@ -131,19 +111,83 @@ void main() {
     expect(find.text('Stop'), findsNothing);
   });
 
-  testWidgets('a crossfade keeps the outgoing date until halfway through '
-      'the fade, then shows the incoming one', (tester) async {
-    final shelf = Shelf().seeded();
-    await _open(tester, shelf, []);
+  testWidgets('it cuts from one photo to the next, whole and alone', (
+    tester,
+  ) async {
+    await _open(tester, Shelf().seeded(), []);
     await _play(tester);
-    await tester.pump(const Duration(milliseconds: 1920));
-    expect(_topOpacity(tester), closeTo(0.4, 0.01));
-    expect(find.text('Jan\u00a013'), findsOneWidget);
-    expect(find.text('Feb\u00a012'), findsNothing);
-    await tester.pump(const Duration(milliseconds: 160));
-    expect(_topOpacity(tester), closeTo(0.6, 0.01));
-    expect(find.text('Feb\u00a012'), findsOneWidget);
-    expect(find.text('Jan\u00a013'), findsNothing);
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(_photos, findsOneWidget);
+    }
+    expect(_showing(tester), _feb);
+  });
+
+  testWidgets('it waits for a photo that has not decoded, then holds it as '
+      'long as the others', (tester) async {
+    await _open(tester, Shelf().seeded(), []);
+    await tester.tap(find.text('Play'));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(_showing(tester), _jan);
+    expect(find.text('Stop'), findsOneWidget);
+    await _decode(tester);
+    await tester.pump(const Duration(milliseconds: 1590));
+    expect(_showing(tester), _jan);
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(_showing(tester), _feb);
+  });
+
+  testWidgets('a photo that cannot be read does not stop it', (tester) async {
+    final shelf = Shelf().seeded();
+    File('${shelf.folder.path}/$_feb').writeAsStringSync('no photo');
+    await _open(tester, shelf, []);
+    await tester.tap(find.text('Play'));
+    await tester.pump();
+    expect(find.text('Stop'), findsOneWidget);
+    for (var i = 0; i < 200 && find.text('Stop').evaluate().isNotEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(find.text('Play'), findsOneWidget);
+    expect(_showing(tester), _mar);
+    expect(tester.takeException(), isNotNull);
+  });
+
+  testWidgets('the photo before stays as it was moved until the next has '
+      'decoded', (tester) async {
+    final [a, b, _] = Shelf().seeded().album.of(null);
+    Future<void> show(File photo, double dx) => tester.pumpWidget(
+      host(
+        Center(
+          child: SizedBox(
+            width: 90,
+            height: 120,
+            child: LinedPhoto(photo, (a: 1, b: 0, dx: dx, dy: 0)),
+          ),
+        ),
+      ),
+    );
+    final raw = find.descendant(of: _photos, matching: find.byType(RawImage));
+    double moved() => tester
+        .widget<Transform>(
+          find.descendant(of: _photos, matching: find.byType(Transform)),
+        )
+        .transform
+        .getTranslation()
+        .x;
+    await show(a.file, 0.1);
+    await _decode(tester);
+    final before = tester.widget<RawImage>(raw).image!;
+    expect(moved(), closeTo(9, 1e-6));
+    await show(b.file, 0.5);
+    expect(tester.widget<RawImage>(raw).image!.isCloneOf(before), isTrue);
+    expect(moved(), closeTo(9, 1e-6));
+    await _decode(tester);
+    expect(moved(), closeTo(45, 1e-6));
   });
 
   testWidgets('the speed is Slow, Normal or Fast while it plays, from '
@@ -166,17 +210,36 @@ void main() {
     expect(_showing(tester), _feb);
     tester.widget<Dropdown<int>>(find.byType(Dropdown<int>)).onPick(0);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 1590));
+    await tester.pump(const Duration(milliseconds: 1580));
     expect(_showing(tester), _feb);
     await tester.pump(const Duration(milliseconds: 20));
     expect(_showing(tester), _mar);
   });
 
-  testWidgets('Hard cut, beside Crossfade, shows each photo whole at once', (
-    tester,
-  ) async {
-    final shelf = Shelf().seeded();
-    await _open(tester, shelf, []);
+  testWidgets('a faster speed or a stalled screen never cuts the next photo '
+      'short', (tester) async {
+    await _open(tester, Shelf().seeded(), []);
+    await _play(tester);
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(_showing(tester), _jan);
+    tester.widget<Dropdown<int>>(find.byType(Dropdown<int>)).onPick(2);
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(_showing(tester), _feb);
+    await tester.pump(const Duration(milliseconds: 820));
+    expect(_showing(tester), _feb);
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(_showing(tester), _mar);
+
+    await tester.pump(const Duration(milliseconds: 840));
+    await _play(tester);
+    await tester.pump(const Duration(seconds: 3));
+    expect(_showing(tester), _feb);
+    await tester.pump(const Duration(milliseconds: 820));
+    expect(_showing(tester), _feb);
+  });
+
+  testWidgets('a video cuts unless Crossfade is picked', (tester) async {
+    await _open(tester, Shelf().seeded(), []);
     await tester.tap(find.bySemanticsLabel('Share'));
     await tester.pumpAndSettle();
     final cut = tester.widget<Segmented>(
@@ -184,16 +247,7 @@ void main() {
         (w) => w is Segmented && w.options.contains('Crossfade'),
       ),
     );
-    expect(cut.options, ['Crossfade', 'Hard cut']);
-    expect(cut.selected, 0);
-    await tester.tapAt(const Offset(10, 10));
-    await tester.pumpAndSettle();
-    await _onSheet(tester, 'Hard cut');
-    await _play(tester);
-    await tester.pump(const Duration(milliseconds: 1610));
-    expect(_showing(tester), _feb);
-    expect(_topOpacity(tester), 1.0);
-    expect(_photos, findsOneWidget);
+    expect(cut.options[cut.selected], 'Hard cut');
   });
 
   for (final (mode, fade) in [('Crossfade', true), ('Hard cut', false)]) {
@@ -242,8 +296,8 @@ void main() {
     expect(find.text('Dec\u00a014,\u00a02029'), findsOneWidget);
     final frame = tester.getSize(_photos.last);
     expect(frame.width / frame.height, closeTo(3 / 4, 0.01));
-    final images = tester.widgetList<Image>(
-      find.descendant(of: _photos, matching: find.byType(Image)),
+    final images = tester.widgetList<RawImage>(
+      find.descendant(of: _photos, matching: find.byType(RawImage)),
     );
     expect(images, isNotEmpty);
     expect(images.map((i) => i.fit).toSet(), {BoxFit.cover});
