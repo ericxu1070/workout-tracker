@@ -88,7 +88,7 @@ Future<void> main() async {
       scratch: _scratch,
     ).onError((_, _) => (moved: 0, kept: 0, folded: 0));
   }
-  final foods = deviceFoods(dir, gallery);
+  final foods = deviceFoods(dir, gallery, package);
   final pass = PassStore(passes);
   final kept = deviceAccountKit(dir, pass, gallery);
   if (_phone) {
@@ -230,7 +230,7 @@ Directory get _scratch => Directory('${Directory.systemTemp.path}/gallery');
 /// picker, the in-app camera, the model's guesses after the food
 /// memory's, which a confirmed photo teaches, and Open Food Facts. The model
 /// loads the first time a photo needs it.
-FoodKit deviceFoods(Directory dir, Gallery? gallery) {
+FoodKit deviceFoods(Directory dir, Gallery? gallery, String? package) {
   final memory = FoodMemory(File('${dir.path}/food-memory.bin'));
   Future<Classifier?>? model;
   Future<Classifier?> loaded() => model ??= Classifier.load();
@@ -251,7 +251,7 @@ FoodKit deviceFoods(Directory dir, Gallery? gallery) {
     photos: PickerPhotos(),
     guesses: (photo) async =>
         await (await loaded())?.guesses(photo, memory) ?? const [],
-    lookup: (barcode) => OpenFoodFacts.lookup(barcode, appVersion),
+    lookup: (barcode) => OpenFoodFacts.lookup(barcode, '$package/$appVersion'),
     lens: _phone ? PluginLens() : null,
     learn: (photo, est) async {
       final look = await (await loaded())?.embed(photo);

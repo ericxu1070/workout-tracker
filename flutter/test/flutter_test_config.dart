@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:repsilon/platform/app_name.dart';
 
@@ -8,6 +7,5 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   await testMain();
 }
 
-/// Gives the app its name, as `main` does.
-void nameTheApp() =>
-    appName = appNameIn(File('app.properties').readAsStringSync());
+/// Gives the app a fixed name, so a fork's own `app.properties` breaks no test.
+void nameTheApp() => appName = 'Repsilon';

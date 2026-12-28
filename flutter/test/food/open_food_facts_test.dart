@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/food/open_food_facts.dart';
@@ -22,6 +23,25 @@ Product _withGrams(Object grams) => _found(
 );
 
 void main() {
+  test("a lookup names the app by the ID it was built with", () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final agents = <String?>[];
+    server.listen((r) {
+      agents.add(r.headers.value(HttpHeaders.userAgentHeader));
+      r.response.write(_answer('{}'));
+      r.response.close();
+    });
+    final local = HttpClient()
+      ..connectionFactory = (_, _, _) =>
+          Socket.startConnect(server.address, server.port);
+    await HttpOverrides.runZoned(
+      () => OpenFoodFacts.lookup(_code, 'org.example.lifts/4.1'),
+      createHttpClient: (_) => local,
+    );
+    expect(agents, ['org.example.lifts/4.1 (Android)']);
+  });
+
   test('a serving count is used as it is', () {
     expect(
       _found(
