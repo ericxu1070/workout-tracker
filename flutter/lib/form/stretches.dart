@@ -544,7 +544,7 @@ final Map<String, Make> _standing = {
   'shoulders_overhead_triceps': () => stretch(balance: true, (p, d) {
     p.pelvis(const V(0.0, stand, 0.0));
     p.spine(chest: -3 * d);
-    p.head(nod: 16.0, tilt: -16.0);
+    p.head(nod: 22.0, tilt: -16.0);
     p.feet();
     final chest = p[Bone.chest];
     p.palm(
