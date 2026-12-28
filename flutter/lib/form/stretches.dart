@@ -152,7 +152,7 @@ extension Floor on Poser {
       tip += (lowest([Bone.chest]) - lowest([Bone.pelvis])) / 0.0065;
     }
     lie();
-    head(turn: 40 * a);
+    head(nod: 10.0, turn: 40 * a);
     rest(0.0);
     final top = a >= 0 ? l : r;
     for (final s in sides) {
@@ -544,7 +544,7 @@ final Map<String, Make> _standing = {
   'shoulders_overhead_triceps': () => stretch(balance: true, (p, d) {
     p.pelvis(const V(0.0, stand, 0.0));
     p.spine(chest: -3 * d);
-    p.head(nod: 10.0, tilt: -16.0);
+    p.head(nod: 22.0, tilt: -16.0);
     p.feet();
     final chest = p[Bone.chest];
     p.palm(

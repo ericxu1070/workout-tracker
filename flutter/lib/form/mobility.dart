@@ -406,7 +406,7 @@ final Map<String, Make> mobility = {
     p.rest(2 * _roller, [Bone.chest, Bone.waist]);
     p.head(nod: 22.0);
     final h = p[Bone.head];
-    p.palm(l, h.at(0.05, 0.1, -0.1), -h.x + h.y * 0.4, h.x + h.z * 0.6, -h.z);
+    p.palm(l, h.at(0.05, 0.06, -0.1), -h.x + h.y * 0.4, h.x + h.z * 0.6, -h.z);
     p.palmOnHand(r, -h.x + h.z * 0.6, under: [Bone.head], crossed: true);
     for (final s in sides) {
       p.plant(s, V(s * 0.13, 0.0, 0.78), out: 6.0);

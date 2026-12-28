@@ -1002,13 +1002,13 @@ final Map<String, Make> gym = {
       final at = on + side * (p.proud([Bone.head], on, side, r: 0.03) + 0.045);
       p.grip(s, at, V(s * 0.3, -0.6, 0.8), -side);
     }
-    const pulley = V(0.0, 2.0, 0.65);
+    const pulley = V(0.0, 2.0, 0.7);
     final c = (p.hand(l) + p.hand(r)) * 0.5;
     final mid = c + (pulley - c).unit() * 0.5;
     for (final s in sides) {
       p.rod(p.hand(s), mid, 0.012, Tone.rubber);
     }
-    p.tower(0.0, 0.75, pulley, mid);
+    p.tower(0.0, 0.8, pulley, mid);
   }),
   'incline_dumbbell_fly': () => Motion(const Tempo(1.6, 0.3, 1.2, 0.8), (p, d) {
     p.shoulders(up: -0.01, fwd: -0.03);

@@ -166,7 +166,7 @@ extension _Straps on Poser {
       chest: -6.0 * d,
       side: -8.0 * archer * d,
     );
-    head(nod: -14 * d);
+    head(nod: -18 * d);
     behind(const V(0.0, _bar, 0.0), 0.016);
     hold(
       const V(0.0, _bar, 0.0),
@@ -465,7 +465,7 @@ Motion _elevatedPikePushUp() =>
     Motion(const Tempo(1.8, 0.3, 1.2, 0.6), yaw: 25, (p, d) {
       const ball = -0.8;
       final ank = ankle(const V(0.0, padTop, ball), 40.0);
-      final sh = V(0.0, lerp(0.56, 0.34, d), lerp(-0.04, 0.05, d));
+      final sh = V(0.0, lerp(0.56, 0.36, d), lerp(-0.04, 0.05, d));
       p.trunk(reach(ank, sh, 0.855, p.trunkLength(), V.up), sh);
       p.head(nod: 25.0);
       for (final s in sides) {
