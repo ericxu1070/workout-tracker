@@ -46,6 +46,7 @@ import 'onboarding/onboarding.dart';
 import 'onboarding/onboarding_screen.dart';
 import 'onboarding/profile.dart';
 import 'platform/alarms.dart';
+import 'platform/app_name.dart';
 import 'platform/fake_alarms.dart';
 import 'platform/home_widgets.dart';
 import 'platform/screen.dart';
@@ -66,6 +67,7 @@ final _phone = Platform.isAndroid || Platform.isIOS;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  appName = appNameIn(await rootBundle.loadString('app.properties'));
   final android = Platform.isAndroid;
   final (stores, (dir, package, passes)) = await openStores(
     () => (
@@ -86,7 +88,7 @@ Future<void> main() async {
       scratch: _scratch,
     ).onError((_, _) => (moved: 0, kept: 0, folded: 0));
   }
-  final foods = deviceFoods(dir, gallery);
+  final foods = deviceFoods(dir, gallery, package);
   final pass = PassStore(passes);
   final kept = deviceAccountKit(dir, pass, gallery);
   if (_phone) {
@@ -178,7 +180,7 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
       saveVideo: _phone
           ? (v) => filesChannel.invokeMethod<String>('saveTimelapse', {
               ..._timelapse(v),
-              if (Platform.isIOS) 'folder': '${gallery!.root}/Timelapses',
+              'folder': gallery!.videos,
             })
           : null,
       makeVideo: _phone
@@ -228,7 +230,7 @@ Directory get _scratch => Directory('${Directory.systemTemp.path}/gallery');
 /// picker, the in-app camera, the model's guesses after the food
 /// memory's, which a confirmed photo teaches, and Open Food Facts. The model
 /// loads the first time a photo needs it.
-FoodKit deviceFoods(Directory dir, Gallery? gallery) {
+FoodKit deviceFoods(Directory dir, Gallery? gallery, String? package) {
   final memory = FoodMemory(File('${dir.path}/food-memory.bin'));
   Future<Classifier?>? model;
   Future<Classifier?> loaded() => model ??= Classifier.load();
@@ -249,7 +251,7 @@ FoodKit deviceFoods(Directory dir, Gallery? gallery) {
     photos: PickerPhotos(),
     guesses: (photo) async =>
         await (await loaded())?.guesses(photo, memory) ?? const [],
-    lookup: (barcode) => OpenFoodFacts.lookup(barcode, appVersion),
+    lookup: (barcode) => OpenFoodFacts.lookup(barcode, '$package/$appVersion'),
     lens: _phone ? PluginLens() : null,
     learn: (photo, est) async {
       final look = await (await loaded())?.embed(photo);
@@ -1009,7 +1011,7 @@ class _RepsilonState extends State<Repsilon>
       listenable: model,
       builder: (context, _) {
         return MaterialApp(
-          title: 'Repsilon',
+          title: appName,
           debugShowCheckedModeBanner: false,
           navigatorKey: _nav,
           builder: (context, child) => RepsilonTheme(

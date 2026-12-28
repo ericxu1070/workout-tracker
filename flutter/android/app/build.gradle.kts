@@ -5,7 +5,7 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val appProperties = Properties().apply { rootProject.file("../app.properties").inputStream().use(::load) }
+val appProperties = Properties().apply { rootProject.file("../app.properties").reader().use(::load) }
 val appName: String = appProperties.getProperty("APP_NAME")
 
 android {

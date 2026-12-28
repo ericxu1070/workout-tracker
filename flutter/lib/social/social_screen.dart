@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../account/account_ui.dart';
 import '../account/social.dart';
 import '../account/social_model.dart';
+import '../platform/app_name.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
@@ -341,7 +342,7 @@ class _SocialScreenState extends State<SocialScreen> {
 
 /// The text the Share sheet sends with [code].
 String shareText(String code) =>
-    'Add me as a friend in Repsilon with my friend code ${showCode(code)}.';
+    'Add me as a friend in $appName with my friend code ${showCode(code)}.';
 
 /// A break the line breaker may take, zero width.
 const wrap = '\u200b';

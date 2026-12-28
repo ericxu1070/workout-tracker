@@ -7,6 +7,7 @@ import '../log/app_state.dart';
 import '../log/builtins.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
+import '../log/plan_file.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
@@ -79,7 +80,8 @@ Program programDraft(AppState state, [String? from]) {
 typedef BuildAt = ({BuildStep step, int day, BodyPart? part});
 
 /// Builds or edits a custom program one screen at a time and saves it from
-/// the review; [onSaved] gets its id. A program saved new is put in use.
+/// the review; [onSaved] gets its id. A program saved new is put in use
+/// when [use].
 /// Opened from the setup, it starts at [place] with [count] workouts and
 /// hands the program to [onBuilt] in place of saving it.
 class ProgramBuilder extends StatefulWidget {
@@ -92,6 +94,7 @@ class ProgramBuilder extends StatefulWidget {
     this.place,
     this.count,
     this.onBuilt,
+    this.use = true,
   });
 
   final SettingsNav nav;
@@ -101,6 +104,7 @@ class ProgramBuilder extends StatefulWidget {
   final Place? place;
   final int? count;
   final ValueChanged<Program>? onBuilt;
+  final bool use;
 
   @override
   State<ProgramBuilder> createState() => _ProgramBuilderState();
@@ -113,7 +117,7 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
       (widget.start == BuildStep.home ? Place.bodyweight : Place.gym);
   Set<Equipment>? _ownGear;
   TrainWith? _ownFocus;
-  late var _name = _editing ? widget.draft.name : '';
+  late var _name = widget.draft.name;
   late final _planner = DayPlanner(
     () => _state,
     widget.draft,
@@ -263,13 +267,30 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
     _ownFocus = null;
   });
 
+  Widget _tooLongSheet(String why) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.lg,
+    children: [
+      SheetTitle('Too long to save', body: why),
+      PillButton('Keep editing', () => _show?.call(null), onSurface: true),
+    ],
+  );
+
   Future<void> _save() async {
+    if (PlanFile.tooLong(_state, _program) case final why?) {
+      return _show?.call((_) => _tooLongSheet(why));
+    }
     if (widget.onBuilt case final built?) {
       built(_program);
       return Navigator.of(context).pop();
     }
     final model = widget.nav.model;
-    final events = Commands.saveProgram(model.state, _program, use: !_editing);
+    final events = Commands.saveProgram(
+      model.state,
+      _program,
+      use: widget.use && !_editing,
+    );
     await model.apply(events);
     final id =
         events.whereType<ProgramDefine>().firstOrNull?.program ??

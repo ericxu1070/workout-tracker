@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../food/exif.dart';
 import '../food/food_log.dart';
 import '../food/gallery.dart';
+import '../platform/app_name.dart';
 import '../ui/components.dart';
 import '../log/time.dart';
 import '../ui/format.dart';
@@ -143,9 +144,9 @@ Stamp? takenFrom(String? dateTime, String? offset, OffsetAt offsetAt) {
 }
 
 /// How to turn on access to Photos once iOS has asked and not been given it.
-const allowInSettings =
+String get allowInSettings =>
     'New photos stay in this app, and deleting the app deletes them. To keep '
-    'them in the Photos app, allow all photos for Repsilon in Settings.';
+    'them in the Photos app, allow all photos for $appName in Settings.';
 
 /// Why photos an earlier install saved do not show, and Allow access, which
 /// asks Android for them and then calls [onChanged]. Nothing shows
@@ -215,34 +216,34 @@ class _GalleryAccessNoteState extends State<GalleryAccessNote> {
     GalleryAccess.unasked when widget.hidden > 0 => EmptyState(
       'Your photos are still in Photos',
       body:
-          'Repsilon can no longer read them. They show again when you allow '
+          '$appName can no longer read them. They show again when you allow '
           'all photos. Until then, new photos stay in the app.',
       action: _button('Allow access'),
     ),
     GalleryAccess.unasked when widget.waiting => EmptyState(
       'Move your photos to Photos',
       body:
-          'Your photos are only in this app. Allow all photos, and Repsilon '
+          'Your photos are only in this app. Allow all photos, and $appName '
           'moves them to the Photos app, where they stay if you delete '
-          'Repsilon.',
+          '$appName.',
       action: _button('Allow access'),
     ),
     GalleryAccess.none when _refused => EmptyState(
       'No access to your photos',
       body:
-          'Repsilon shows only the photos it saved since it was installed. To '
-          'see the rest, allow Photos for Repsilon in '
+          '$appName shows only the photos it saved since it was installed. To '
+          'see the rest, allow Photos for $appName in '
           '${Platform.isIOS ? 'Settings' : 'Android Settings'}.',
     ),
     GalleryAccess.none || GalleryAccess.unasked => EmptyState(
       'Photos from before?',
       body:
-          'Photos an earlier install of Repsilon saved show once you allow '
+          'Photos an earlier install of $appName saved show once you allow '
           'access to your photos.',
       action: _button('Allow access'),
     ),
     GalleryAccess.partial when Platform.isIOS => EmptyState(
-      'Repsilon needs all photos',
+      '$appName needs all photos',
       body:
           'iPhone hides albums from an app that may see only some photos. '
           'Photos already in its albums show again when you allow all photos. '
@@ -251,7 +252,7 @@ class _GalleryAccessNoteState extends State<GalleryAccessNote> {
     ),
     GalleryAccess.partial => EmptyState(
       'Some photos may not show',
-      body: 'Repsilon sees only the photos you picked.',
+      body: '$appName sees only the photos you picked.',
       action: _button('Choose more photos'),
     ),
   };
