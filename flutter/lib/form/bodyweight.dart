@@ -213,6 +213,11 @@ Motion _pull(
 }) => Motion(
   tempo,
   balance: true,
+  yaw: legs
+      ? -140
+      : kind == Kind.assisted
+      ? null
+      : 145,
   (p, d) => p.pulling(kind, chin, d, width: width, legs: legs),
 );
 
@@ -238,7 +243,7 @@ Motion _flexedArmHang() => Motion(
 );
 
 Motion _oneArmPull() =>
-    Motion(const Tempo(1.4, 0.4, 2.0, 0.6), side: l, (p, d) {
+    Motion(const Tempo(1.4, 0.4, 2.0, 0.6), yaw: 145, side: l, (p, d) {
       const bar = V(0.05, _bar, 0.0);
       final rad = lerp(Build.arm - 0.003, 0.21, d);
       var at = V.zero;
@@ -282,7 +287,7 @@ Motion _oneArmPull() =>
     });
 
 Motion _scapularPull() =>
-    Motion(const Tempo(0.8, 0.6, 1.0, 0.6), balance: true, (p, d) {
+    Motion(const Tempo(0.8, 0.6, 1.0, 0.6), balance: true, yaw: 145, (p, d) {
       const width = 0.62;
       p.shoulders(up: lerp(0.04, -0.04, d));
       final sh = V(0.0, _bar - drop(width), 0.0);
@@ -1152,6 +1157,7 @@ final Map<String, Make> bodyweight = {
   'l_sit_pull_up': () => _pull(Kind.plain, chin: false, legs: true),
   'archer_pull_up': () => sideToSide(
     const Tempo(1.0, 0.4, 1.6, 0.6),
+    yaw: 145,
     (p, d, s) => p.pulling(Kind.plain, false, d, width: 1.0, archer: s),
   ),
   'bench_dip': _benchDip,

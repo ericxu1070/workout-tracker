@@ -505,7 +505,7 @@ final Map<String, Make> gym = {
         }
       }),
   'straight_arm_pulldown': () =>
-      Motion(const Tempo(1.0, 0.4, 1.6, 0.6), balance: true, (p, d) {
+      Motion(const Tempo(1.0, 0.4, 1.6, 0.6), balance: true, yaw: -145, (p, d) {
         p.standTall(18.0, 0.32);
         for (final s in sides) {
           p.arm(
