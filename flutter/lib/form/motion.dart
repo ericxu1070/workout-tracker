@@ -190,7 +190,7 @@ final class Motion {
   final bool balance;
   final bool ground;
 
-  /// The camera bearing to open on when gear would hide the body.
+  /// The camera bearing to open on when gear or the head would hide the body.
   final double? yaw;
 
   /// The side that works in a move done one side at a time; 0 for both.

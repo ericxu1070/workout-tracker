@@ -447,12 +447,12 @@ final Map<String, Make> gym = {
       );
       const pivot = V(0.0, 0.03, -0.95);
       final along = (h - pivot).unit();
-      final end = h + along * 0.34;
+      final end = h + along * 0.3;
       p.rod(pivot, end, 0.025);
       for (final s in sides) {
         p.rod(h + V(s * 0.07, 0.0, 0.0), h + along * 0.06 + V.up * 0.03, 0.012);
       }
-      p.disc(end - along * 0.05, along, 0.165, 0.06);
+      p.disc(end - along * 0.05, along, 0.14, 0.06);
       p.disc(pivot, V.left, 0.06, 0.08, Tone.metal);
       p.feet(width: 0.5, ahead: 0.05, out: 15.0);
     },
@@ -639,7 +639,7 @@ final Map<String, Make> gym = {
       }),
   'skullcrusher': () => Motion(const Tempo(1.8, 0.3, 1.0, 0.6), (p, d) {
     _flatBench(p);
-    final turn = lerp(8.0, 112.0, d) * deg;
+    final turn = lerp(8.0, 110.0, d) * deg;
     final up = V(0.0, math.cos(12 * deg), -math.sin(12 * deg));
     for (final s in sides) {
       final el =
@@ -672,7 +672,7 @@ final Map<String, Make> gym = {
       pitch: 4 + 26 * d,
     );
     p.spine(waist: -10 - 6 * d, chest: 6 - 10 * d);
-    p.head(nod: 4 + 6 * d);
+    p.head(nod: -10.0);
     p.shoulders(up: 0.03);
     final c = p[Bone.chest];
     final at = p.shouldersAt + c.y * 0.03;
@@ -726,15 +726,15 @@ final Map<String, Make> gym = {
       p.grip(s, h, V(s * 0.6, -1.0, -0.2), V(-s * 1.0, 0.0, 0.0));
       p.rod(h - V.up * 0.08, h + V.up * 0.08, 0.014);
       final behind = sled - front * 0.07 + V(s * 0.2, 0.0, 0.0);
-      final rail = behind - up * (behind.y / up.y);
+      final rail = behind - up * ((behind.y - 0.06) / up.y);
       p.rod(rail, rail + up * 2.0, 0.03);
       p.rod(behind - up * 0.3, behind - up * 0.3 + front * 0.07, 0.02);
     }
     p.block(
-      Frame.world.moved(const V(0.0, 0.03, 0.4)),
+      Frame.world.moved(const V(0.0, 0.03, 0.35)),
       0.7,
       0.06,
-      0.6,
+      0.7,
       Tone.metal,
     );
   }),
@@ -1146,7 +1146,7 @@ final Map<String, Make> gym = {
         final down = (on - sh).unit();
         const toward = V(-0.4, 0.0, 1.0);
         final ahead = (toward - down * down.dot(toward)).unit();
-        final bend = lerp(15.0, 130.0, d) * deg;
+        final bend = lerp(15.0, 127.0, d) * deg;
         final el = sh + down * Build.upperArm;
         final fore = down * math.cos(bend) + ahead * math.sin(bend);
         p.grip(

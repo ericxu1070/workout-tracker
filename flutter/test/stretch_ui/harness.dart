@@ -104,8 +104,12 @@ Future<void> run(WidgetTester tester, int ms) async {
 /// Grows the surface until no vertical list scrolls further, so every row is
 /// laid out and on screen. A lazy list's first guess at its length can be
 /// short, so a length that grows is grown into twice before it counts as a
-/// list that grows with the screen.
-Future<void> whole(WidgetTester tester) async {
+/// list that grows with the screen. Returns how far a list still scrolls.
+/// Each taller frame runs to [phase].
+Future<double> whole(
+  WidgetTester tester, [
+  EnginePhase phase = EnginePhase.sendSemanticsUpdate,
+]) async {
   var last = double.infinity;
   var rises = 0;
   while (true) {
@@ -115,12 +119,12 @@ Future<void> whole(WidgetTester tester) async {
       ))
         if (s.position.axis == Axis.vertical) s.position.maxScrollExtent,
     ].fold(0.0, max);
-    if (extent <= 0 || (extent >= last && ++rises > 2)) return;
+    if (extent <= 0 || (extent >= last && ++rises > 2)) return extent;
     last = extent;
     tester.view.physicalSize += Offset(
       0,
       extent * tester.view.devicePixelRatio,
     );
-    await tester.pump();
+    await tester.pump(null, phase);
   }
 }

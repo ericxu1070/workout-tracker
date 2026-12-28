@@ -8,55 +8,40 @@ import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/time.dart';
 
+import '../stretch_ui/sweep.dart' show eachFit;
 import 'harness.dart';
-
-const scales = [1.0, 1.2, 1.4, 1.6, 1.8, 2.0];
-
-/// Each width takes one density at one text size and the other at the next, so
-/// every width is laid out at every size and at both densities.
-const densities = [2.0, 3.0];
 
 /// Lays Home out at every width from 320 to 440 dp at each text scale and
 /// density, and fails on any overflow, any text cut short by its line limit,
 /// any word broken inside itself, or any text past the screen's edges.
 Future<void> sweep(WidgetTester tester, AppState state, MuscleView view) async {
-  addTearDown(tester.view.reset);
-  for (final density in densities) {
-    for (var width = 320; width <= 440; width++) {
-      for (final scale in scales) {
-        if ((width + scales.indexOf(scale)).isOdd == (density == 2)) continue;
-        final at = '$width dp, ${scale}x text, ${density}x density';
-        tester.view
-          ..devicePixelRatio = density
-          ..physicalSize = Size(width * density, 800 * density);
-        await tester.pumpWidget(
-          home(state, width: width.toDouble(), scale: scale, view: view),
+  await eachFit(
+    tester,
+    (scale) => home(state, width: double.infinity, scale: scale, view: view),
+    (at, width) {
+      for (final e in find.byType(RichText).evaluate()) {
+        final p = e.renderObject! as RenderParagraph;
+        final text = p.text.toPlainText();
+        final why = '"$text" at $at';
+        expect(p.didExceedMaxLines, isFalse, reason: 'cut: $why');
+        expect(
+          p.getMinIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(p.size.width + 0.01),
+          reason: 'word broken: $why',
         );
-        expect(tester.takeException(), isNull, reason: at);
-        for (final e in find.byType(RichText).evaluate()) {
-          final p = e.renderObject! as RenderParagraph;
-          final text = p.text.toPlainText();
-          final why = '"$text" at $at';
-          expect(p.didExceedMaxLines, isFalse, reason: 'cut: $why');
-          expect(
-            p.getMinIntrinsicWidth(double.infinity),
-            lessThanOrEqualTo(p.size.width + 0.01),
-            reason: 'word broken: $why',
-          );
-          final box = MatrixUtils.transformRect(
-            p.getTransformTo(null),
-            Offset.zero & p.size,
-          );
-          expect(box.left, greaterThanOrEqualTo(-0.5), reason: 'left: $why');
-          expect(
-            box.right,
-            lessThanOrEqualTo(width + 0.5),
-            reason: 'right: $why',
-          );
-        }
+        final box = MatrixUtils.transformRect(
+          p.getTransformTo(null),
+          Offset.zero & p.size,
+        );
+        expect(box.left, greaterThanOrEqualTo(-0.5), reason: 'left: $why');
+        expect(
+          box.right,
+          lessThanOrEqualTo(width + 0.5),
+          reason: 'right: $why',
+        );
       }
-    }
-  }
+    },
+  );
 }
 
 AppState after(AppState s, List<Event> events, Stamp at) =>
