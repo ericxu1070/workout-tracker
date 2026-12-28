@@ -30,16 +30,16 @@ warn: Discard deletes them.
 warn: Its photo is deleted from this phone and cannot be recovered.
 warn: Its ${s.meal.photos.length} photos are deleted from this phone and cannot be recovered.
 warn: It is deleted from this phone and cannot be recovered. The meal keeps its other photos.
-required: Repsilon sees only the photos you picked.
+required: $appName sees only the photos you picked.
 warn: Its photo is deleted from Photos, where Recently Deleted keeps it for 30 days.
 warn: Its ${s.meal.photos.length} photos are deleted from Photos, where Recently Deleted keeps them for 30 days.
 warn: It is deleted from Photos, where Recently Deleted keeps it for 30 days. The meal keeps its other photos.
 label: kcal
-required: Repsilon shows only the photos it saved since it was installed. To see the rest, allow Photos for Repsilon in ${Platform.isIOS ? 'Settings' : 'Android Settings'}.
-required: Photos an earlier install of Repsilon saved show once you allow access to your photos.
+required: $appName shows only the photos it saved since it was installed. To see the rest, allow Photos for $appName in ${Platform.isIOS ? 'Settings' : 'Android Settings'}.
+required: Photos an earlier install of $appName saved show once you allow access to your photos.
 required: iPhone hides albums from an app that may see only some photos. Photos already in its albums show again when you allow all photos. Until then, new photos stay in the app.
-required: Repsilon can no longer read them. They show again when you allow all photos. Until then, new photos stay in the app.
-required: Your photos are only in this app. Allow all photos, and Repsilon moves them to the Photos app, where they stay if you delete Repsilon.
+required: $appName can no longer read them. They show again when you allow all photos. Until then, new photos stay in the app.
+required: Your photos are only in this app. Allow all photos, and $appName moves them to the Photos app, where they stay if you delete $appName.
 warn: New photos stay in this app, and deleting the app deletes them.
 required: Needs access
 label: estimated 1RM

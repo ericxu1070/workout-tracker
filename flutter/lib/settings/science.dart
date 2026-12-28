@@ -1,3 +1,5 @@
+import '../platform/app_name.dart';
+
 /// The areas of the science page, in its order.
 enum ScienceGroup {
   strength('Strength'),
@@ -21,8 +23,8 @@ typedef ScienceRule = ({
   String url,
 });
 
-const scienceNote =
-    'Each rule Repsilon uses to turn your numbers into advice, with the '
+String get scienceNote =>
+    'Each rule $appName uses to turn your numbers into advice, with the '
     'research behind it. Where no study sets the number, the rule says so. '
     'Tap a rule to read its source.';
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../log/streak.dart';
@@ -81,6 +82,12 @@ final class Gallery {
 
   /// Progress photos' folder: [bodyFolder] for the app in use.
   String get body => '$root/Body';
+
+  /// Where Save video puts a timelapse: an album beside the photos' on iOS,
+  /// the folder of the same name under Movies on Android.
+  String get videos => defaultTargetPlatform == TargetPlatform.iOS
+      ? '$root/Timelapses'
+      : root.replaceFirst('Pictures/', 'Movies/');
 
   /// The photos right in [folder], or with [deep] in the folders under it.
   /// On iOS also the [known] ones, each in the folder last seen, while they

@@ -32,6 +32,8 @@ jobs:
         run: ../tools/check-design.sh
       - name: The Mac builds only my own branches
         run: ../tools/mac-ci/test_mac_ci.sh
+      - name: A release with wrong server values stops
+        run: ../tools/test-check-server.sh
 
   shard:
     name: shard (${{ matrix.shard }})

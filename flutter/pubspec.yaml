@@ -35,6 +35,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - app.properties
     - assets/food/model.tflite
     - assets/food/labels.txt
     - assets/food/text.bin

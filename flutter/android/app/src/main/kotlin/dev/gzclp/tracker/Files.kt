@@ -27,7 +27,6 @@ object Files {
     const val CHANNEL = "dev.gzclp.tracker/files"
     const val NAME = "gzclp-log.jsonl"
     const val PICK = 2
-    const val MOVIES = "Movies/Repsilon"
 
     fun handle(context: Context, call: MethodCall, result: MethodChannel.Result) {
         val reply = try {
@@ -47,7 +46,7 @@ object Files {
                 "linkCopy" -> Gallery.copy(context, Uri.parse(call.argument<String>("uri")!!), File(call.argument<String>("out")!!))
                 "linkHold" -> Gallery.hold(context, Uri.parse(call.argument<String>("uri")!!))
                 "linkRelease" -> Gallery.release(context, Uri.parse(call.argument<String>("uri")!!)).let { null }
-                "saveTimelapse" -> makeTimelapse(context, call).let { try { saveVideo(context, it) } finally { it.delete() } }
+                "saveTimelapse" -> makeTimelapse(context, call).let { try { saveVideo(context, it, call.argument<String>("folder")!!) } finally { it.delete() } }
                 "makeTimelapse" -> makeTimelapse(context, call).path
                 else -> return result.notImplemented()
             }
@@ -167,13 +166,13 @@ object Files {
         return out
     }
 
-    /** A copy of [file] in the phone's gallery under [MOVIES], as its content URI; it needs no permission. */
-    fun saveVideo(context: Context, file: File): String {
+    /** A copy of [file] in the phone's gallery in [folder], as its content URI; it needs no permission. */
+    fun saveVideo(context: Context, file: File, folder: String): String {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaColumns.DISPLAY_NAME, file.name)
             put(MediaColumns.MIME_TYPE, "video/mp4")
-            put(MediaColumns.RELATIVE_PATH, MOVIES)
+            put(MediaColumns.RELATIVE_PATH, folder)
             put(MediaColumns.IS_PENDING, 1)
         }
         val uri = resolver.insert(Video.Media.EXTERNAL_CONTENT_URI, values) ?: error("Could not save to the gallery")
