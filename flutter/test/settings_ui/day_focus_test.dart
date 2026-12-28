@@ -18,10 +18,14 @@ void main() {
       'chest_back_legs': [u, f, l],
       'chest_back_arms_legs': [u, u, l],
     };
-    expect({
-      for (final p in Programs.all)
-        p.id: [for (final d in p.days) DayFocus.of(d)],
-    }, want);
+    expect(
+      {
+        for (final p in Programs.all)
+          p.id: [for (final d in p.days) DayFocus.of(d)],
+      },
+      want,
+      reason: 'a new plan needs its own row in `want`, a mark per day',
+    );
   });
 
   test('a day with no lift whose muscles are known is known as nothing', () {
