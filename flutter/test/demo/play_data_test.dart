@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/gym_pass.dart';
@@ -80,6 +81,22 @@ void main() {
       }
       expect(const Gallery(filesChannel).body, bodyFolder);
     });
+
+    for (final (id, android, ios) in [
+      ('dev.gzclp.tracker', 'Movies/Repsilon', 'Pictures/Repsilon/Timelapses'),
+      (
+        'org.example.lifts',
+        'Movies/org.example.lifts',
+        'Pictures/org.example.lifts/Timelapses',
+      ),
+    ]) {
+      testWidgets('$id saves its timelapses in a folder of its own', (_) async {
+        expect(
+          Gallery(filesChannel, galleryRootOf(id)).videos,
+          defaultTargetPlatform == TargetPlatform.iOS ? ios : android,
+        );
+      }, variant: const TargetPlatformVariant({.android, .iOS}));
+    }
 
     testWidgets('Progress photos names the folder this build keeps them in', (
       tester,

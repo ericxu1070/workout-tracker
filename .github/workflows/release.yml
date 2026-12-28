@@ -22,12 +22,9 @@ jobs:
           fetch-depth: 0
       - name: App ID, names and key fingerprint
         run: cat flutter/app.properties >> "$GITHUB_ENV"
-      - name: The official app has its server
+      - name: The official app's server values are right
         if: github.repository == 'ericxu1070/workout-tracker'
-        run: |
-          for name in SUPABASE_URL SUPABASE_KEY GOOGLE_CLIENT_ID GOOGLE_IOS_CLIENT_ID; do
-            [ -n "${!name}" ] || { echo "::error::The repository variable $name is missing or empty."; exit 1; }
-          done
+        run: tools/check-server.sh
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

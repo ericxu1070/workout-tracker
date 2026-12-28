@@ -46,6 +46,7 @@ import 'onboarding/onboarding.dart';
 import 'onboarding/onboarding_screen.dart';
 import 'onboarding/profile.dart';
 import 'platform/alarms.dart';
+import 'platform/app_name.dart';
 import 'platform/fake_alarms.dart';
 import 'platform/home_widgets.dart';
 import 'platform/screen.dart';
@@ -66,6 +67,7 @@ final _phone = Platform.isAndroid || Platform.isIOS;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  appName = appNameIn(await rootBundle.loadString('app.properties'));
   final android = Platform.isAndroid;
   final (stores, (dir, package, passes)) = await openStores(
     () => (
@@ -178,7 +180,7 @@ AccountKit deviceAccountKit(Directory dir, PassStore pass, Gallery? gallery) =>
       saveVideo: _phone
           ? (v) => filesChannel.invokeMethod<String>('saveTimelapse', {
               ..._timelapse(v),
-              if (Platform.isIOS) 'folder': '${gallery!.root}/Timelapses',
+              'folder': gallery!.videos,
             })
           : null,
       makeVideo: _phone
@@ -1009,7 +1011,7 @@ class _RepsilonState extends State<Repsilon>
       listenable: model,
       builder: (context, _) {
         return MaterialApp(
-          title: 'Repsilon',
+          title: appName,
           debugShowCheckedModeBanner: false,
           navigatorKey: _nav,
           builder: (context, child) => RepsilonTheme(

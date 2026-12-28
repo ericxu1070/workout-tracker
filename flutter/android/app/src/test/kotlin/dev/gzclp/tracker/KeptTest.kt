@@ -84,13 +84,13 @@ class KeptTest {
         assertEquals(listOf(Barcode.FORMAT_QR_CODE), BarcodeScanner.formats(listOf("qr", "aztec")))
     }
 
-    @Test fun aTimelapseGoesToTheGalleryAsAnMp4UnderMoviesRepsilon() {
+    @Test fun aTimelapseGoesToTheGalleryAsAnMp4InTheFolderItIsGiven() {
         Media.dir = tmp.newFolder("media")
         Robolectric.setupContentProvider(Media::class.java, MediaStore.AUTHORITY)
         val video = tmp.newFile("timelapse.mp4").apply { writeBytes(byteArrayOf(4, 5, 6)) }
-        val uri = Files.saveVideo(RuntimeEnvironment.getApplication(), video)
+        val uri = Files.saveVideo(RuntimeEnvironment.getApplication(), video, "Movies/org.example.lifts")
         assertEquals("content://media/external/video/media/1", uri)
-        assertEquals("Movies/Repsilon", Media.inserted!!.getAsString(MediaColumns.RELATIVE_PATH))
+        assertEquals("Movies/org.example.lifts", Media.inserted!!.getAsString(MediaColumns.RELATIVE_PATH))
         assertEquals("video/mp4", Media.inserted!!.getAsString(MediaColumns.MIME_TYPE))
         assertArrayEquals(byteArrayOf(4, 5, 6), File(Media.dir, "1").readBytes())
     }
