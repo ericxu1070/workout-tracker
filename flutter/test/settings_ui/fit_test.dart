@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/commands.dart';
+import 'package:repsilon/log/plan_file.dart';
 import 'package:repsilon/settings_ui/program_builder.dart';
 import 'package:repsilon/settings_ui/program_screens.dart';
 import 'package:repsilon/settings_ui/settings_screen.dart';
@@ -99,7 +100,31 @@ Future<void> sweep(WidgetTester tester, Host host, WidgetBuilder page) async {
   await tester.pumpWidget(const SizedBox());
 }
 
+const _refused = PlanProblem(
+  'Day 2 (Back and rear delts, heavy), exercise 3 (Single-arm cable rear delt '
+  'fly) must have the same reps each week to use a progression.',
+);
+
 void main() {
+  testWidgets('New program, a plan refused, fits every width and text size', (
+    tester,
+  ) async {
+    final host = Host();
+    Widget page(BuildContext _) => NewSplitSheet(
+      onPick: (_) {},
+      onCancel: () {},
+      onScratch: () {},
+      onImport: () async => throw _refused,
+    );
+    for (final scale in [1.0, 2.0]) {
+      await tester.pumpWidget(
+        app(host, width: double.infinity, scale: scale, page: page),
+      );
+      if (scale == 1) await tapText(tester, 'Import a plan');
+      expect(find.text(_refused.text, findRichText: true), findsOneWidget);
+    }
+    await sweep(tester, host, page);
+  });
   for (final name in screens(Host()).keys) {
     testWidgets('$name fits every width and text size', (tester) async {
       final host = Host();

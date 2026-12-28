@@ -141,10 +141,16 @@ final class SettingsNav {
     return p == null ? null : _builder(context, p, BuildStep.review);
   }
 
+  /// The guided builder on the imported [plan], opened at its review. Saving
+  /// it keeps the program in use.
+  Future<String?> reviewPlan(BuildContext context, Program plan) =>
+      _builder(context, plan, BuildStep.review, false);
+
   Future<String?> _builder(
     BuildContext context,
     Program draft, [
     BuildStep start = BuildStep.where,
+    bool use = true,
   ]) async {
     String? saved;
     await push(
@@ -154,6 +160,7 @@ final class SettingsNav {
         draft: draft,
         start: start,
         onSaved: (id) => saved = id,
+        use: use,
       ),
     );
     return saved;
