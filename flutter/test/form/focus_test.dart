@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/form/accessories.dart';
 import 'package:repsilon/form/bodyweight.dart';
 import 'package:repsilon/form/figure.dart';
@@ -149,9 +150,11 @@ void main() {
   }
 
   test(
-    'every move the figure plays lights: 166 exercises and 52 stretches',
+    'every catalog exercise has one figure, and it and all 52 stretches light',
     () {
-      expect(_exercises, hasLength(166));
+      expect(_exercises, unorderedEquals([for (final m in Catalog.all) m.id]));
+      // Saved logs name them, so an exercise is never dropped.
+      expect(_exercises.length, greaterThanOrEqualTo(166));
       expect(_exercises.where((id) => Worked.of(id) == null), isEmpty);
       expect(stretches.keys.toSet(), stretchFocus.keys.toSet());
       expect(stretches, hasLength(52));
