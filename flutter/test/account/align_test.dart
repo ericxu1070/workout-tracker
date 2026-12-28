@@ -91,7 +91,7 @@ void main() {
     const tall = Size(1080, 1920);
     const wide = Size(4000, 3000);
     const ref = (Offset(0.4, 0.2), Offset(0.45, 0.7));
-    const points = (Offset(0.3, 0.6), Offset(0.7, 0.55));
+    const points = (Offset(0.3, 0.55), Offset(0.7, 0.6));
     final s = alignment(wide, points, tall, ref)!;
     for (final (p, q) in [(points.$1, ref.$1), (points.$2, ref.$2)]) {
       expect(
@@ -109,6 +109,26 @@ void main() {
       onPhoto(alignFrame, wide, onFrame(alignFrame, wide, points.$1)),
       _near(points.$1),
     );
+  });
+
+  test('points in the other order than the reference\'s never turn a photo '
+      'upside down', () {
+    const image = Size(3000, 4000);
+    const left = Offset(0.35, 0.4);
+    const right = Offset(0.65, 0.42);
+    const ref = (Offset(0.4, 0.45), Offset(0.6, 0.45));
+    final same = alignment(image, (left, right), image, ref)!;
+    final other = alignment(image, (right, left), image, ref)!;
+    expect(same.a, greaterThan(0));
+    expect(other, same);
+    const top = Offset(0.5, 0.2);
+    const bottom = Offset(0.5, 0.8);
+    expect(alignment(image, (bottom, top), image, (top, bottom)), (
+      a: 1.0,
+      b: 0.0,
+      dx: 0.0,
+      dy: 0.0,
+    ));
   });
 
   test('points and the reference are kept by file name beside the frames, '
@@ -202,6 +222,7 @@ void main() {
     expect(shelf.album.anchors(newest.file), isNot(first));
     expect(shelf.album.reference(shelf.album.of(null))?.path, old.file.path);
 
+    await decoded(tester, find.byType(LinedPhoto));
     final moves = <bool>[];
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 600));
@@ -210,7 +231,7 @@ void main() {
           find.ancestor(
             of: find.descendant(
               of: find.byType(LinedPhoto),
-              matching: find.byType(Image),
+              matching: find.byType(RawImage),
             ),
             matching: find.byType(Transform),
           ),

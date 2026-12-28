@@ -10,7 +10,7 @@ import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'align.dart';
-import 'framing.dart' show TileImage;
+import 'framing.dart' show HeldImage, TileImage;
 import 'progress_camera.dart' show progressAspect;
 import 'progress_photos.dart' show PhotoAlbum;
 import 'timelapse.dart';
@@ -60,32 +60,68 @@ Future<void> readSizes(List<Meal> shots) => Future.wait([
       photoSize(s.file).then<void>((_) {}, onError: (_) {}),
 ]);
 
-/// [photo] filling a [progressAspect] frame, moved by [align].
-class LinedPhoto extends StatelessWidget {
-  const LinedPhoto(this.photo, this.align, {super.key});
+/// [photo] decoded for a [LinedPhoto] in [box] physical pixels, moved by
+/// [align]; no sharper than the box when it is only [passing] by.
+TileImage linedImage(
+  File photo,
+  Similarity? align,
+  Size box, {
+  bool passing = false,
+}) {
+  final scale = align == null ? 1.0 : Offset(align.a, align.b).distance;
+  return TileImage(photo, box * (passing ? 1 : math.max(1, scale)));
+}
+
+/// [photo] filling a [progressAspect] frame, moved by [align]. The photo
+/// before it stays, moved as it was, until this one has decoded.
+class LinedPhoto extends StatefulWidget {
+  const LinedPhoto(this.photo, this.align, {super.key, this.passing = false});
 
   final File photo;
   final Similarity? align;
+  final bool passing;
 
   @override
-  Widget build(BuildContext context) {
-    final image = Image.file(
-      photo,
-      fit: BoxFit.cover,
-      gaplessPlayback: true,
-      excludeFromSemantics: true,
-    );
-    return ClipRect(
-      child: LayoutBuilder(
-        builder: (context, c) => Transform(
-          transform: align == null
+  State<LinedPhoto> createState() => _LinedPhotoState();
+}
+
+class _LinedPhotoState extends State<LinedPhoto> with HeldImage {
+  String? _path;
+  Similarity? _align;
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: LayoutBuilder(
+      builder: (context, c) {
+        final photo = widget.photo;
+        hold(
+          linedImage(
+            photo,
+            widget.align,
+            c.biggest * MediaQuery.devicePixelRatioOf(context),
+            passing: widget.passing,
+          ),
+          () {
+            _path = photo.path;
+            _align = widget.align;
+          },
+        );
+        if (_path == photo.path) _align = widget.align;
+        return Transform(
+          transform: _align == null
               ? Matrix4.identity()
-              : alignMatrix(align!, c.maxWidth),
-          child: SizedBox.expand(child: image),
-        ),
-      ),
-    );
-  }
+              : alignMatrix(_align!, c.maxWidth),
+          child: SizedBox.expand(
+            child: RawImage(
+              image: held,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.medium,
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 /// The page the photos, the camera and Compare share, so the photo and the
@@ -719,7 +755,8 @@ Future<File> firstAndLast(
 enum Shared { timelapse, firstAndLast, photo }
 
 /// The share sheet's choices for [shots] with [shot] open: what to share,
-/// and for a timelapse its speed and cut, which the page plays too.
+/// and for a timelapse its speed, which the page plays too, and the video's
+/// cut.
 class ShareChoices extends StatelessWidget {
   const ShareChoices({
     super.key,
@@ -867,9 +904,9 @@ class ShareChoices extends StatelessWidget {
         if (kind == Shared.timelapse) ...[
           Segmented([for (final (n, _) in timelapseSpeeds) n], speed, onSpeed),
           Segmented(
-            const ['Crossfade', 'Hard cut'],
-            fade ? 0 : 1,
-            (i) => onFade(i == 0),
+            const ['Hard cut', 'Crossfade'],
+            fade ? 1 : 0,
+            (i) => onFade(i == 1),
           ),
         ],
         if (note case final n?) Txt(n, TextStyles.footnote, color: p.red),

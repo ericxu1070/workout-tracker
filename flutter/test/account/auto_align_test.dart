@@ -185,7 +185,12 @@ void main() {
     tester,
   ) async {
     final near = (_torso.$1 + const Offset(0.02, 0), _torso.$2);
-    for (final (mine, theirs) in [(near, _torso), (_hand, null)]) {
+    final swapped = (near.$2, near.$1);
+    for (final (mine, theirs) in [
+      (near, _torso),
+      (swapped, _torso),
+      (_hand, null),
+    ]) {
       final shelf = Shelf().seeded('Torso');
       shelf.album.anchor(shelf.album.shots.first.file, mine);
       _asBefore(shelf);

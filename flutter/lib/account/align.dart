@@ -91,11 +91,15 @@ Offset intoFrame(Size image, Offset p) {
 
 /// How a photo of [image]'s size with [points] moves in the [alignFrame]
 /// so they land where the reference's [ref] show; null when its points all
-/// but meet.
+/// but meet. Which point is 1 and which 2 may differ from the reference's, as
+/// between two eyes: they pair up the way that keeps the photo upright.
 Similarity? alignment(Size image, Anchors points, Size refImage, Anchors ref) {
   Anchors shown(Size s, Anchors p) =>
       (onFrame(alignFrame, s, p.$1), onFrame(alignFrame, s, p.$2));
-  return similarity(shown(image, points), shown(refImage, ref));
+  final (one, two) = shown(image, points);
+  final to = shown(refImage, ref);
+  final s = similarity((one, two), to);
+  return s != null && s.a < 0 ? similarity((two, one), to) : s;
 }
 
 /// [s], worked out in the [alignFrame], for a frame [width] across.

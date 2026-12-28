@@ -41,7 +41,7 @@ jobs:
           mkdir -p ~/.gradle/init.d && cp tools/gradle-mirror.init.gradle ~/.gradle/init.d/
           cd flutter
           flutter pub get
-          flutter build apk --release
+          flutter build apk --release --dart-define=VERSION_NAME="$VERSION_NAME"
           rm "$RELEASE_KEYSTORE"
           mv build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/plateline-$GITHUB_REF_NAME.apk"
       - name: Same package and key as every earlier release

@@ -133,6 +133,43 @@ class TileImage extends FileImage {
   int get hashCode => Object.hash(super.hashCode, box, framing, _changed);
 }
 
+/// Holds one decoded picture, the last one until the next has decoded.
+mixin HeldImage<T extends StatefulWidget> on State<T> {
+  ImageProvider? _provider;
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+  ImageInfo? _info;
+
+  ui.Image? get held => _info?.image;
+
+  /// Holds [image] once it has decoded, at once when it already has, and
+  /// calls [onHeld] before it shows.
+  void hold(ImageProvider image, VoidCallback onHeld) {
+    if (image == _provider) return;
+    _provider = image;
+    final s = image.resolve(createLocalImageConfiguration(context));
+    if (s.key == _stream?.key) return;
+    final old = _listener;
+    final listener = _listener = ImageStreamListener((info, now) {
+      if (!mounted) return info.dispose();
+      _info?.dispose();
+      _info = info;
+      onHeld();
+      if (!now) setState(() {});
+    }, onError: (_, _) {});
+    s.addListener(listener);
+    if (old != null) _stream?.removeListener(old);
+    _stream = s;
+  }
+
+  @override
+  void dispose() {
+    if (_listener case final l?) _stream?.removeListener(l);
+    _info?.dispose();
+    super.dispose();
+  }
+}
+
 /// [file] placed by [framing] in the space it is given, over the fill color
 /// where the photo does not reach; decoded as large as it is drawn, or whole
 /// when [full].
@@ -158,20 +195,7 @@ class FramedPhoto extends StatefulWidget {
   State<FramedPhoto> createState() => _FramedPhotoState();
 }
 
-class _FramedPhotoState extends State<FramedPhoto> {
-  FileImage? _image;
-  ImageStream? _stream;
-  ImageInfo? _info;
-  late final _listener = ImageStreamListener((info, now) {
-    if (!mounted) return info.dispose();
-    _info?.dispose();
-    _info = info;
-    if (!now) setState(() {});
-    widget.onSize?.call(
-      Size(info.image.width.toDouble(), info.image.height.toDouble()),
-    );
-  }, onError: (_, _) {});
-
+class _FramedPhotoState extends State<FramedPhoto> with HeldImage {
   void _resolve(Size box) {
     final file = widget.file;
     final image = widget.full
@@ -181,19 +205,12 @@ class _FramedPhotoState extends State<FramedPhoto> {
             box * MediaQuery.devicePixelRatioOf(context),
             framing: widget.framing,
           );
-    if (image == _image) return;
-    _image = image;
-    final s = image.resolve(createLocalImageConfiguration(context));
-    if (s.key == _stream?.key) return;
-    _stream?.removeListener(_listener);
-    _stream = s..addListener(_listener);
-  }
-
-  @override
-  void dispose() {
-    _stream?.removeListener(_listener);
-    _info?.dispose();
-    super.dispose();
+    hold(
+      image,
+      () => widget.onSize?.call(
+        Size(held!.width.toDouble(), held!.height.toDouble()),
+      ),
+    );
   }
 
   @override
@@ -208,7 +225,7 @@ class _FramedPhotoState extends State<FramedPhoto> {
             return Stack(
               fit: StackFit.expand,
               children: [
-                if (_info?.image case final image?)
+                if (held case final image?)
                   Positioned.fromRect(
                     rect: framedRect(
                       c.biggest,
