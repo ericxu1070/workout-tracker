@@ -8,6 +8,7 @@ import 'package:repsilon/log/plan_file.dart';
 import 'package:repsilon/settings_ui/program_builder.dart';
 import 'package:repsilon/settings_ui/program_screens.dart';
 import 'package:repsilon/settings_ui/settings_screen.dart';
+import 'package:repsilon/ui/sheets.dart';
 
 import '../stretch_ui/sweep.dart' show eachFit;
 import 'harness.dart';
@@ -42,6 +43,12 @@ Map<String, WidgetBuilder> screens(Host host) {
         draft: builtDraft(host.model.state),
         start: step,
       ),
+    'Too long to save': (_) => TooLongSheet(
+      'This program has too many exercises to save. '
+      'Take out about 173 of its 332.',
+      () {},
+      onDiscard: () {},
+    ),
   };
 }
 
