@@ -14,6 +14,7 @@ import 'events.dart';
 import 'kotlin.dart';
 import 'load.dart';
 import 'picks.dart';
+import 'plan_file.dart';
 import 'stats.dart';
 import 'strength_state.dart';
 import 'time.dart';
@@ -1402,7 +1403,7 @@ abstract final class Commands {
       days,
       src.from ?? src.id,
     );
-    return p.validSplit ? [p.toDefine()] : const [];
+    return p.validSplit ? [PlanFile.define(p)] : const [];
   }
 
   /// [id] made from [name], unused by [taken].
@@ -1434,7 +1435,8 @@ abstract final class Commands {
 
   /// Saves [draft], a new program when [draft]'s id is not a custom one,
   /// and puts it in use when [use]. An exercise whose sets, reps or rule
-  /// changed keeps the weight it had in the program before.
+  /// changed keeps the weight it had in the program before. Throws
+  /// [PlanProblem] when the program is too long to save.
   static List<Event> saveProgram(
     AppState state,
     Program draft, {
@@ -1466,7 +1468,7 @@ abstract final class Commands {
                 startingWeight(state, state.exercise(s), w),
     ];
     return [
-      if (old == null || !_sameProgram(p, old)) p.toDefine(),
+      if (old == null || !_sameProgram(p, old)) PlanFile.define(p, old),
       if (use && state.programId != p.id) ProgramChosen(program: p.id),
       for (final k in kept) ...k,
     ];
@@ -1483,6 +1485,8 @@ abstract final class Commands {
     return null;
   }
 
+  /// Program [id] changed by [edit]. Throws [PlanProblem] when that makes it
+  /// too long to save.
   static List<Event> _editSplit(
     AppState state,
     String id,
@@ -1491,7 +1495,9 @@ abstract final class Commands {
     final p = state.customPrograms[id];
     if (p == null) return const [];
     final to = edit(p);
-    return _sameProgram(to, p) || !to.validSplit ? const [] : [to.toDefine()];
+    return _sameProgram(to, p) || !to.validSplit
+        ? const []
+        : [PlanFile.define(to, p)];
   }
 
   static List<Event> _editDay(

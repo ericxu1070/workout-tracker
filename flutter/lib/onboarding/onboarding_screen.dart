@@ -12,6 +12,7 @@ import '../engine/programs.dart';
 import '../log/app_state.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
+import '../log/plan_file.dart' show PlanProblem;
 import '../platform/features.dart';
 import '../settings/prefs.dart';
 import '../settings_ui/day_planner.dart';
@@ -669,8 +670,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         place: _place,
         count: _plan(time).perWeek,
         onBuilt: (program) {
-          built = true;
           _draft.apply(Commands.saveProgram(_base, program, use: true));
+          built = true;
           _use(_base.programId, time);
         },
       ),
@@ -1087,7 +1088,8 @@ class _AccountStepState extends State<_AccountStep> {
 
 /// Change workouts: [planner]'s screens one at a time, each shown once to
 /// [onShown]; Back from the first and Done on the last hand the workouts to
-/// [onDone] and close.
+/// [onDone] and close. When it throws [PlanProblem] the page says why and
+/// stays; Discard there hands back the workouts it opened with.
 class WorkoutsPage extends StatefulWidget {
   const WorkoutsPage({
     super.key,
@@ -1109,10 +1111,14 @@ class WorkoutsPage extends StatefulWidget {
 class _WorkoutsPageState extends State<WorkoutsPage> {
   var _at = 0;
   var _closed = false;
+  var _sheetOpen = false;
+  ShowSheet? _show;
+  late final List<ProgramDay> _before;
 
   @override
   void initState() {
     super.initState();
+    _before = widget.planner.days;
     widget.onShown(0);
   }
 
@@ -1122,16 +1128,28 @@ class _WorkoutsPageState extends State<WorkoutsPage> {
     super.dispose();
   }
 
-  void _close() {
+  void _close(List<ProgramDay> days) {
     if (_closed) return;
+    try {
+      widget.onDone(days);
+    } on PlanProblem catch (e) {
+      return _show?.call(
+        (_) => TooLongSheet(
+          e.text,
+          () => _show?.call(null),
+          onDiscard: () => _close(_before),
+        ),
+      );
+    }
     _closed = true;
-    widget.onDone(widget.planner.days);
     Navigator.of(context).pop();
   }
 
   void _move(int by) {
     final to = _at + by;
-    if (to < 0 || to >= widget.planner.screens.length) return _close();
+    if (to < 0 || to >= widget.planner.screens.length) {
+      return _close(widget.planner.days);
+    }
     setState(() => _at = to);
     widget.onShown(to);
   }
@@ -1147,55 +1165,62 @@ class _WorkoutsPageState extends State<WorkoutsPage> {
       return PopScope(
         canPop: false,
         onPopInvokedWithResult: (popped, _) {
-          if (!popped) _move(-1);
+          if (popped) return;
+          _sheetOpen ? _show?.call(null) : _move(-1);
         },
-        child: ColoredBox(
-          color: p.bg,
-          child: Column(
-            children: [
-              SizedBox(height: MediaQuery.paddingOf(context).top),
-              Container(
-                height: Sizes.row,
-                padding: const EdgeInsets.fromLTRB(
-                  Space.lg,
-                  Space.xs,
-                  Space.lg,
-                  0,
-                ),
-                alignment: AlignmentDirectional.centerStart,
-                child: IconButton(
-                  Glyph.chevronLeft,
-                  'Back',
-                  () => _move(-1),
-                  hit: Sizes.touchTarget,
-                ),
-              ),
-              Expanded(
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeTop: true,
-                  child: KeyedSubtree(
-                    key: PageStorageKey(at),
-                    child: DayPage(
-                      widget.planner,
-                      at,
-                      female: widget.female,
-                      bottom: BottomBar(
-                        children: [
-                          PillButton(
-                            last ? 'Done' : 'Continue',
-                            () => _move(1),
-                            primary: true,
-                            enabled: widget.planner.ready(at),
+        child: SheetHost(
+          onOpen: (open) => setState(() => _sheetOpen = open),
+          builder: (context, show) {
+            _show = show;
+            return ColoredBox(
+              color: p.bg,
+              child: Column(
+                children: [
+                  SizedBox(height: MediaQuery.paddingOf(context).top),
+                  Container(
+                    height: Sizes.row,
+                    padding: const EdgeInsets.fromLTRB(
+                      Space.lg,
+                      Space.xs,
+                      Space.lg,
+                      0,
+                    ),
+                    alignment: AlignmentDirectional.centerStart,
+                    child: IconButton(
+                      Glyph.chevronLeft,
+                      'Back',
+                      () => _move(-1),
+                      hit: Sizes.touchTarget,
+                    ),
+                  ),
+                  Expanded(
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeTop: true,
+                      child: KeyedSubtree(
+                        key: PageStorageKey(at),
+                        child: DayPage(
+                          widget.planner,
+                          at,
+                          female: widget.female,
+                          bottom: BottomBar(
+                            children: [
+                              PillButton(
+                                last ? 'Done' : 'Continue',
+                                () => _move(1),
+                                primary: true,
+                                enabled: widget.planner.ready(at),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
       );
     },

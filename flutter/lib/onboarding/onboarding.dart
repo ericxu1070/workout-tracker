@@ -14,6 +14,7 @@ import '../log/builtins.dart';
 import '../log/commands.dart';
 import '../log/events.dart';
 import '../log/kotlin.dart';
+import '../log/plan_file.dart' show PlanProblem;
 import '../log/time.dart';
 import '../platform/features.dart';
 import '../settings/prefs.dart';
@@ -757,7 +758,8 @@ String myName(Program program) {
 /// muscles first, then the others) in the builder's order, and the whole
 /// saved as a program of the user's own, in use. [swapped] maps a workout
 /// id and exercise put in to the one it replaced. No lines when every
-/// exercise fits, or the program is the user's own.
+/// exercise fits, the program is the user's own, or it would be too long to
+/// save.
 ({List<Event> events, Map<(String, String), String> swapped}) fitPlace(
   AppState state,
   Place place,
@@ -807,17 +809,21 @@ String myName(Program program) {
       }()),
   ];
   if (swapped.isEmpty) return (events: const [], swapped: swapped);
-  return (
-    events: keepingWeek(
-      state,
-      Commands.saveProgram(
+  try {
+    return (
+      events: keepingWeek(
         state,
-        Program('', myName(program), days, program.id),
-        use: true,
+        Commands.saveProgram(
+          state,
+          Program('', myName(program), days, program.id),
+          use: true,
+        ),
       ),
-    ),
-    swapped: swapped,
-  );
+      swapped: swapped,
+    );
+  } on PlanProblem {
+    return (events: const [], swapped: const {});
+  }
 }
 
 /// [events], which put a copy of [state]'s program in use, then the line

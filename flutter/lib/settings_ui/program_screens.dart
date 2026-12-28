@@ -280,8 +280,10 @@ class _SplitScreenState extends State<SplitScreen> {
                   names: [for (final d in split.days) d.title],
                   keys: [for (final d in split.days) d.id],
                   removable: split.days.length > 1,
-                  onMove: (f, t) => model.apply(
-                    Commands.moveDay(model.state, split.id, f, t),
+                  onMove: (f, t) => _move(
+                    nav,
+                    show,
+                    (s) => Commands.moveDay(s, split.id, f, t),
                   ),
                   onRemove: (i) => model.apply(
                     Commands.removeDay(model.state, split.id, split.days[i].id),
@@ -414,14 +416,11 @@ class _SplitDayScreenState extends State<SplitDayScreen> {
                     names: [for (final s in day.slots) state.name(s.ex)],
                     keys: [for (final s in day.slots) s.ex],
                     trailing: (i) => day.slots[i].wave?.display,
-                    onMove: (f, t) => model.apply(
-                      Commands.moveSplitExercise(
-                        model.state,
-                        split.id,
-                        day.id,
-                        f,
-                        t,
-                      ),
+                    onMove: (f, t) => _move(
+                      nav,
+                      show,
+                      (s) =>
+                          Commands.moveSplitExercise(s, split.id, day.id, f, t),
                     ),
                     onRemove: (i) => model.apply(
                       Commands.removeSplitExercise(
@@ -696,8 +695,62 @@ void _write(
   VoidCallback close,
   List<Event> Function(AppState s) events,
 ) {
+  final all = events(nav.model.state);
   close();
-  nav.model.apply(events(nav.model.state));
+  nav.model.apply(all);
+}
+
+/// Writes a move's [events], or says why the program cannot be saved.
+void _move(
+  SettingsNav nav,
+  ShowSheet show,
+  List<Event> Function(AppState s) events,
+) {
+  try {
+    nav.model.apply(events(nav.model.state));
+  } on PlanProblem catch (e) {
+    show((_) => TooLongSheet(e.text, () => show(null)));
+  }
+}
+
+typedef _Write = void Function(List<Event> Function(AppState s) events);
+
+/// A sheet's [form], given what writes its events and closes the sheet. A
+/// program too long to save is not written: the sheet says why, and goes back
+/// to the form as it was left.
+class _Form extends StatefulWidget {
+  const _Form(this.nav, this.close, this.form);
+
+  final SettingsNav nav;
+  final VoidCallback close;
+  final Widget Function(_Write write) form;
+
+  @override
+  State<_Form> createState() => _FormState();
+}
+
+class _FormState extends State<_Form> {
+  String? _why;
+
+  void _save(List<Event> Function(AppState s) events) {
+    try {
+      _write(widget.nav, widget.close, events);
+    } on PlanProblem catch (e) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      setState(() => _why = e.text);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Offstage(offstage: _why != null, child: widget.form(_save)),
+      if (_why case final why?)
+        TooLongSheet(why, () => setState(() => _why = null)),
+    ],
+  );
 }
 
 class _NameSheet extends StatefulWidget {
@@ -727,27 +780,31 @@ class _NameSheetState extends State<_NameSheet> {
   late var _name = widget.initial;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: Space.lg,
-    children: [
-      SheetTitle(widget.title),
-      NameField(
-        _name,
-        (v) => setState(() => _name = v),
-        placeholder: widget.placeholder,
-        max: Commands.splitNameMax,
-        selectAll: true,
-      ),
-      PillButton(
-        widget.action,
-        () => _write(widget.nav, widget.close, (s) => widget.events(s, _name)),
-        primary: true,
-        enabled: _name.trim().isNotEmpty,
-        writes: true,
-      ),
-    ],
+  Widget build(BuildContext context) => _Form(
+    widget.nav,
+    widget.close,
+    (write) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.lg,
+      children: [
+        SheetTitle(widget.title),
+        NameField(
+          _name,
+          (v) => setState(() => _name = v),
+          placeholder: widget.placeholder,
+          max: Commands.splitNameMax,
+          selectAll: true,
+        ),
+        PillButton(
+          widget.action,
+          () => write((s) => widget.events(s, _name)),
+          primary: true,
+          enabled: _name.trim().isNotEmpty,
+          writes: true,
+        ),
+      ],
+    ),
   );
 }
 
@@ -808,50 +865,53 @@ class _WaveSheetState extends State<_WaveSheet> {
   Widget build(BuildContext context) {
     final w = _wave;
     final unit = widget.hold ? 'seconds' : 'reps';
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Space.lg,
-      children: [
-        SheetTitle(widget.title),
-        Group(
-          children: [
-            _row(
-              'Sets',
-              w.sets,
-              'Fewer sets',
-              'More sets',
-              Wave.setsMin,
-              Wave.setsMax,
-              (v) => setState(() => _wave = Wave(v, w.reps)),
-              first: true,
-            ),
-            for (final (i, r) in w.reps.indexed)
+    return _Form(
+      widget.nav,
+      widget.close,
+      (write) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.lg,
+        children: [
+          SheetTitle(widget.title),
+          Group(
+            children: [
               _row(
-                'Week ${i + 1}',
-                r,
-                'Fewer week ${i + 1} $unit',
-                'More week ${i + 1} $unit',
-                Wave.repsMin,
-                Wave.repsMax,
-                (v) => setState(
-                  () => _wave = Wave(w.sets, [
-                    for (final (j, x) in w.reps.indexed)
-                      j == i ? v.clamp(Wave.repsMin, Wave.repsMax) : x,
-                  ]),
-                ),
-                first: false,
+                'Sets',
+                w.sets,
+                'Fewer sets',
+                'More sets',
+                Wave.setsMin,
+                Wave.setsMax,
+                (v) => setState(() => _wave = Wave(v, w.reps)),
+                first: true,
               ),
-          ],
-        ),
-        PillButton(
-          widget.all ? 'Apply to all exercises' : 'Save $unit',
-          () =>
-              _write(widget.nav, widget.close, (s) => widget.events(s, _wave)),
-          primary: true,
-          writes: true,
-        ),
-      ],
+              for (final (i, r) in w.reps.indexed)
+                _row(
+                  'Week ${i + 1}',
+                  r,
+                  'Fewer week ${i + 1} $unit',
+                  'More week ${i + 1} $unit',
+                  Wave.repsMin,
+                  Wave.repsMax,
+                  (v) => setState(
+                    () => _wave = Wave(w.sets, [
+                      for (final (j, x) in w.reps.indexed)
+                        j == i ? v.clamp(Wave.repsMin, Wave.repsMax) : x,
+                    ]),
+                  ),
+                  first: false,
+                ),
+            ],
+          ),
+          PillButton(
+            widget.all ? 'Apply to all exercises' : 'Save $unit',
+            () => write((s) => widget.events(s, _wave)),
+            primary: true,
+            writes: true,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -907,8 +967,8 @@ class _AddSheet extends StatelessWidget {
   final List<Event> Function(AppState s, String name) events;
 
   @override
-  Widget build(BuildContext context) {
-    void add(String name) => _write(nav, close, (s) => events(s, name));
+  Widget build(BuildContext context) => _Form(nav, close, (write) {
+    void add(String name) => write((s) => events(s, name));
     return AddExerciseSheet(
       state: nav.model.state,
       title: title,
@@ -917,5 +977,5 @@ class _AddSheet extends StatelessWidget {
       onCreate: add,
       onDismiss: close,
     );
-  }
+  });
 }

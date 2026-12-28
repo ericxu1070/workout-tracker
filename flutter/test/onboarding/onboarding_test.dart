@@ -5,8 +5,10 @@ import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/home/home_screen.dart';
 import 'package:repsilon/log/commands.dart';
+import 'package:repsilon/log/plan_file.dart' show PlanProblem;
 
 import '../log/digest.dart';
+import '../log/full_program.dart';
 
 import 'package:repsilon/log/kotlin.dart';
 import 'package:repsilon/log/store.dart';
@@ -20,7 +22,8 @@ import 'package:repsilon/history/history_math.dart' show MuscleGroup;
 import 'package:repsilon/log/builtins.dart';
 import 'package:repsilon/settings_ui/rows.dart' show CheckRow;
 import 'package:repsilon/ui/muscle_map.dart' show MuscleMap;
-import 'package:repsilon/settings_ui/program_builder.dart' show Place;
+import 'package:repsilon/settings_ui/program_builder.dart'
+    show Place, ProgramBuilder;
 import 'package:repsilon/ui/sheets.dart' show Sheet;
 import 'package:repsilon/exercises/library.dart' show FigureRow;
 
@@ -1027,6 +1030,78 @@ void main() {
     await walkDays(tester);
     expect(rig.prefs.setupDraft, lines);
     expect(rig.lines, isEmpty);
+  });
+
+  testWidgets('onboarding.too-long: Change workouts keeps nothing '
+      'too long to back up; the change stays on screen until it is '
+      'discarded', (tester) async {
+    final store = MemoryStore();
+    Prefs(store).onboarding = 'Program';
+    final rig = Rig(prefStore: store);
+    SetupDraft(rig.prefs)
+        .apply(Commands.saveProgram(planned(rig), fullProgram(), use: true));
+    await launch(tester, rig);
+    final kept = rig.prefs.setupDraft;
+    await tester.dragUntilVisible(
+      find.text('Change workouts'),
+      find.byType(OnboardingScreen),
+      const Offset(0, -500),
+      maxIteration: 200,
+    );
+    await tapText(tester, 'Change workouts');
+    await tapText(tester, 'Calves');
+    while (find.text('Continue').hitTestable().evaluate().isNotEmpty) {
+      await tapShown(tester, 'Continue');
+    }
+    await tapShown(tester, 'Done');
+    expect(title('Too long to save'), findsOneWidget);
+    expect(rig.prefs.setupDraft, kept);
+    await tapShown(tester, 'Keep editing');
+    expect(find.byType(WorkoutsPage), findsOneWidget);
+    await tapShown(tester, 'Done');
+    await tapShown(tester, 'Discard');
+    expect(find.byType(WorkoutsPage), findsNothing);
+    expect(rig.prefs.setupDraft, kept);
+  });
+
+  testWidgets('onboarding.too-long-own: Build your own is measured with the '
+      'setup it is saved over', (tester) async {
+    const from = 'chest_back_arms_legs';
+    final store = MemoryStore();
+    Prefs(store).onboarding = 'Program';
+    final rig = Rig(prefStore: store);
+    SetupDraft(rig.prefs).apply(Commands.chooseProgram(planned(rig), from));
+    await launch(tester, rig);
+    final kept = rig.prefs.setupDraft;
+    await tapText(tester, 'Build your own');
+    final build = tester
+        .widget<ProgramBuilder>(find.byType(ProgramBuilder))
+        .onBuilt!;
+    Program own(int over) {
+      final p = fullProgram(over: over, from: from);
+      return Program('', p.name, p.days);
+    }
+
+    expect(() => build(own(1)), throwsA(isA<PlanProblem>()));
+    expect(rig.prefs.setupDraft, kept);
+    build(own(0));
+    await settle(tester);
+    expect(planned(rig).program.name, 'Full');
+  });
+
+  test('a preset grown too long to copy keeps its exercises at home', () {
+    var state = fold(AppState(), Commands.chooseProgram(AppState(), 'bro'));
+    for (final m in Catalog.all) {
+      if (m.id == 'push_up') continue;
+      for (final d in state.program.days) {
+        state = fold(
+          state,
+          Commands.addExercise(state, state.program, d, m.name),
+        );
+      }
+    }
+    final fit = fitPlace(state, Place.homeGym);
+    expect(fit.swapped, isEmpty);
   });
 
   testWidgets('onboarding.next-once: a second tap on a step that already '

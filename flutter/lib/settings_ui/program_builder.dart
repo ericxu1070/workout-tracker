@@ -83,7 +83,8 @@ typedef BuildAt = ({BuildStep step, int day, BodyPart? part});
 /// the review; [onSaved] gets its id. A program saved new is put in use
 /// when [use].
 /// Opened from the setup, it starts at [place] with [count] workouts and
-/// hands the program to [onBuilt] in place of saving it.
+/// hands the program to [onBuilt] in place of saving it, which throws
+/// [PlanProblem] when it cannot be saved.
 class ProgramBuilder extends StatefulWidget {
   const ProgramBuilder({
     super.key,
@@ -267,30 +268,22 @@ class _ProgramBuilderState extends State<ProgramBuilder> {
     _ownFocus = null;
   });
 
-  Widget _tooLongSheet(String why) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: Space.lg,
-    children: [
-      SheetTitle('Too long to save', body: why),
-      PillButton('Keep editing', () => _show?.call(null), onSurface: true),
-    ],
-  );
-
   Future<void> _save() async {
-    if (PlanFile.tooLong(_state, _program) case final why?) {
-      return _show?.call((_) => _tooLongSheet(why));
-    }
-    if (widget.onBuilt case final built?) {
-      built(_program);
-      return Navigator.of(context).pop();
-    }
     final model = widget.nav.model;
-    final events = Commands.saveProgram(
-      model.state,
-      _program,
-      use: widget.use && !_editing,
-    );
+    final List<Event> events;
+    try {
+      if (widget.onBuilt case final built?) {
+        built(_program);
+        return Navigator.of(context).pop();
+      }
+      events = Commands.saveProgram(
+        model.state,
+        _program,
+        use: widget.use && !_editing,
+      );
+    } on PlanProblem catch (e) {
+      return _show?.call((_) => TooLongSheet(e.text, () => _show?.call(null)));
+    }
     await model.apply(events);
     final id =
         events.whereType<ProgramDefine>().firstOrNull?.program ??
