@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -199,6 +200,31 @@ void main() {
       }
     });
   }
+
+  testWidgets('the hack squat plate covers no foot', (t) async {
+    addTearDown(() => Figure.shape = Figure.bodies.first);
+    final scene = Scene(), m = Motions.of('hack_squat');
+    for (final body in Figure.bodies) {
+      Figure.shape = body;
+      final n = Figure.mesh.verts;
+      final pos = Float32List(n * 3), norm = Float32List(n * 3);
+      var most = 0;
+      for (var yaw = 0.0; yaw < 360; yaw += 30) {
+        final at = await _pixels(t, scene, _picture(scene, m, null, 0.5, yaw));
+        Figure.pose(scene.pose, pos, norm: norm);
+        final plate = at(const V(0, 0.06, 0.5));
+        var covered = 0;
+        for (var v = 0; v < n; v++) {
+          final q = V(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
+          final up = V(norm[v * 3], norm[v * 3 + 1], norm[v * 3 + 2]).unit().y;
+          if (up < 0.5 || q.y < 0.07 || q.y > 0.14) continue;
+          if ((at(q) - plate).abs() < 4) covered++;
+        }
+        most = math.max(most, covered);
+      }
+      expect(most, lessThan(15), reason: body);
+    }
+  });
 
   testWidgets('a see-through wall veils the whole back', (t) async {
     final scene = Scene(), m = Motions.of('wall_sit');
