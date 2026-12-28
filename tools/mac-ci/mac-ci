@@ -71,6 +71,7 @@ watch() {
     { check "$pr" "$sha" && echo "$pr $sha" >> "$finished"; } </dev/null &
     find "$logs" -name '*.log' -mtime +14 -delete
   done
+  wait  # never leave a build behind
 }
 
 install() {
