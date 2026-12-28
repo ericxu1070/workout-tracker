@@ -7,13 +7,14 @@
 set -uo pipefail
 OWNER=ericxu1070 REPO=$OWNER/workout-tracker CONTEXT='ios (rackmini)'
 home=${MAC_CI_HOME:-$HOME/.local/state/mac-ci} wt=$home/repo logs=$home/logs label=com.exu23.mac-ci
+announced=$home/announced finished=$home/finished  # lines of `<pr> <head>`
 fleet=$HOME/.claude/skills/fleet-devices/scripts/fleet-device
 
 status() { gh api "repos/$REPO/statuses/$1" -f state="$2" -f context="$CONTEXT" -f description="${3:0:140}" >/dev/null; }
 
-# Prints the head of a pull request that may run here: open, from a branch of this repo, opened by me.
-allowed_head() {
-  gh api "repos/$REPO/pulls/$1" --jq "select(.state == \"open\" and .head.repo.full_name == \"$REPO\" and .user.login == \"$OWNER\") | .head.sha"
+# Prints `<pr> <head>` for each pull request that may run here: open, from a branch of this repo, opened by me.
+mine() {
+  gh api "repos/$REPO/pulls?state=open&per_page=100" --jq ".[] | select(.head.repo.full_name == \"$REPO\" and .user.login == \"$OWNER\") | \"\(.number) \(.head.sha)\""
 }
 
 # In $wt/flutter, with the Flutter version that pubspec.yaml names.
@@ -27,52 +28,47 @@ swift_tests() {  # 75: no simulator was free
   return $rc
 }
 
-check() {  # check <pr> <head that git shows>
-  local pr=$1 sha base log s=$SECONDS what='simulator build'
-  sha=$(allowed_head "$pr") || return
-  [ -n "$sha" ] || { echo "PR $pr: not an open pull request of mine from this repo, skipped"; return 0; }
-  # The API can lag behind git, or a newer push came in: look again, and a newer head gets its own turn.
-  [ "$sha" = "$2" ] || return
-  log=$logs/$pr-${sha:0:8}.log
+check() {  # check <pr> <head>. Fails only when it could not reach a result or post it, and then it runs again.
+  local pr=$1 sha=$2 base log=$logs/$1-${2:0:8}.log s=$SECONDS what='simulator build'
+  result() { status "$sha" "$1" "$2" && echo "PR $pr ${sha:0:8}: $2"; }
   git -C "$wt" fetch -q origin main "$sha" || return
-  base=$(git -C "$wt" merge-base origin/main "$sha")
-  if git -C "$wt" diff --quiet "$base" "$sha" -- flutter .github/workflows/ios.yml; then echo "PR $pr: nothing for iOS"; return 0; fi
+  base=$(git -C "$wt" merge-base origin/main "$sha") || return
+  if git -C "$wt" diff --quiet "$base" "$sha" -- flutter .github/workflows/ios.yml; then result success 'nothing for iOS changed'; return; fi
   status "$sha" pending 'building'
   # Like GitHub: the head merged into main. Ignored files stay, so Xcode builds only what changed.
-  git -C "$wt" checkout -qf --detach origin/main && git -C "$wt" clean -qfd
+  git -C "$wt" checkout -qf --detach origin/main && git -C "$wt" clean -qfd || return
   if ! git -C "$wt" -c user.name=ci -c user.email=ci@localhost merge -q --no-edit "$sha" > "$log" 2>&1; then
-    git -C "$wt" merge --abort; status "$sha" failure 'conflicts with main'; return 0
+    git -C "$wt" merge --abort; result failure 'conflicts with main'; return
   fi
   cd "$wt/flutter" || return
   # A failure counts only from a clean build, because old build files can cause one.
   if ! build >> "$log" 2>&1 && ! { flutter_ clean; build; } >> "$log" 2>&1; then
-    status "$sha" failure "build failed, log on rackmini: ${log/#$HOME/\~}"; echo "PR $pr ${sha:0:8}: build failed"; return 0
+    result failure "build failed, log on rackmini: ${log/#$HOME/\~}"; return
   fi
   if ! git diff --quiet "$base" "$sha" -- ios ../.github/workflows/ios.yml; then
     what+=' and Swift tests'
     swift_tests >> "$log" 2>&1
     case $? in
       0) ;;
-      75) status "$sha" error 'no simulator was free on rackmini'; return 0 ;;
-      *) status "$sha" failure "Swift tests failed, log on rackmini: ${log/#$HOME/\~}"; echo "PR $pr ${sha:0:8}: Swift tests failed"; return 0 ;;
+      75) result error 'no simulator was free on rackmini'; return ;;
+      *) result failure "Swift tests failed, log on rackmini: ${log/#$HOME/\~}"; return ;;
     esac
   fi
-  status "$sha" success "$what passed in $((SECONDS - s)) s"
-  echo "PR $pr ${sha:0:8}: $what passed in $((SECONDS - s)) s"
+  result success "$what passed in $((SECONDS - s)) s"
 }
 
 watch() {
-  local seen=$home/seen now ref pr n
-  # `git ls-remote` does not count toward the API limit, so it can ask often.
-  while sleep 5; do
-    now=$(git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 2>/dev/null) && [ -n "$now" ] || continue
-    [ -e "$seen" ] || echo "$now" > "$seen"  # first start: old pull requests are not built
-    while read -r ref; do
-      pr=${ref#*refs/pull/} pr=${pr%/head}
-      # Tried again on the next turn when GitHub or the network failed, at most 3 times.
-      for n in 1 2 3; do ( check "$pr" "${ref%%[[:space:]]*}" ) </dev/null && break; sleep 5; done
-      echo "$ref" >> "$seen"
-    done < <(grep -vxFf "$seen" <<<"$now")
+  local open pr sha
+  touch "$announced" "$finished"
+  while sleep 10; do
+    open=$(mine 2>/dev/null) && [ -n "$open" ] || continue
+    # Every head gets its status at once, so one that waits for its turn does not look finished.
+    while read -r pr sha; do
+      status "$sha" pending 'waiting for its turn' && echo "$pr $sha" >> "$announced"
+    done < <(grep -vxFf "$announced" <<<"$open")
+    [ -z "$(jobs -rp)" ] || continue  # one build at a time
+    read -r pr sha < <(grep -vxFf "$finished" <<<"$open") || continue
+    { check "$pr" "$sha" && echo "$pr $sha" >> "$finished"; } </dev/null &
     find "$logs" -name '*.log' -mtime +14 -delete
   done
 }
@@ -99,8 +95,7 @@ mkdir -p "$logs"
 case ${1:-} in
   install) install ;;
   watch) watch ;;
-  check) check "$2" "$3" ;;  # for the test
-  run) sed -i.old "/refs\/pull\/$2\/head\$/d" "$home/seen" ;;  # only the login job builds, so two builds never share the checkout
+  run) sed -i.old "/^$2 /d" "$finished" "$announced" ;;
   flutter) shift; flutter_ "$@" ;;  # for fleet-device, which runs a command and not a function
   *) sed -n 2,6p "$0"; exit 2 ;;
 esac
