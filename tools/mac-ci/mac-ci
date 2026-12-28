@@ -3,7 +3,7 @@
 # There is no GitHub runner on the Mac, because this repo is public and a fork's workflow could then run its code there.
 #   mac-ci install       copy this script out of the checkout and start it at login (run again after a change here)
 #   mac-ci watch         what the login job runs
-#   mac-ci run <pr>      build one pull request now
+#   mac-ci run <pr>      have the login job build this pull request again
 set -uo pipefail
 OWNER=ericxu1070 REPO=$OWNER/workout-tracker CONTEXT='ios (rackmini)'
 home=${MAC_CI_HOME:-$HOME/.local/state/mac-ci} wt=$home/repo logs=$home/logs label=com.exu23.mac-ci
@@ -27,10 +27,12 @@ swift_tests() {  # 75: no simulator was free
   return $rc
 }
 
-check() {  # check <pr>
+check() {  # check <pr> <head that git shows>
   local pr=$1 sha base log s=$SECONDS what='simulator build'
   sha=$(allowed_head "$pr") || return
   [ -n "$sha" ] || { echo "PR $pr: not an open pull request of mine from this repo, skipped"; return 0; }
+  # The API can lag behind git, or a newer push came in: look again, and a newer head gets its own turn.
+  [ "$sha" = "$2" ] || return
   log=$logs/$pr-${sha:0:8}.log
   git -C "$wt" fetch -q origin main "$sha" || return
   base=$(git -C "$wt" merge-base origin/main "$sha")
@@ -51,7 +53,7 @@ check() {  # check <pr>
     swift_tests >> "$log" 2>&1
     case $? in
       0) ;;
-      75) status "$sha" error 'no simulator was free on rackmini'; return 1 ;;
+      75) status "$sha" error 'no simulator was free on rackmini'; return 0 ;;
       *) status "$sha" failure "Swift tests failed, log on rackmini: ${log/#$HOME/\~}"; echo "PR $pr ${sha:0:8}: Swift tests failed"; return 0 ;;
     esac
   fi
@@ -68,7 +70,7 @@ watch() {
     while read -r ref; do
       pr=${ref#*refs/pull/} pr=${pr%/head}
       # Tried again on the next turn when GitHub or the network failed, at most 3 times.
-      for n in 1 2 3; do ( check "$pr" ) </dev/null && break; sleep 5; done
+      for n in 1 2 3; do ( check "$pr" "${ref%%[[:space:]]*}" ) </dev/null && break; sleep 5; done
       echo "$ref" >> "$seen"
     done < <(grep -vxFf "$seen" <<<"$now")
     find "$logs" -name '*.log' -mtime +14 -delete
@@ -97,7 +99,8 @@ mkdir -p "$logs"
 case ${1:-} in
   install) install ;;
   watch) watch ;;
-  run) check "$2" ;;
+  check) check "$2" "$3" ;;  # for the test
+  run) sed -i.old "/refs\/pull\/$2\/head\$/d" "$home/seen" ;;  # only the login job builds, so two builds never share the checkout
   flutter) shift; flutter_ "$@" ;;  # for fleet-device, which runs a command and not a function
   *) sed -n 2,6p "$0"; exit 2 ;;
 esac
