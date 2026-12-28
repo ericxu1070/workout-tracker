@@ -43,12 +43,6 @@ Map<String, WidgetBuilder> screens(Host host) {
         draft: builtDraft(host.model.state),
         start: step,
       ),
-    'Too long to save': (_) => TooLongSheet(
-      'This program has too many exercises to save. '
-      'Take out about 173 of its 332.',
-      () {},
-      onDiscard: () {},
-    ),
   };
 }
 
@@ -133,6 +127,20 @@ void main() {
       expect(find.text(_refused.text, findRichText: true), findsOneWidget);
     }
     await sweep(tester, host, page);
+  });
+  testWidgets('Too long to save fits every width and text size', (
+    tester,
+  ) async {
+    await sweep(
+      tester,
+      Host(),
+      (_) => TooLongSheet(
+        'This program has too many exercises to save. '
+        'Take out about 173 of its 332.',
+        () {},
+        onDiscard: () {},
+      ),
+    );
   });
   for (final name in screens(Host()).keys) {
     testWidgets('$name fits every width and text size', (tester) async {
