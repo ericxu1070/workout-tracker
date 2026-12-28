@@ -199,7 +199,7 @@ Motion _wallSit() {
     void pose(double t) {
       p.pelvis(V(0.0, lerp(0.68, 0.5, t), 0.0), pitch: -2.0);
       p.spine(waist: -2.0, chest: 2.0);
-      p.head(nod: 4.0);
+      p.head(nod: 10.0);
       for (final s in sides) {
         p.plant(s, V(s * 0.15, 0.0, 0.57), out: 8.0);
       }
