@@ -10,9 +10,9 @@ Lifting, cardio, stretching, food and water. No account needed.
 
 <!-- hero: start -->
 <p align="center">
-  <img src="docs/images/performance/muscle-map.webp" width="230" alt="The Exercises tab: the week's sets by muscle on a body map">
-  <img src="docs/images/performance/exercise.webp" width="230" alt="The Squat page: its figure, how to do it, and the muscles it works">
-  <img src="docs/images/performance/library.webp" width="230" alt="The Exercises tab scrolled to its lifts, each with its figure and best set">
+  <img src="docs/images/performance/muscle-map.webp" width="31%" alt="The Exercises tab: the week's sets by muscle on a body map">
+  <img src="docs/images/performance/exercise.webp" width="31%" alt="The Squat page: its figure, how to do it, and the muscles it works">
+  <img src="docs/images/performance/library.webp" width="31%" alt="The Exercises tab scrolled to its lifts, each with its figure and best set">
 </p>
 <!-- hero: end -->
 
@@ -33,10 +33,10 @@ There is no App Store release. To use Repsilon on an iPhone, [build it](#build) 
 Weights are in pounds. The app does not have kilograms yet.
 
 <p align="center">
-  <a href="docs/screens.md"><img src="docs/images/themes/dark-pine.webp" width="170" alt="Home: the next workout with its lifts, and Start workout"></a>
-  <a href="docs/screens.md"><img src="docs/images/performance/history-week.webp" width="170" alt="Progress, Week: time by kind against last week, the calendar, and sets by muscle group"></a>
-  <a href="docs/screens.md"><img src="docs/images/performance/stretching.webp" width="170" alt="Stretching: your routines and the built-in ones"></a>
-  <a href="docs/screens.md"><img src="docs/images/performance/water.webp" width="170" alt="Water: the cup at its size, the day's total against its goal, and the log"></a>
+  <a href="docs/screens.md"><img src="docs/images/themes/dark-pine.webp" width="150" alt="Home: the next workout with its lifts, and Start workout"></a>
+  <a href="docs/screens.md"><img src="docs/images/performance/history-week.webp" width="150" alt="Progress, Week: time by kind against last week, the calendar, and sets by muscle group"></a>
+  <a href="docs/screens.md"><img src="docs/images/performance/stretching.webp" width="150" alt="Stretching: your routines and the built-in ones"></a>
+  <a href="docs/screens.md"><img src="docs/images/performance/water.webp" width="150" alt="Water: the cup at its size, the day's total against its goal, and the log"></a>
 </p>
 
 ## Make it yours
