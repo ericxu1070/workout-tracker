@@ -52,10 +52,13 @@ void main() {
     );
   });
 
-  testWidgets('Exercises with the muscle map open fits every width and text '
-      'size', (tester) async {
-    await sweep(tester, exercisesOf(recorder(), mapOpen: true));
-  });
+  // Two tests, so CI can run them apart: together they are its longest.
+  for (final at in [scales.sublist(0, 3), scales.sublist(3)]) {
+    testWidgets('Exercises with the muscle map open fits every width at '
+        '${at.first}x to ${at.last}x text', (tester) async {
+      await sweep(tester, exercisesOf(recorder(), mapOpen: true), at: at);
+    });
+  }
 
   testWidgets('every exercise name shows whole in its row at 320 dp and '
       '200% text', (tester) async {
