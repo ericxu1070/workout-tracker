@@ -57,7 +57,8 @@ Map<String, Object?> plan({
 void main() {
   test('the example in the docs reads as the program it describes', () {
     final p = PlanFile.read(AppState(), utf8.encode(example));
-    expect((p.name, p.weekdays), ('Two-day full body', [1, 4]));
+    expect(p.name, 'Two-day full body');
+    expect(p.weekdays, [1, 4]);
     const a = 'full_body_a Full body A', b = 'full_body_b Full body B';
     expect(
       [

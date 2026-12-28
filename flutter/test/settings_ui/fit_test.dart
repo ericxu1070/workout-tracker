@@ -110,11 +110,13 @@ void main() {
     tester,
   ) async {
     final host = Host();
-    Widget page(BuildContext _) => NewSplitSheet(
-      onPick: (_) {},
-      onCancel: () {},
-      onScratch: () {},
-      onImport: () async => throw _refused,
+    Widget page(BuildContext _) => SingleChildScrollView(
+      child: NewSplitSheet(
+        onPick: (_) {},
+        onCancel: () {},
+        onScratch: () {},
+        onImport: () async => throw _refused,
+      ),
     );
     for (final scale in [1.0, 2.0]) {
       await tester.pumpWidget(
