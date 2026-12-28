@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/form/accessories.dart';
 import 'package:repsilon/form/bodyweight.dart';
 import 'package:repsilon/form/figure.dart';
@@ -89,7 +90,7 @@ void main() {
   for (final body in Figure.bodies) {
     test('on the $body body every move stays whole in every view, through its '
         'rep and a full turn', () {
-      expect(ids.length, 218);
+      expect(ids, {for (final m in Catalog.all) m.id, ...stretches.keys});
       final bad = <String>{};
       final pr = Projector();
       final p = Poser();

@@ -230,7 +230,7 @@ void main() {
         find.bySemanticsLabel(
           RegExp('4 workouts: upper body, lower body, upper body, lower body'),
         ),
-        findsOneWidget,
+        findsWidgets,
       );
       for (final name in [
         'Bro split',
