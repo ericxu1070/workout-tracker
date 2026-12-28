@@ -6,14 +6,12 @@ import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/ui/components.dart' show FilterChip;
 
+import '../stretch_ui/sweep.dart' show eachFit;
 import 'flow_test.dart' show mixed;
 import 'harness.dart';
 
 const scales = [1.0, 1.15, 1.3, 1.5, 1.8, 2.0];
 
-/// Each width takes one density at one text size and the other at the next, so
-/// every width is laid out at every size and at both densities.
-const densities = [2.0, 3.0];
 final check = RegExp(r'^(Log|Clear) .* (set \d+|top set)$');
 
 /// Lays the flow over [host] out at every width from 320 to 440 dp at each
@@ -22,60 +20,52 @@ final check = RegExp(r'^(Log|Clear) .* (set \d+|top set)$');
 /// edges, or any set's check under 44 dp or past the edge.
 /// Text in a row that scrolls sideways may run past the edges.
 Future<void> sweep(WidgetTester tester, Host host, {int checks = 0}) async {
-  addTearDown(tester.view.reset);
-  for (final density in densities) {
-    for (var width = 320; width <= 440; width++) {
-      for (final scale in scales) {
-        if ((width + scales.indexOf(scale)).isOdd == (density == 2)) continue;
-        final at = '$width dp, ${scale}x text, ${density}x density';
-        tester.view
-          ..devicePixelRatio = density
-          ..physicalSize = Size(width * density, 800 * density);
-        await tester.pumpWidget(
-          flow(host, width: width.toDouble(), scale: scale),
+  await eachFit(
+    tester,
+    (scale) => flow(host, width: double.infinity, scale: scale),
+    (at, width) {
+      for (final e in find.byType(RichText).evaluate()) {
+        final p = e.renderObject! as RenderParagraph;
+        final text = p.text.toPlainText();
+        final why = '"$text" at $at';
+        expect(p.didExceedMaxLines, isFalse, reason: 'cut: $why');
+        expect(
+          p.getMinIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(p.size.width + 0.01),
+          reason: 'word broken: $why',
         );
-        expect(tester.takeException(), isNull, reason: at);
-        for (final e in find.byType(RichText).evaluate()) {
-          final p = e.renderObject! as RenderParagraph;
-          final text = p.text.toPlainText();
-          final why = '"$text" at $at';
-          expect(p.didExceedMaxLines, isFalse, reason: 'cut: $why');
-          expect(
-            p.getMinIntrinsicWidth(double.infinity),
-            lessThanOrEqualTo(p.size.width + 0.01),
-            reason: 'word broken: $why',
-          );
-          final row = Scrollable.maybeOf(e, axis: Axis.horizontal);
-          if (row != null) continue;
-          final box = MatrixUtils.transformRect(
-            p.getTransformTo(null),
-            Offset.zero & p.size,
-          );
-          expect(box.left, greaterThanOrEqualTo(-0.5), reason: 'left: $why');
-          expect(
-            box.right,
-            lessThanOrEqualTo(width + 0.5),
-            reason: 'right: $why',
-          );
-        }
-        var seen = 0;
-        for (final e
-            in find.bySemanticsLabel(check, skipOffstage: false).evaluate()) {
-          final box = e.renderObject! as RenderBox;
-          final r = MatrixUtils.transformRect(
-            box.getTransformTo(null),
-            Offset.zero & box.size,
-          );
-          final why = '${box.size} at $at';
-          expect(r.width, greaterThanOrEqualTo(44 - 0.01), reason: why);
-          expect(r.height, greaterThanOrEqualTo(44 - 0.01), reason: why);
-          expect(r.right, lessThanOrEqualTo(width + 0.5), reason: why);
-          seen++;
-        }
-        expect(seen, checks, reason: 'checks at $at');
+        final row = Scrollable.maybeOf(e, axis: Axis.horizontal);
+        if (row != null) continue;
+        final box = MatrixUtils.transformRect(
+          p.getTransformTo(null),
+          Offset.zero & p.size,
+        );
+        expect(box.left, greaterThanOrEqualTo(-0.5), reason: 'left: $why');
+        expect(
+          box.right,
+          lessThanOrEqualTo(width + 0.5),
+          reason: 'right: $why',
+        );
       }
-    }
-  }
+      var seen = 0;
+      for (final e
+          in find.bySemanticsLabel(check, skipOffstage: false).evaluate()) {
+        final box = e.renderObject! as RenderBox;
+        final r = MatrixUtils.transformRect(
+          box.getTransformTo(null),
+          Offset.zero & box.size,
+        );
+        final why = '${box.size} at $at';
+        expect(r.width, greaterThanOrEqualTo(44 - 0.01), reason: why);
+        expect(r.height, greaterThanOrEqualTo(44 - 0.01), reason: why);
+        expect(r.right, lessThanOrEqualTo(width + 0.5), reason: why);
+        seen++;
+      }
+      expect(seen, checks, reason: 'checks at $at');
+    },
+    sizes: scales,
+    resized: EnginePhase.sendSemanticsUpdate,
+  );
   await close(tester);
 }
 
