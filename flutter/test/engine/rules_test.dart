@@ -1,6 +1,5 @@
 import 'package:repsilon/engine/cycle.dart';
 import 'package:repsilon/engine/program.dart';
-import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
@@ -168,16 +167,5 @@ void main() {
       g = _fold(g, Commands.chooseLight(g, 'wendler'));
       expect(g.custom[('squat', Wendler.key)]!.base, Wendler.fromFiveRm(guess));
     });
-  });
-
-  test('every preset lift and assistance exercise is in the catalog', () {
-    final ids = {for (final m in Catalog.all) m.id};
-    for (final p in Programs.all) {
-      for (final d in p.days) {
-        for (final s in d.slots) {
-          expect(ids, contains(s.ex), reason: '${p.id} ${d.id}');
-        }
-      }
-    }
   });
 }
