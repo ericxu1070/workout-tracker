@@ -15,6 +15,8 @@ concurrency:
 
 jobs:
   ios:
+    # My own branches build on my Mac (tools/mac-ci) while the repo variable IOS_CI is `rackmini`; forks always build here.
+    if: vars.IOS_CI != 'rackmini' || github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login != github.repository_owner
     runs-on: macos-26
     timeout-minutes: 20
     defaults:

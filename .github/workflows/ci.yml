@@ -30,6 +30,8 @@ jobs:
       - run: flutter analyze
       - name: Design rules a script can judge
         run: ../tools/check-design.sh
+      - name: The Mac builds only my own branches
+        run: ../tools/mac-ci/test_mac_ci.sh
 
   shard:
     name: shard (${{ matrix.shard }})
