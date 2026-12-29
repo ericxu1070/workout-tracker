@@ -71,8 +71,12 @@ void _hinge(
   }
 }
 
-V _onBack(Poser p) {
-  final at = p[Bone.chest].at(0.0, 0.262, -0.112);
+/// A bar on the upper back; with [over] the trunk first moves to bring it
+/// there along z.
+V _onBack(Poser p, {double? over}) {
+  V rest() => p[Bone.chest].at(0.0, 0.262, -0.112);
+  if (over != null) p.nudge(V(0.0, 0.0, over - rest().z));
+  final at = rest();
   final bar = V(0.0, at.y, at.z);
   p.carry(0.9, bar);
   p.hold(bar, 0.86, const V(0.0, 0.2, 1.0), const V(0.3, -1.0, -0.5));
@@ -243,16 +247,15 @@ Motion _hinged(Tempo tempo, double low, _Hinged at, [PoseAt? after]) {
 }
 
 final Map<String, Make> lifts = {
-  'squat': () => Motion(const Tempo(1.7, 0.25, 1.2, 1.0), balance: true, (
-    p,
-    d,
-  ) {
-    p.pelvis(V(0.0, lerp(stand - 0.015, 0.46, d), -0.2 * d), pitch: 6 + 38 * d);
+  'squat': () => Motion(const Tempo(1.7, 0.25, 1.2, 1.0), (p, d) {
+    const ball = 0.12;
+    const midFoot = ball - 0.055;
+    p.pelvis(V(0.0, lerp(stand - 0.015, 0.46, d), 0.0), pitch: 14 + 30 * d);
     p.spine(waist: -10 + 8 * d, chest: 6.0);
-    p.head(nod: 6 + 10 * d);
+    p.head(nod: -2 + 18 * d);
     p.shoulders(fwd: -0.02);
-    _onBack(p);
-    p.feet(width: 0.5, ahead: 0.12, out: 25.0);
+    _onBack(p, over: midFoot);
+    p.feet(width: 0.5, ahead: ball, out: 25.0);
   }),
   'bench': () => Motion(const Tempo(1.6, 0.3, 1.1, 0.9), (p, d) {
     p.shoulders(up: -0.015, fwd: -0.03);
