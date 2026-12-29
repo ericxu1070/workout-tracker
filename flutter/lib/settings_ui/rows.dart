@@ -23,8 +23,8 @@ SheetSlot<T> showInSlot<T>(SheetSlot<T> slot, T? content) =>
     (open: content, shown: content ?? slot.shown);
 
 /// A page under one [Sheet]: [builder] lays the page out and opens sheets
-/// through its [ShowSheet]. The sheet keeps its last content while it
-/// leaves. [onOpen] hears each time it opens or closes.
+/// through its [ShowSheet], which closes the page's keyboard. The sheet keeps
+/// its last content while it leaves. [onOpen] hears each time it opens or closes.
 class SheetHost extends StatefulWidget {
   const SheetHost({super.key, required this.builder, this.onOpen});
 
@@ -39,6 +39,7 @@ class _SheetHostState extends State<SheetHost> {
   SheetSlot<WidgetBuilder> _slot = (open: null, shown: null);
 
   void _show(WidgetBuilder? content) {
+    if (content != null) FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _slot = showInSlot(_slot, content));
     widget.onOpen?.call(content != null);
   }
@@ -448,17 +449,18 @@ class TimeRow extends StatelessWidget {
   );
 }
 
-/// Every preset program, each with its days, a check on [selected].
+/// The programs [presets], each with its days, a check on [selected].
 class ProgramPicker extends StatelessWidget {
-  const ProgramPicker(this.selected, this.onSelect, {super.key});
+  const ProgramPicker(this.presets, this.selected, this.onSelect, {super.key});
 
+  final List<Program> presets;
   final String selected;
   final ValueChanged<String> onSelect;
 
   @override
   Widget build(BuildContext context) => Group(
     children: [
-      for (final (i, prog) in Programs.all.indexed)
+      for (final (i, prog) in presets.indexed)
         CheckRow(
           prog.name,
           prog.id == selected,

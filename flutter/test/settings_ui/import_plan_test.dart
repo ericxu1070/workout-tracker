@@ -104,7 +104,7 @@ void main() {
     picker.next = example.replaceFirst('"lb": 5', '"lb": 1e999');
     await tapText(tester, 'Import a plan');
     expect(
-      find.textContaining('has a progression the app cannot use.'),
+      find.textContaining('"lb", a whole number from 0 to 50.'),
       findsOneWidget,
     );
     picker.next = jsonEncode(longPlan(200));
@@ -118,6 +118,22 @@ void main() {
     await tapText(tester, 'Import a plan');
     expect(text('Your program'), findsOneWidget);
     expect(picker.opened, 7);
+  });
+
+  testWidgets('the New program rows are read once', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final host = Host();
+    await open(
+      tester,
+      host,
+      (c, nav) => nav.page(c, SettingsPage.program),
+      height: 3000,
+    );
+    await tapText(tester, 'New program');
+    for (final l in ['Start from scratch', 'Import a plan']) {
+      expect(find.semantics.byLabel(l), findsOne, reason: l);
+    }
+    semantics.dispose();
   });
 
   testWidgets('a program grown too long is not saved, says so, and keeps the '

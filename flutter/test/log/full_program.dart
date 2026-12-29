@@ -15,11 +15,15 @@ int lineSize(Program p) => javaUtf8(
 ).length;
 
 /// Seven days without calves whose log line is [over] bytes longer than the
-/// backup takes; at 0 it just fits.
-Program fullProgram({int over = 0, String? from}) {
+/// backup takes; at 0 it just fits. Only [moves], when given, are in it.
+Program fullProgram({
+  int over = 0,
+  String? from,
+  bool Function(String id)? moves,
+}) {
   final ids = [
     for (final m in Catalog.all)
-      if (!m.id.contains('calf')) m.id,
+      if (!m.id.contains('calf') && (moves?.call(m.id) ?? true)) m.id,
   ];
   final days = List.generate(7, (_) => <Slot>[]);
   Program made(List<int> titles) => Program('full', 'Full', [

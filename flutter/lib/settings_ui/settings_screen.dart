@@ -382,7 +382,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
       const GroupHeader('Presets'),
-      ProgramPicker(state.programId, choose),
+      ProgramPicker(state.presets, state.programId, choose),
       const SizedBox(height: Space.lg),
       Group(
         children: [
@@ -414,6 +414,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _showNewSplit(BuildContext context) => _show(
     (_) => NewSplitSheet(
+      presets: nav.model.state.presets,
       onScratch: () {
         _show(null);
         nav.buildProgram(context);

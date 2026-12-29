@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/account/account_ui.dart';
+import 'package:repsilon/engine/cycle.dart';
 import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/engine/programs.dart';
 import 'package:repsilon/home/home_screen.dart';
@@ -23,7 +24,7 @@ import 'package:repsilon/log/builtins.dart';
 import 'package:repsilon/settings_ui/rows.dart' show CheckRow;
 import 'package:repsilon/ui/muscle_map.dart' show MuscleMap;
 import 'package:repsilon/settings_ui/program_builder.dart'
-    show Place, ProgramBuilder;
+    show Place, ProgramBuilder, programDraft;
 import 'package:repsilon/ui/sheets.dart' show Sheet;
 import 'package:repsilon/exercises/library.dart' show FigureRow;
 
@@ -33,6 +34,7 @@ import 'package:repsilon/ui/components.dart' show Tag, VisualTile;
 import 'package:repsilon/ui/theme.dart';
 import 'package:repsilon/workout/flow.dart';
 import 'package:repsilon/workout/session.dart';
+import 'package:repsilon/settings_ui/program_builder.dart';
 
 import '../account/account_model_test.dart' show Server;
 import 'harness.dart';
@@ -1059,6 +1061,68 @@ void main() {
     await tapShown(tester, 'Keep editing');
     expect(find.byType(WorkoutsPage), findsOneWidget);
     await tapShown(tester, 'Done');
+    await tapShown(tester, 'Discard');
+    expect(find.byType(WorkoutsPage), findsNothing);
+    expect(rig.prefs.setupDraft, kept);
+  });
+
+  testWidgets('onboarding.days-place: where the place does not offer every '
+      'exercise of your program, Back from Change workouts writes only what '
+      'you changed, and Discard nothing', (tester) async {
+    Future<Rig> atHome(Program Function(AppState) own) async {
+      final store = MemoryStore();
+      Prefs(store)
+        ..onboarding = 'Program'
+        ..place = Place.homeGym.name;
+      final rig = Rig(prefStore: store);
+      final state = planned(rig);
+      SetupDraft(rig.prefs)
+          .apply(Commands.saveProgram(state, own(state), use: true));
+      await launch(tester, rig);
+      await tester.dragUntilVisible(
+        find.text('Change workouts'),
+        find.byType(OnboardingScreen),
+        const Offset(0, -500),
+        maxIteration: 200,
+      );
+      return rig;
+    }
+
+    var rig = await atHome((s) {
+      final draft = programDraft(s, 'upper_lower');
+      return Program('', 'Mine', draft.days, draft.from);
+    });
+    var kept = rig.prefs.setupDraft;
+    await tapText(tester, 'Change workouts');
+    await goBack(tester);
+    expect(find.byType(WorkoutsPage), findsNothing);
+    expect(rig.prefs.setupDraft, kept);
+    await tapText(tester, 'Change workouts');
+    await tapText(tester, 'Calves');
+    await goBack(tester);
+    expect(find.byType(WorkoutsPage), findsNothing);
+    expect(rig.prefs.setupDraft, isNot(kept));
+
+    await tester.pumpWidget(const SizedBox());
+    rig = await atHome((s) {
+      final full = fullProgram(
+        over: -20,
+        moves: (id) => fitsGear(s.builtins, id, {...Place.homeGym.gear}),
+      );
+      final [first, ...days] = full.days;
+      return Program(full.id, full.name, [
+        ProgramDay(first.id, first.title, [
+          const Slot('leg_curl', Tier.custom, Wave(3, [8, 8, 8])),
+          ...first.slots.skip(1),
+        ]),
+        ...days,
+      ], full.from);
+    });
+    kept = rig.prefs.setupDraft;
+    await tapText(tester, 'Change workouts');
+    await tapText(tester, 'Calves');
+    await goBack(tester);
+    expect(title('Too long to save'), findsOneWidget);
     await tapShown(tester, 'Discard');
     expect(find.byType(WorkoutsPage), findsNothing);
     expect(rig.prefs.setupDraft, kept);
