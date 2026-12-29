@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+
 import '../log/exact.dart';
 import '../log/json.dart';
 import '../log/kotlin.dart';
@@ -92,7 +94,11 @@ abstract final class OpenFoodFacts {
       barcode.length <= 14 &&
       barcode.codeUnits.every((c) => c >= 0x30 && c <= 0x39);
 
-  /// Looks [barcode] up; [app], its ID and version, goes into the User-Agent.
+  static String get _platform =>
+      defaultTargetPlatform == TargetPlatform.iOS ? 'iOS' : 'Android';
+
+  /// Looks [barcode] up; [app], its ID and version, goes into the User-Agent
+  /// with the platform.
   static Future<Lookup> lookup(String barcode, String app) async {
     if (!valid(barcode)) return const NotFound();
     final client = HttpClient()..connectionTimeout = _timeout;
@@ -105,7 +111,7 @@ abstract final class OpenFoodFacts {
           )
           .timeout(_timeout);
       request.headers
-        ..set(HttpHeaders.userAgentHeader, '$app (Android)')
+        ..set(HttpHeaders.userAgentHeader, '$app ($_platform)')
         ..set(HttpHeaders.acceptHeader, 'application/json');
       final response = await request.close().timeout(_timeout);
       return await answer(

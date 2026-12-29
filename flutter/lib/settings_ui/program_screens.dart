@@ -544,17 +544,19 @@ class _SplitDayScreenState extends State<SplitDayScreen> {
 }
 
 /// "New program": Start from scratch first and biggest, then a plan from a
-/// file, then each preset but GZCLP, which a new program copies. A
+/// file, then each of [presets] but GZCLP, which a new program copies. A
 /// [PlanProblem] from [onImport] shows under its row.
 class NewSplitSheet extends StatefulWidget {
   const NewSplitSheet({
     super.key,
+    required this.presets,
     required this.onPick,
     required this.onCancel,
     this.onScratch,
     this.onImport,
   });
 
+  final List<Program> presets;
   final ValueChanged<String> onPick;
   final VoidCallback onCancel;
   final VoidCallback? onScratch;
@@ -585,7 +587,7 @@ class _NewSplitSheetState extends State<NewSplitSheet> {
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
     final presets = [
-      for (final prog in Programs.all)
+      for (final prog in widget.presets)
         if (!prog.gzclp) prog,
     ];
     return Column(
@@ -666,7 +668,6 @@ class _BigRow extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(Radii.lg)),
       ),
-      label: label,
       child: Padding(
         padding: const EdgeInsets.all(Space.lg),
         child: Row(

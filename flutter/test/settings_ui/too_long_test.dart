@@ -203,4 +203,16 @@ void main() {
     await tapText(tester, 'Keep editing');
     expect(text('Your program'), findsOneWidget);
   });
+
+  testWidgets('Save in the builder closes the keyboard, which would hide the '
+      'reason and its button', (tester) async {
+    final host = hostWith(fullProgram(over: 900));
+    await open(tester, host, (c, nav) => nav.editProgram(c, 'full'));
+    await tester.enterText(find.byType(EditableText).first, 'Fuller');
+    await settle(tester);
+    expect(tester.testTextInput.isVisible, isTrue);
+    await tapText(tester, 'Save program');
+    nothingWritten(host);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
 }

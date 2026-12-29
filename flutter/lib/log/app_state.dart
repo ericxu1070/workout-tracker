@@ -351,6 +351,11 @@ final _catalogMoves = {for (final m in Catalog.all) m.id: m};
 /// and the week its weight last changed.
 typedef PlanMark = ({int reps, int week});
 
+/// Presets that shipped after users could name programs of their own, so an
+/// older log may define a program with one of these IDs. Every later preset
+/// has a hyphen in its ID, which a user's program never gets.
+const _latePresets = {'bbr', 'wendler', 'wendler_bbb'};
+
 final class AppState {
   AppState({
     this.fiveRm = const {},
@@ -482,6 +487,13 @@ final class AppState {
   ProgramDay get nextDay => rotation(program, next[programId]).first;
 
   Program programOf(String id) => customPrograms[id] ?? Programs.of(id);
+
+  /// The presets to choose from: all but one whose ID a program of the user's
+  /// own has.
+  List<Program> get presets => [
+    for (final p in Programs.all)
+      if (!customPrograms.containsKey(p.id)) p,
+  ];
 
   List<SessionRecord> get records => oneOffs.isEmpty
       ? sessions
@@ -685,7 +697,11 @@ final class AppState {
         );
       case ProgramDefine e:
         final p = e.toProgram();
-        if (Programs.all.any((b) => b.id == p.id) || !p.validSplit) return s;
+        if (!_latePresets.contains(p.id) &&
+                Programs.all.any((b) => b.id == p.id) ||
+            !p.validSplit) {
+          return s;
+        }
         final old = customPrograms[p.id];
         return s.copyWith(
           customPrograms: {...customPrograms, p.id: p},
@@ -713,7 +729,10 @@ final class AppState {
               ),
             );
       case SessionStart e:
-        final program = programOf(e.program);
+        var program = programOf(e.program);
+        if (_latePresets.contains(program.id) && program.day(e.day) == null) {
+          program = Programs.of(program.id);
+        }
         final day = program.day(e.day);
         if (day == null) return s;
         return s.copyWith(

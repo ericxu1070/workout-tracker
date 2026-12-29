@@ -426,7 +426,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final suggested = [plan.program, otherProgram(aim, plan, place)];
     final rows = <Program>[
       ...base.customPrograms.values,
-      for (final id in suggested) Programs.of(id),
+      for (final id in suggested)
+        if (!base.customPrograms.containsKey(id)) Programs.of(id),
       if (!base.program.custom && !suggested.contains(base.programId))
         base.program,
     ];
@@ -532,7 +533,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           children: [
             for (final (i, prog) in [
               ...base.customPrograms.values,
-              ...Programs.all,
+              ...base.presets,
             ].indexed)
               CheckRow(
                 prog.name,
@@ -594,7 +595,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         female: model.prefs.bodyFemale,
         onShown: (i) => _screen('Days', StepMark.shown, sub: i),
         onDone: (days) {
-          final kept = _keepDays(state, days);
+          final kept = days == null ? const <Event>[] : _keepDays(state, days);
           _draft.apply(kept.isEmpty ? const [] : [...fit.events, ...kept]);
           _screen('Days', kept.isEmpty ? StepMark.back : StepMark.finished);
         },
@@ -1089,7 +1090,7 @@ class _AccountStepState extends State<_AccountStep> {
 /// Change workouts: [planner]'s screens one at a time, each shown once to
 /// [onShown]; Back from the first and Done on the last hand the workouts to
 /// [onDone] and close. When it throws [PlanProblem] the page says why and
-/// stays; Discard there hands back the workouts it opened with.
+/// stays. Discard there, and Back with nothing changed, hand it null.
 class WorkoutsPage extends StatefulWidget {
   const WorkoutsPage({
     super.key,
@@ -1101,7 +1102,7 @@ class WorkoutsPage extends StatefulWidget {
 
   final DayPlanner planner;
   final ValueChanged<int> onShown;
-  final ValueChanged<List<ProgramDay>> onDone;
+  final ValueChanged<List<ProgramDay>?> onDone;
   final bool female;
 
   @override
@@ -1113,12 +1114,12 @@ class _WorkoutsPageState extends State<WorkoutsPage> {
   var _closed = false;
   var _sheetOpen = false;
   ShowSheet? _show;
-  late final List<ProgramDay> _before;
+  var _changed = false;
 
   @override
   void initState() {
     super.initState();
-    _before = widget.planner.days;
+    widget.planner.addListener(() => _changed = true);
     widget.onShown(0);
   }
 
@@ -1128,7 +1129,7 @@ class _WorkoutsPageState extends State<WorkoutsPage> {
     super.dispose();
   }
 
-  void _close(List<ProgramDay> days) {
+  void _close(List<ProgramDay>? days) {
     if (_closed) return;
     try {
       widget.onDone(days);
@@ -1137,7 +1138,7 @@ class _WorkoutsPageState extends State<WorkoutsPage> {
         (_) => TooLongSheet(
           e.text,
           () => _show?.call(null),
-          onDiscard: () => _close(_before),
+          onDiscard: () => _close(null),
         ),
       );
     }
@@ -1147,6 +1148,7 @@ class _WorkoutsPageState extends State<WorkoutsPage> {
 
   void _move(int by) {
     final to = _at + by;
+    if (to < 0 && !_changed) return _close(null);
     if (to < 0 || to >= widget.planner.screens.length) {
       return _close(widget.planner.days);
     }

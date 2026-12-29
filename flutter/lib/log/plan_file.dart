@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../account/backup.dart' show Backup;
 import '../engine/cycle.dart';
+import '../engine/program.dart';
 import '../engine/programs.dart';
 import 'app_state.dart';
 import 'commands.dart';
@@ -84,14 +85,34 @@ abstract final class PlanFile {
       for (final (j, s) in d.slots.indexed) {
         final (:at, :rule) = checked[i].exercises[j];
         if (rule == null) continue;
-        if (s.plan == null) _no('$at has a progression the app cannot use.');
         if (s.wave!.reps.toSet().length > 1) {
           _no('$at must have the same reps each week to use a progression.');
+        }
+        if (s.plan == null) {
+          final wrong = _wrongIn(rule, s.wave!.reps.first);
+          _no('$at needs a progression with $wrong.');
         }
       }
     }
     Commands.saveProgram(state, program, use: false);
     return program;
+  }
+
+  /// The part of [rule] that is wrong for an exercise of [reps], and what it
+  /// takes.
+  static String _wrongIn(Object? rule, int reps) {
+    const whole = 'a whole number from';
+    final (kind, weeks, top) = rule is Map
+        ? (rule['kind'], rule['weeks'], rule['top'])
+        : (null, null, null);
+    return switch (kind) {
+      'weight' when !_within(weeks, 0, Plans.weeksMax) =>
+        '"weeks", $whole 0 to ${Plans.weeksMax}',
+      'reps' when !_within(top, reps, Wave.repsMax) =>
+        '"top", $whole $reps (its reps) to ${Wave.repsMax}',
+      'weight' || 'reps' => '"lb", $whole 0 to ${Plans.lbMax}',
+      _ => '"kind": "weight", "reps" or "none"',
+    };
   }
 
   /// The line that saves [program] in place of [old]. Throws [PlanProblem]

@@ -97,7 +97,7 @@ With a `progression`, the three `reps` must be the same number.
 | `{ "kind": "none" }` | Keep the same weight |
 | left out | A 3-week wave that uses the three `reps` in turn, then starts again |
 
-`lb` is in pounds, 0 to 50. The app has no kilograms, so convert first: 2.5 kg is about 5 lb.
+`weeks`, `top` and `lb` are whole numbers. `lb` is in pounds, 0 to 50. The app has no kilograms, so convert first: 2.5 kg is about 5 lb.
 
 ## Exercise IDs
 

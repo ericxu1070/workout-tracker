@@ -103,7 +103,8 @@ Future<void> sweep(WidgetTester tester, Host host, WidgetBuilder page) async {
 
 const _refused = PlanProblem(
   'Day 2 (Back and rear delts, heavy), exercise 3 (Single-arm cable rear delt '
-  'fly) must have the same reps each week to use a progression.',
+  'fly) needs a progression with "top", a whole number from 10 (its reps) to '
+  '50.',
 );
 
 void main() {
@@ -113,6 +114,7 @@ void main() {
     final host = Host();
     Widget page(BuildContext _) => SingleChildScrollView(
       child: NewSplitSheet(
+        presets: Programs.all,
         onPick: (_) {},
         onCancel: () {},
         onScratch: () {},

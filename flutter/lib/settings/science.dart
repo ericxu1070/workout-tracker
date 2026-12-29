@@ -189,8 +189,11 @@ const List<ScienceRule> scienceRules = [
   (
     group: ScienceGroup.strength,
     rule:
-        'Each preset trains every muscle; full body reaches twice a week at '
-        'three workouts a week, upper, lower and GZCLP at four.',
+        'Every preset works your chest, back, shoulders, arms and legs, though '
+        'some only as helpers in a lift; only the 5/3/1 presets work your abs. '
+        'Full body works each of the five at least twice a week at three '
+        'workouts a week, upper, lower and GZCLP at four. The review found '
+        'more strength from two or more sessions a week.',
     source: 'Currier et al., ACSM position stand, Med Sci Sports Exerc 2026',
     url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/',
   ),

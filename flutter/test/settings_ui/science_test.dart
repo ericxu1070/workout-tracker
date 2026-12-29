@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/engine/programs.dart';
+import 'package:repsilon/history/history_math.dart';
 import 'package:repsilon/log/load.dart';
+import 'package:repsilon/log/muscles.dart';
 import 'package:repsilon/platform/links.dart';
 import 'package:repsilon/settings/science.dart';
 import 'package:repsilon/settings_ui/settings_screen.dart';
@@ -52,6 +55,62 @@ void main() {
         reason: source,
       );
     }
+  });
+
+  test('the row on what the presets train is true of the muscle table', () {
+    const trained = {
+      MuscleGroup.chest,
+      MuscleGroup.pull,
+      MuscleGroup.shoulders,
+      MuscleGroup.arms,
+      MuscleGroup.legs,
+    };
+    Map<MuscleGroup, int> days(Program p) {
+      final n = <MuscleGroup, int>{};
+      for (final d in p.days) {
+        final hit = {
+          for (final s in d.slots)
+            for (final m in Muscles.credit(Muscles.catalog[s.ex]!).keys)
+              MuscleGroup.ofMuscle(m),
+        };
+        for (final g in hit) {
+          n[g] = (n[g] ?? 0) + 1;
+        }
+      }
+      return n;
+    }
+
+    for (final p in Programs.all) {
+      expect(days(p).keys, containsAll(trained), reason: p.id);
+      expect(
+        days(p).containsKey(MuscleGroup.core),
+        p.id.startsWith('wendler'),
+        reason: p.id,
+      );
+    }
+    for (final (id, perWeek) in [
+      ('full_body', 3),
+      ('upper_lower', 4),
+      ('gzclp', 4),
+    ]) {
+      final p = Programs.of(id);
+      for (final g in trained) {
+        expect(
+          perWeek * days(p)[g]! / p.days.length,
+          greaterThanOrEqualTo(2),
+          reason: '$id, ${g.name}',
+        );
+      }
+    }
+    final row = scienceRules.singleWhere(
+      (r) => r.rule.contains('preset works'),
+    );
+    expect(row.rule, contains('chest, back, shoulders, arms and legs'));
+    expect(row.rule, contains('only the 5/3/1 presets work your abs'));
+    expect(
+      scienceRules.where((r) => r.rule.contains('trains every muscle')),
+      isEmpty,
+    );
   });
 
   test('every group has a rule', () {

@@ -143,7 +143,11 @@ void main() {
 
   const notPlan = 'This file is not a plan the app can read.';
   const bench = 'Day 1 (Push), exercise 2 (Bench press)';
-  const rule = '$bench has a progression the app cannot use.';
+  const rule = '$bench needs a progression with';
+  const kind = '$rule "kind": "weight", "reps" or "none".';
+  const weeks = '$rule "weeks", a whole number from 0 to 4.';
+  const lb = '$rule "lb", a whole number from 0 to 50.';
+  const top = '$rule "top", a whole number from 8 (its reps) to 50.';
   Map<String, Object?> second(String key, Object? value) =>
       plan(second: {key: value});
   final refused = <String, (Object?, String)>{
@@ -233,20 +237,23 @@ void main() {
         second('reps', r),
         '$bench must have three reps numbers from 1 to 50.',
       ),
-    for (final p in [
-      'weight',
-      <String, Object?>{},
-      {'kind': 'linear', 'lb': 5},
-      {'kind': 'weight', 'weeks': 1},
-      {'kind': 'weight', 'weeks': 1, 'kg': 2},
-      {'kind': 'weight', 'weeks': 5, 'lb': 5},
-      {'kind': 'weight', 'weeks': 1, 'lb': 51},
-      {'kind': 'weight', 'weeks': 1, 'lb': -5},
-      {'kind': 'weight', 'weeks': 1, 'lb': 2.5},
-      {'kind': 'reps', 'top': 7, 'lb': 5},
-      {'kind': 'reps', 'top': 51, 'lb': 5},
+    for (final (p, why) in [
+      ('weight', kind),
+      (<String, Object?>{}, kind),
+      ({'kind': 'linear', 'lb': 5}, kind),
+      ({'kind': 'weight', 'lb': 5}, weeks),
+      ({'kind': 'weight', 'weeks': 5, 'lb': 5}, weeks),
+      ({'kind': 'weight', 'weeks': 1}, lb),
+      ({'kind': 'weight', 'weeks': 1, 'kg': 2}, lb),
+      ({'kind': 'weight', 'weeks': 1, 'lb': 51}, lb),
+      ({'kind': 'weight', 'weeks': 1, 'lb': -5}, lb),
+      ({'kind': 'weight', 'weeks': 1, 'lb': 2.5}, lb),
+      ({'kind': 'reps', 'lb': 5}, top),
+      ({'kind': 'reps', 'top': 7, 'lb': 5}, top),
+      ({'kind': 'reps', 'top': 51, 'lb': 5}, top),
+      ({'kind': 'reps', 'top': 12, 'lb': 51}, lb),
     ])
-      'progression $p': (second('progression', p), rule),
+      'progression $p': (second('progression', p), why),
     'a wave with a progression': (
       plan(
         second: {
@@ -267,7 +274,7 @@ void main() {
     final file = jsonEncode(
       second('progression', {'kind': 'weight', 'weeks': 1, 'lb': 7}),
     ).replaceFirst('"lb":7', '"lb":1e999');
-    expect(() => PlanFile.read(AppState(), utf8.encode(file)), refuses(rule));
+    expect(() => PlanFile.read(AppState(), utf8.encode(file)), refuses(lb));
   });
 
   test('the longest plan accepted can be backed up, and one more exercise is '
@@ -350,6 +357,6 @@ void main() {
       '"progression":0',
       '"progression":{"kind":${'[' * n}${']' * n}}',
     );
-    bytes(utf8.encode(deep), rule);
+    bytes(utf8.encode(deep), kind);
   });
 }
