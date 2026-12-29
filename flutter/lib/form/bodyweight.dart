@@ -482,13 +482,15 @@ Motion _elevatedPikePushUp() =>
     });
 
 Motion _wallHandstandPushUp({bool hold = false}) {
-  var wall = double.nan;
+  double? wall;
   return Motion(hold ? holding : const Tempo(2.0, 0.3, 1.2, 0.6), yaw: 80, (
     p,
     d,
   ) {
     final len = p.trunkLength();
-    void pose(double t) {
+
+    /// Leans the body [lean] degrees and returns how far back it reaches.
+    double pose(double t, double lean) {
       if (hold) p.shoulders(up: lerp(0.0, 0.035, t));
       final sh = V(
         0.0,
@@ -496,37 +498,29 @@ Motion _wallHandstandPushUp({bool hold = false}) {
         lerp(0.0, 0.06, hold ? 0.0 : t),
       );
       p.trunk(
-        sh + V(0.0, len * math.cos(12 * deg), len * math.sin(12 * deg)),
+        sh + V(0.0, len * math.cos(lean * deg), len * math.sin(lean * deg)),
         sh,
       );
       for (final s in sides) {
         p.leg(s, raise: 3.0, plane: 0.0, ankle: -40.0);
       }
+      var far = double.negativeInfinity;
+      p.skin([
+        Bone.footL,
+        Bone.footR,
+        Bone.shinL,
+        Bone.shinR,
+      ], (_, _, z) => far = math.max(far, z));
+      return far;
     }
 
-    if (wall.isNaN) {
-      var most = 0.0;
-      for (final (i, t) in const [0.0, 0.5, 1.0].indexed) {
-        pose(t);
-        var far = double.negativeInfinity;
-        p.skin(
-          [
-            Bone.footL,
-            Bone.footR,
-            Bone.toesL,
-            Bone.toesR,
-            Bone.shinL,
-            Bone.shinR,
-          ],
-          (_, _, z) {
-            far = math.max(far, z);
-          },
-        );
-        most = i == 0 ? far : math.max(most, far);
-      }
-      wall = most;
+    final at = wall ??= pose(0.0, 12.0);
+    var lean = 12.0;
+    for (var k = 0; k < 3; k++) {
+      final short = at - pose(d, lean);
+      lean += short / (p[Bone.footL].o.y - p.shouldersAt.y) / deg;
     }
-    pose(d);
+    pose(d, lean);
     p.head(nod: -25.0);
     for (final s in sides) {
       p.palm(
@@ -536,7 +530,7 @@ Motion _wallHandstandPushUp({bool hold = false}) {
         V(s * 0.9, 0.2, -0.5),
       );
     }
-    p.block(Frame.world.moved(V(0.0, 1.1, wall + 0.05)), 1.2, 2.2, 0.1);
+    p.block(Frame.world.moved(V(0.0, 1.1, at + 0.05)), 1.2, 2.2, 0.1);
   });
 }
 
