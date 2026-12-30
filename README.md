@@ -1,16 +1,22 @@
-# Repsilon
+<h1 align="center">Repsilon</h1>
 
-**The workout tracker you can make your own.**
+<p align="center"><b>The workout tracker you can make your own.</b></p>
 
-Lifting, cardio, stretching, food and water. No account needed.
+<p align="center">Lifting, cardio, stretching, food and water. No account needed.</p>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/ericxu1070/workout-tracker/ci.yml?branch=main&label=CI)](https://github.com/ericxu1070/workout-tracker/actions/workflows/ci.yml?query=branch%3Amain)
-[![Latest release](https://img.shields.io/github/v/release/ericxu1070/workout-tracker?label=release)](https://github.com/ericxu1070/workout-tracker/releases/latest)
-[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+<p align="center">
+  <a href="https://github.com/ericxu1070/workout-tracker/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/ericxu1070/workout-tracker/ci.yml?branch=main&label=CI" alt="CI"></a>
+  <a href="https://github.com/ericxu1070/workout-tracker/releases/latest"><img src="https://img.shields.io/github/v/release/ericxu1070/workout-tracker?label=release" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="https://cdn.jsdelivr.net/gh/ericxu1070/workout-tracker@main/docs/film.mp4"><img src="docs/images/film.webp" width="95%" alt="Play the Repsilon film, 70 seconds with sound"></a>
+</p>
 
 <!-- hero: start -->
 <p align="center">
-  <img src="docs/images/performance/muscle-map.webp" width="31%" alt="The Exercises tab: the week's sets by muscle on a body map">
+  <img src="docs/images/performance/muscle-map.webp" width="31%" alt="The Exercises tab: the muscles worked this week on a body map">
   <img src="docs/images/performance/exercise.webp" width="31%" alt="The Squat page: its figure, how to do it, and the muscles it works">
   <img src="docs/images/performance/library.webp" width="31%" alt="The Exercises tab scrolled to its lifts, each with its figure and best set">
 </p>

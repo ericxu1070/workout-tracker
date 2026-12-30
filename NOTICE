@@ -132,3 +132,17 @@ Roboto font (flutter/assets/fonts/Roboto.ttf)
 
   Copyright 2011 The Roboto Project Authors, under the SIL Open Font License
   1.1; the license text is in flutter/assets/fonts/OFL.txt.
+
+Film (docs/film.mp4, docs/images/film.webp)
+
+  "Salmon with whisky sauce" by emm (https://sketchfab.com/edemaistre),
+  https://sketchfab.com/3d-models/salmon-with-whisky-sauce-e8bfd53da4974957b0a6f662e6941ea0,
+  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Scaled and lit for
+  the film.
+
+  Some movement comes from motion capture: The data used in this project was
+  obtained from mocap.cs.cmu.edu. The database was created with funding from
+  NSF EIA-0196217.
+
+  Music: "The World Is Ours" by Zane Little, from the Free Music Archive, CC0.
+  Announcer and game sounds: Kenney (https://kenney.nl), CC0.
