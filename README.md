@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/film.mp4"><img src="docs/images/film.webp" width="95%" alt="Play the Repsilon film, 70 seconds with sound"></a>
+  <a href="https://cdn.jsdelivr.net/gh/ericxu1070/workout-tracker@main/docs/film.mp4"><img src="docs/images/film.webp" width="95%" alt="Play the Repsilon film, 70 seconds with sound"></a>
 </p>
 
 <!-- hero: start -->
