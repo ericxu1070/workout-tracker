@@ -6,13 +6,13 @@ import '../history/history_math.dart';
 import '../log/app_state.dart';
 import '../log/body_weight.dart';
 import '../log/commands.dart';
+import '../log/events.dart';
 import '../log/exact.dart';
 import '../log/time.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
-import '../water/water_screen.dart';
 import 'weigh_in.dart';
 
 /// Body weight: the 7-day average and its change, each day's weight and the

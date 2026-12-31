@@ -52,6 +52,7 @@ Future<Recorder> _open(
           guesses: guess ?? s.guesses,
           pickTime: s.pickTime,
           lookup: s.lookup,
+          water: s.water,
           lens: s.lens,
           learn: s.learn,
           forget: s.forget,

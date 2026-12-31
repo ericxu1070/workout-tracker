@@ -26,7 +26,7 @@ import '../ui/format.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
-import '../water/water_screen.dart';
+import '../water/water_screen.dart' show RingPainter, ringAmount;
 import 'food_camera.dart';
 import 'meal_sheet.dart';
 import 'photos.dart';
@@ -105,6 +105,7 @@ class FoodScreen extends StatefulWidget {
     required this.guesses,
     required this.pickTime,
     required this.lookup,
+    required this.water,
     this.gallery,
     this.lens,
     this.shoot,
@@ -116,11 +117,6 @@ class FoodScreen extends StatefulWidget {
     this.onScanNoticeSeen,
     this.waterGoalOverrideMl,
     this.cupMl = WaterLog.defaultCupMl,
-    this.cupUsual = false,
-    this.onCupSize,
-    this.pace = false,
-    this.wakeSec = WaterLog.defaultWakeSec,
-    this.activeHours = WaterLog.activeHours,
     this.onBack,
   });
 
@@ -132,6 +128,9 @@ class FoodScreen extends StatefulWidget {
   final Guesses guesses;
   final PickTime pickTime;
   final Future<Lookup> Function(String barcode) lookup;
+
+  /// The water tracker for a day, shown in the page's place while open.
+  final Widget Function(Day day, VoidCallback onBack) water;
 
   /// The gallery the meal photos live in, which asks for photos an earlier
   /// install saved when the shown day's log names some it cannot see; null
@@ -157,15 +156,6 @@ class FoodScreen extends StatefulWidget {
   final VoidCallback? onScanNoticeSeen;
   final int? waterGoalOverrideMl;
   final int cupMl;
-
-  /// Whether [cupMl] is the amount the user logs most, not one set by hand.
-  final bool cupUsual;
-  final ValueChanged<int>? onCupSize;
-
-  /// Whether the water reminder is on, which shows today's pace.
-  final bool pace;
-  final int wakeSec;
-  final int activeHours;
 
   /// Back on the page's top row, when it is pushed rather than a tab.
   final VoidCallback? onBack;
@@ -582,25 +572,7 @@ class _FoodScreenState extends State<FoodScreen> with PendingUndo {
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) setState(() => _water = false);
         },
-        child: WaterScreen(
-          state: widget.state,
-          day: day,
-          today: _today,
-          now: widget.now,
-          apply: widget.apply,
-          goalMl: WaterLog.goalMl(
-            widget.state,
-            day,
-            widget.waterGoalOverrideMl,
-          ),
-          cupMl: widget.cupMl,
-          cupUsual: widget.cupUsual,
-          onBack: () => setState(() => _water = false),
-          onCupSize: widget.onCupSize,
-          pace: widget.pace,
-          wakeSec: widget.wakeSec,
-          activeHours: widget.activeHours,
-        ),
+        child: widget.water(day, () => setState(() => _water = false)),
       );
     }
     if (widget.lens case final lens? when _shooting) {

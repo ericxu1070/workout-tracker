@@ -23,7 +23,6 @@ import '../ui/icons.dart';
 import '../ui/pick_time.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
-import '../water/water_screen.dart';
 import '../workout/format.dart';
 import '../workout/pickers.dart' show matches;
 import 'charts.dart';

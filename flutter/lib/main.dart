@@ -58,7 +58,6 @@ import 'ui/icons.dart';
 import 'ui/pick_time.dart';
 import 'ui/sheets.dart';
 import 'ui/theme.dart';
-import 'water/water_screen.dart' show Apply;
 import 'workout/top_sets.dart' show TopSetsSheet;
 import 'workout/pickers.dart' show QuickLogSheet;
 

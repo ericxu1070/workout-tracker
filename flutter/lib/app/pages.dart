@@ -649,27 +649,33 @@ final class Pages {
   }
 
   /// Home's Water: today's cup and log.
-  Future<void> water(BuildContext context) => _push(context, (context) {
+  Future<void> water(BuildContext context) => _push(
+    context,
+    (context) =>
+        _water(model.now().date, () => Navigator.of(context).maybePop()),
+  );
+
+  WaterScreen _water(Day day, VoidCallback onBack) {
     final today = model.now().date;
     final prefs = model.prefs;
     final cup = this.cup();
     final pace = _pace(today);
     return WaterScreen(
       state: model.state,
-      day: today,
+      day: day,
       today: today,
       now: model.now,
       apply: model.apply,
-      goalMl: WaterLog.goalMl(model.state, today, prefs.waterGoalOverrideMl),
+      goalMl: WaterLog.goalMl(model.state, day, prefs.waterGoalOverrideMl),
       cupMl: cup.ml,
       cupUsual: cup.usual,
-      onBack: () => Navigator.of(context).maybePop(),
+      onBack: onBack,
       onCupSize: (ml) => model.changeSettings((p) => p.waterCupMl = ml),
       pace: prefs.waterReminder,
       wakeSec: pace.wakeSec,
       activeHours: pace.hours,
     );
-  });
+  }
 
   /// The food page's route name.
   static const foodName = 'food';
@@ -684,8 +690,6 @@ final class Pages {
       _pushPhotos(context, name: foodName, from: from, (context) {
         final prefs = model.prefs;
         final kit = foods;
-        final cup = this.cup();
-        final pace = _pace(model.now().date);
         return FoodScreen(
           state: model.state,
           now: model.now,
@@ -696,6 +700,7 @@ final class Pages {
           guesses: kit.guesses,
           pickTime: (at) => pickTime(context, at),
           lookup: kit.lookup,
+          water: _water,
           lens: kit.lens,
           shoot: shootFood,
           learn: kit.learn,
@@ -704,12 +709,7 @@ final class Pages {
           onScanNoticeSeen: () =>
               model.changeSettings((p) => p.scanNoticeSeen = true),
           waterGoalOverrideMl: prefs.waterGoalOverrideMl,
-          cupMl: cup.ml,
-          cupUsual: cup.usual,
-          onCupSize: (ml) => model.changeSettings((p) => p.waterCupMl = ml),
-          pace: prefs.waterReminder,
-          wakeSec: pace.wakeSec,
-          activeHours: pace.hours,
+          cupMl: cup().ml,
           onBack: () => Navigator.of(context).maybePop(),
         );
       });
