@@ -220,27 +220,27 @@ class UpcomingScreen extends StatelessWidget {
                 first: i == 0,
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Txt(day.title, TextStyles.body, maxLines: 1),
-                        if (list.isNotEmpty)
-                          Txt(
-                            [
-                              list.first.name,
-                              if (plates.prescribe(list.first).weight
-                                  case final w? when w > 0)
-                                lb(w),
-                            ].join(' '),
-                            TextStyles.tabularOf(TextStyles.footnote),
-                            color: p.fg2,
-                            maxLines: 1,
-                          ),
-                      ],
+                    child: BesideOrUnder(
+                      lead: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Txt(day.title, TextStyles.body),
+                          if (list.isNotEmpty)
+                            Txt(
+                              [
+                                list.first.name,
+                                if (plates.prescribe(list.first).weight
+                                    case final w? when w > 0)
+                                  lb(w),
+                              ].join(' '),
+                              TextStyles.tabularOf(TextStyles.footnote),
+                              color: p.fg2,
+                            ),
+                        ],
+                      ),
+                      trail: Txt(Fmt.day(dates[i + 1], today), body),
                     ),
                   ),
-                  const SizedBox(width: Space.sm),
-                  Txt(Fmt.day(dates[i + 1], today), body, maxLines: 1),
                 ],
               ),
           ],

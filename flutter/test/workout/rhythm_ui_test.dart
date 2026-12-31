@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/log/app_state.dart';
@@ -121,6 +122,30 @@ void main() {
     expect(find.text('Usually 52 min'), findsOneWidget);
     expect(find.text('Usually Mon, Wed, Fri'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
+  });
+
+  testWidgets('Upcoming cuts no text when its dates reach the next year', (
+    tester,
+  ) async {
+    final h = gzclp()..clock = Stamp(Day(2030, 12, 30), 18 * 3600, -8 * 3600);
+    for (final scale in [1.0, 1.3, 2.0]) {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(320, 4000);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(upcoming(h, width: 320, scale: scale));
+      expect(find.textContaining('2031'), findsWidgets);
+      for (final e in find.byType(RichText).evaluate()) {
+        final p = e.renderObject! as RenderParagraph;
+        final at = '"${p.text.toPlainText()}" at $scale';
+        expect(p.didExceedMaxLines, isFalse, reason: 'cut: $at');
+        expect(
+          p.getMinIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(p.size.width + 0.01),
+          reason: 'word broken: $at',
+        );
+      }
+    }
   });
 
   testWidgets('a learned rest times the rest; one set by hand wins '
