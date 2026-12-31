@@ -36,6 +36,12 @@ typedef Theme = ({Mode mode, Tint tint});
 
 typedef Steps = ({int min, int max, int step});
 
+/// What a stepper's minus and plus set, held inside the range.
+extension Stepping on Steps {
+  int less(int v) => (v - step).clamp(min, max);
+  int more(int v) => (v + step).clamp(min, max);
+}
+
 /// The Kotlin type of each key the `gzclp` file may hold, as the legacy
 /// channel tags it. `theme`, `laptop_theme`, `cardio_mode` and
 /// `water_goal_ml` are older keys the carry-over turns into current ones.

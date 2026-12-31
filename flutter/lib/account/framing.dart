@@ -22,8 +22,6 @@ const maxZoom = 4.0;
 /// The shape a photo is framed in, the grid tile's.
 const frameShape = Size(3, 4);
 
-Framing wholeFraming(File _) => whole;
-
 /// [f] with its zoom from 1 to [maxZoom] and its pan from -1 to 1.
 Framing clampFraming(Framing f) => (
   x: f.x.clamp(-1.0, 1.0),

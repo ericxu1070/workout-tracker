@@ -487,8 +487,6 @@ final class Slot {
     (final w, _) => w?.key,
   };
 
-  Slot withWave(Wave wave) => Slot(ex, tier, wave, plan);
-
   /// A preset's slot whose exercise its days keep: GZCLP's T1 and T2, and a
   /// rule's lift.
   bool get fixed => tier == Tier.t1 || tier == Tier.t2 || plan != null;
