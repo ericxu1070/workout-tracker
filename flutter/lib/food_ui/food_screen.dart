@@ -174,7 +174,7 @@ class FoodScreen extends StatefulWidget {
   State<FoodScreen> createState() => _FoodScreenState();
 }
 
-class _FoodScreenState extends State<FoodScreen> {
+class _FoodScreenState extends State<FoodScreen> with PendingUndo {
   late List<Meal> _meals = widget.food.meals();
   Day? _day;
   String? _error;
@@ -191,8 +191,6 @@ class _FoodScreenState extends State<FoodScreen> {
   Timer? _settling;
   var _saves = 0;
   late var _noticeSeen = widget.scanNoticeSeen;
-  (String, VoidCallback)? _undo;
-  Timer? _undoTimer;
 
   Day get _today => widget.now().date;
   Day get _shownDay => _day ?? _today;
@@ -210,7 +208,6 @@ class _FoodScreenState extends State<FoodScreen> {
   void dispose() {
     widget.food.removeListener(_changed);
     widget.shoot?.removeListener(_shootNow);
-    _undoTimer?.cancel();
     _settling?.cancel();
     super.dispose();
   }
@@ -264,14 +261,6 @@ class _FoodScreenState extends State<FoodScreen> {
     }
   }
 
-  void _showUndo(String label, VoidCallback run) {
-    _undoTimer?.cancel();
-    _undoTimer = Timer(const Duration(seconds: 8), () {
-      if (mounted) setState(() => _undo = null);
-    });
-    setState(() => _undo = (label, run));
-  }
-
   Stamp _nowOn(Day day) {
     final n = widget.now();
     return Stamp(day, n.secondOfDay, n.offset);
@@ -295,7 +284,7 @@ class _FoodScreenState extends State<FoodScreen> {
     if ((await widget.apply(events)).isEmpty || !mounted) return;
     for (final e in events) {
       if (e is WaterLogged) {
-        _showUndo(
+        offerUndo(
           'Logged ${WaterLog.formatVolume(ml)}',
           () => widget.apply(WaterLog.clearWater(e.id)),
         );
@@ -306,7 +295,7 @@ class _FoodScreenState extends State<FoodScreen> {
   Future<void> _logAgain(Usual usual) async {
     final e = againAt(widget.state, usual, widget.now());
     if ((await widget.apply([e])).isEmpty || !mounted) return;
-    _showUndo('Logged ${e.label}', () => widget.apply([unconfirmed(e)]));
+    offerUndo('Logged ${e.label}', () => widget.apply([unconfirmed(e)]));
   }
 
   void _refresh(String? error) {
@@ -428,7 +417,7 @@ class _FoodScreenState extends State<FoodScreen> {
     widget.learn?.call(photo, est);
     if (!mounted) return;
     if (identical(_sheet, s)) _closePicked();
-    _showUndo('Logged ${est.label}', () {
+    offerUndo('Logged ${est.label}', () {
       final now = widget.state.foodEstimates[est.meal];
       if (!listEquals(now?.fields, est.fields)) return;
       if (was != null && was.confirmed) return _confirm(photo, was);
@@ -675,18 +664,7 @@ class _FoodScreenState extends State<FoodScreen> {
                 onSnap: () => _addPhoto(true),
                 onUpload: () => _addPhoto(false),
                 onBack: widget.onBack,
-                undo: UndoBar(
-                  _undo?.$1,
-                  () {
-                    _undo?.$2();
-                    _undoTimer?.cancel();
-                    setState(() => _undo = null);
-                  },
-                  onDismiss: () {
-                    _undoTimer?.cancel();
-                    setState(() => _undo = null);
-                  },
-                ),
+                undo: undoBar(),
               ),
             ),
           ),

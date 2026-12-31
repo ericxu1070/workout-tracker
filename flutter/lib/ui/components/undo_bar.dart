@@ -1,5 +1,44 @@
 part of '../components.dart';
 
+/// A screen's [undoBar] and the undo it offers for 8 s.
+mixin PendingUndo<T extends StatefulWidget> on State<T> {
+  ({String label, VoidCallback run, VoidCallback? again})? _pending;
+  Timer? _expiry;
+
+  bool get undoOffered => _pending != null;
+
+  /// Shows "[label] · Undo" in place of any undo still offered.
+  void offerUndo(String label, VoidCallback run, {VoidCallback? again}) {
+    _expiry?.cancel();
+    _expiry = Timer(const Duration(seconds: 8), _dropUndo);
+    setState(() => _pending = (label: label, run: run, again: again));
+  }
+
+  void _dropUndo() {
+    _expiry?.cancel();
+    setState(() => _pending = null);
+  }
+
+  /// The undo bar for what was just saved or deleted, for a screen to lay in
+  /// a column above its bottom controls.
+  Widget undoBar() => UndoBar(
+    _pending?.label,
+    () {
+      final run = _pending?.run;
+      _dropUndo();
+      run?.call();
+    },
+    onDismiss: _dropUndo,
+    onAgain: _pending?.again,
+  );
+
+  @override
+  void dispose() {
+    _expiry?.cancel();
+    super.dispose();
+  }
+}
+
 /// A "[text] · Undo" bar that rises while [text] is set and keeps its last
 /// text while it leaves. It takes its own height as it rises, so laid in a
 /// column above a screen's bottom controls it never covers them. Above 130%

@@ -4,10 +4,12 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../engine/activities.dart';
+import '../history/deletes.dart';
 import '../log/app_state.dart';
 import '../log/body_weight.dart';
 import '../log/cardio_kcal.dart';
 import '../log/commands.dart';
+import '../log/events.dart';
 import '../log/picks.dart';
 import '../log/time.dart';
 import '../log/week.dart';
@@ -45,6 +47,7 @@ class CardioScreen extends StatefulWidget {
     this.draft,
     this.onDraft,
     this.onBack,
+    this.onLeaveUndo,
   });
 
   final AppState state;
@@ -74,16 +77,35 @@ class CardioScreen extends StatefulWidget {
   /// Back to the page it was pushed over.
   final VoidCallback? onBack;
 
+  /// Takes over an undo still offered as the page closes.
+  final ValueChanged<(String, List<Event> Function(AppState))>? onLeaveUndo;
+
   @override
   State<CardioScreen> createState() => _CardioScreenState();
 }
 
-class _CardioScreenState extends State<CardioScreen> {
+class _CardioScreenState extends State<CardioScreen>
+    with PendingUndo, Deletes<CardioScreen> {
   _Picking? _picking;
   CardioDraft? _draft;
   CardioDraft? _lastDraft;
   CardioRun? _discard;
-  CardioRun? _lastDiscard;
+  (String, List<Event> Function(AppState))? _undo;
+
+  @override
+  AppState get deleteState => widget.state;
+
+  @override
+  Apply get deleteApply => widget.apply;
+
+  @override
+  void showUndo(
+    (String, List<Event> Function(AppState)) undo, {
+    VoidCallback? again,
+  }) {
+    _undo = undo;
+    super.showUndo(undo, again: again);
+  }
 
   @override
   void initState() {
@@ -176,11 +198,6 @@ class _CardioScreenState extends State<CardioScreen> {
     _close();
   }
 
-  void _askDiscard(CardioRun run) {
-    _close();
-    setState(() => _discard = _lastDiscard = run);
-  }
-
   void _confirmDiscard() {
     final run = _discard;
     if (run == null) return;
@@ -222,102 +239,111 @@ class _CardioScreenState extends State<CardioScreen> {
   Widget build(BuildContext context) {
     final run = widget.state.cardioActive;
     final shown = _draft ?? _lastDraft;
-    final discard = _discard ?? _lastDiscard;
-    final finished =
-        discard != null && widget.state.cardio.containsKey(discard.id);
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: run != null
-              ? CardioRunScreen(
-                  run: run,
-                  now: () => cardioClock(run, _draft, widget.now()),
-                  onSettings: widget.onSettings,
-                  onBack: widget.onBack,
-                  onDiscard: () => _askDiscard(run),
-                  onStop: () => _open(cardioStop(run, widget.now())),
-                )
-              : CardioPage(
-                  state: widget.state,
-                  today: widget.now().date,
-                  goalMin: widget.goalMin,
-                  lifting: widget.lifting,
-                  onStart: () => setState(() => _picking = _Picking.start),
-                  onLifting: widget.onLifting ?? () {},
-                  onQuick: _start,
-                  onLogPast: () => setState(() => _picking = _Picking.log),
-                  onEdit: (c) => _open(cardioEdit(c, widget.now())),
-                  onBack: widget.onBack,
-                ),
-        ),
-        if (_picking case final mode?)
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && undoOffered) widget.onLeaveUndo?.call(_undo!);
+      },
+      child: Stack(
+        children: [
           Positioned.fill(
-            child: BlockSemantics(
-              child: PopScope(
-                canPop: false,
-                onPopInvokedWithResult: (didPop, _) {
-                  if (!didPop) _picked(null);
-                },
-                child: ActivitiesScreen(
-                  state: widget.state,
-                  title: switch (mode) {
-                    _Picking.log => 'Log past session',
-                    _Picking.change => 'Activity',
-                    _Picking.start => 'Start cardio',
+            child: run != null
+                ? CardioRunScreen(
+                    run: run,
+                    now: () => cardioClock(run, _draft, widget.now()),
+                    onSettings: widget.onSettings,
+                    onBack: widget.onBack,
+                    onDiscard: () => setState(() => _discard = run),
+                    undo: undoBar(),
+                    onStop: () => _open(cardioStop(run, widget.now())),
+                  )
+                : CardioPage(
+                    state: widget.state,
+                    today: widget.now().date,
+                    goalMin: widget.goalMin,
+                    lifting: widget.lifting,
+                    onStart: () => setState(() => _picking = _Picking.start),
+                    onLifting: widget.onLifting ?? () {},
+                    onQuick: _start,
+                    onLogPast: () => setState(() => _picking = _Picking.log),
+                    onEdit: (c) => _open(cardioEdit(c, widget.now())),
+                    undo: undoBar(),
+                    onBack: widget.onBack,
+                  ),
+          ),
+          if (_picking case final mode?)
+            Positioned.fill(
+              child: BlockSemantics(
+                child: PopScope(
+                  canPop: false,
+                  onPopInvokedWithResult: (didPop, _) {
+                    if (!didPop) _picked(null);
                   },
-                  onBack: () => _picked(null),
-                  onPick: _picked,
+                  child: ActivitiesScreen(
+                    state: widget.state,
+                    title: switch (mode) {
+                      _Picking.log => 'Log past session',
+                      _Picking.change => 'Activity',
+                      _Picking.start => 'Start cardio',
+                    },
+                    onBack: () => _picked(null),
+                    onPick: _picked,
+                  ),
                 ),
               ),
             ),
-          ),
-        Positioned.fill(
-          child: Sheet(
-            visible: _draft != null,
-            onDismiss: _close,
-            children: [
-              if (shown != null) ...[
-                SheetTitle(cardioSheetTitle(shown)),
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: CardioStopSheet(
-                      draft: shown,
-                      state: widget.state,
-                      update: _open,
-                      onPickStart: _pickStart,
-                      onPickEnd: _pickEnd,
-                      onActivity: () => setState(() {
-                        _draft = null;
-                        _picking = _Picking.change;
-                      }),
-                      onSave: _save,
-                      onDelete: () => _askDiscard(shown.run),
+          Positioned.fill(
+            child: Sheet(
+              visible: _draft != null,
+              onDismiss: _close,
+              children: [
+                if (shown != null) ...[
+                  SheetTitle(cardioSheetTitle(shown)),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: CardioStopSheet(
+                        draft: shown,
+                        state: widget.state,
+                        update: _open,
+                        onPickStart: _pickStart,
+                        onPickEnd: _pickEnd,
+                        onActivity: () => setState(() {
+                          _draft = null;
+                          _picking = _Picking.change;
+                        }),
+                        onSave: _save,
+                        onDelete: () {
+                          _close();
+                          askDelete(
+                            CardioDeletion(shown.run.id),
+                            afterCircle: true,
+                          );
+                        },
+                      ),
                     ),
                   ),
+                ],
+              ],
+            ),
+          ),
+          Positioned.fill(
+            child: Sheet(
+              visible: _discard != null,
+              onDismiss: () => setState(() => _discard = null),
+              children: [
+                const SheetTitle('Discard this session?'),
+                CancelOr(
+                  'Discard session',
+                  () => setState(() => _discard = null),
+                  _confirmDiscard,
+                  destructive: true,
+                  afterCircle: true,
                 ),
               ],
-            ],
+            ),
           ),
-        ),
-        Positioned.fill(
-          child: Sheet(
-            visible: _discard != null,
-            onDismiss: () => setState(() => _discard = null),
-            children: [
-              SheetTitle(
-                finished ? 'Delete this session?' : 'Discard this session?',
-              ),
-              CancelOr(
-                finished ? 'Delete session' : 'Discard session',
-                () => setState(() => _discard = null),
-                _confirmDiscard,
-                destructive: true,
-                afterCircle: true,
-              ),
-            ],
-          ),
-        ),
-      ],
+          ...deleteLayers(context, undo: false),
+        ],
+      ),
     );
   }
 }
@@ -337,6 +363,7 @@ class CardioPage extends StatelessWidget {
     this.lifting = false,
     this.onLifting,
     this.onBack,
+    this.undo,
   });
 
   final AppState state;
@@ -349,6 +376,9 @@ class CardioPage extends StatelessWidget {
   final bool lifting;
   final VoidCallback? onLifting;
   final VoidCallback? onBack;
+
+  /// The undo bar, laid above the bottom button so it never covers it.
+  final Widget? undo;
 
   @override
   Widget build(BuildContext context) {
@@ -367,12 +397,19 @@ class CardioPage extends StatelessWidget {
     final recent = lifting ? const <Activity>[] : usedActivities(state, 3);
     final tabular = TextStyles.tabularOf(TextStyles.subhead);
     return PageFrame(
-      bottom: BottomBar(
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PillButton(
-            lifting ? 'Back to workout' : 'Start cardio',
-            lifting ? (onLifting ?? () {}) : onStart,
-            primary: true,
+          ?undo,
+          BottomBar(
+            children: [
+              PillButton(
+                lifting ? 'Back to workout' : 'Start cardio',
+                lifting ? (onLifting ?? () {}) : onStart,
+                primary: true,
+              ),
+            ],
           ),
         ],
       ),
@@ -535,6 +572,7 @@ class CardioRunScreen extends StatefulWidget {
     required this.onStop,
     this.onSettings,
     this.onBack,
+    this.undo,
   });
 
   final CardioRun run;
@@ -543,6 +581,9 @@ class CardioRunScreen extends StatefulWidget {
   final VoidCallback onStop;
   final VoidCallback? onSettings;
   final VoidCallback? onBack;
+
+  /// The undo bar, laid above the bottom buttons as on [CardioPage].
+  final Widget? undo;
 
   @override
   State<CardioRunScreen> createState() => _CardioRunScreenState();
@@ -569,15 +610,22 @@ class _CardioRunScreenState extends State<CardioRunScreen> {
     final sec = Stamp.secondsBetween(widget.run.startedAt, widget.now());
     final size = sec >= 36000 ? 72.0 : 96.0;
     return PageFrame(
-      bottom: BottomBar(
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PillWithRound(
-            PillButton('Stop cardio', widget.onStop, primary: true),
-            glyph: Glyph.trash,
-            label: 'Discard cardio',
-            onTap: widget.onDiscard,
-            danger: true,
-            onSurface: false,
+          ?widget.undo,
+          BottomBar(
+            children: [
+              PillWithRound(
+                PillButton('Stop cardio', widget.onStop, primary: true),
+                glyph: Glyph.trash,
+                label: 'Discard cardio',
+                onTap: widget.onDiscard,
+                danger: true,
+                onSurface: false,
+              ),
+            ],
           ),
         ],
       ),

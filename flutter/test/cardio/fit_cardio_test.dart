@@ -55,4 +55,25 @@ void main() {
       },
     );
   });
+
+  testWidgets('the undo bar after a delete fits every width and text size', (
+    tester,
+  ) async {
+    await sweep(
+      tester,
+      cardio(Recorder(() => now, cardioSeed)),
+      prepare: () async {
+        await tester.scrollUntilVisible(find.text('Trail ride').last, 200);
+        await tester.tap(find.text('Trail ride').last);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.bySemanticsLabel('Delete cardio'));
+        await tester.tap(find.bySemanticsLabel('Delete cardio'));
+        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.tap(find.text('Delete session'));
+        await tester.pumpAndSettle();
+        expect(find.text('Deleted session'), findsOneWidget);
+      },
+    );
+  });
 }

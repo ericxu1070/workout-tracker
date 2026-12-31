@@ -328,7 +328,7 @@ class Repsilon extends StatefulWidget {
 }
 
 class _RepsilonState extends State<Repsilon>
-    with Deletes<Repsilon>, WeighIns<Repsilon> {
+    with PendingUndo, Deletes<Repsilon>, WeighIns<Repsilon> {
   late final model = widget.model ?? AppModel.memory(widget.now!, widget.lines);
   late final account =
       widget.account ??
@@ -342,6 +342,7 @@ class _RepsilonState extends State<Repsilon>
     model,
     widget.coachOf,
     account: account,
+    showUndo: showUndo,
     foods: widget.foods,
     kept: widget.kept,
   );

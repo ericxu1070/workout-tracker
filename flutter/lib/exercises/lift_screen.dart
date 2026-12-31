@@ -76,7 +76,8 @@ class LiftScreen extends StatefulWidget {
   State<LiftScreen> createState() => _LiftScreenState();
 }
 
-class _LiftScreenState extends State<LiftScreen> with Deletes<LiftScreen> {
+class _LiftScreenState extends State<LiftScreen>
+    with PendingUndo, Deletes<LiftScreen> {
   var _adding = false;
   var _viewing = false;
   var _logging = false;

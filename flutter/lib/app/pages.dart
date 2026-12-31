@@ -161,6 +161,7 @@ final class Pages {
     this.model,
     this.coachOf, {
     this.account,
+    this.showUndo,
     FoodKit? foods,
     AccountKit? kept,
   }) : foods = foods ?? tempFoods(),
@@ -169,6 +170,9 @@ final class Pages {
   final AppModel model;
   final CoachOf coachOf;
   final AccountModel? account;
+
+  /// Offers in the shell's undo bar what a page closes with.
+  final ValueChanged<(String, List<Event> Function(AppState))>? showUndo;
   final FoodKit foods;
   final AccountKit kept;
 
@@ -593,6 +597,7 @@ final class Pages {
       draft: _cardioDraft,
       onDraft: (d) => _cardioDraft = d,
       onBack: () => Navigator.of(context).maybePop(),
+      onLeaveUndo: showUndo,
     ),
   );
 

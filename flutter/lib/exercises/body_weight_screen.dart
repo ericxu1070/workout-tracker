@@ -37,7 +37,7 @@ class BodyWeightScreen extends StatefulWidget {
 }
 
 class _BodyWeightScreenState extends State<BodyWeightScreen>
-    with Deletes<BodyWeightScreen>, WeighIns<BodyWeightScreen> {
+    with PendingUndo, Deletes<BodyWeightScreen>, WeighIns<BodyWeightScreen> {
   @override
   AppState get deleteState => widget.state;
 
