@@ -38,7 +38,6 @@ final class Palette {
   final Color red;
 
   late final List<Color> surfaces = surfacesOf(bg, elevated, fg);
-  late final List<double> _surfaceLums = [for (final s in surfaces) lum(s)];
 
   late final Color fg3 = () {
     bool reads(int a) {
@@ -172,9 +171,6 @@ final class Palette {
   bool get thumbRinged =>
       contrast(const Color(0xFFFFFFFF), elevated) < 3 ||
       contrast(const Color(0xFFFFFFFF), bg) < 3;
-
-  bool readsOnEverySurface(Color c) =>
-      _surfaceLums.every((s) => ratio(lum(c), s) >= 4.5);
 }
 
 /// The year chart's [yearShadeCount] shades for Workouts, Stretching, Cardio

@@ -17,13 +17,6 @@ int mathRound(double x) {
   return _roundHalfUp(x);
 }
 
-int doubleToInt(double x) {
-  if (x.isNaN) return 0;
-  if (x >= 2147483647) return 2147483647;
-  if (x <= -2147483648) return -2147483648;
-  return x.toInt();
-}
-
 int _roundHalfUp(double x) {
   final f = x.floorToDouble();
   return (x - f >= 0.5 ? f + 1 : f).toInt();

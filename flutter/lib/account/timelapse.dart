@@ -15,10 +15,6 @@ Duration timelapseSlot(Duration loop, int count) => Duration(
   milliseconds: 10 * (loop.inMilliseconds ~/ 10 / count).round().clamp(15, 160),
 );
 
-/// [slot] in seconds, to two places and no trailing zero: 0.4 s, 1.13 s.
-String slotSeconds(Duration slot) =>
-    '${(slot.inMilliseconds / 1000).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')} s';
-
 /// A saved timelapse: the photos oldest first, the date under each, and
 /// how long each holds, and whether each crossfades in.
 typedef TimelapseVideo = ({

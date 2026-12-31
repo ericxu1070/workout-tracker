@@ -467,9 +467,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               more: 'Longer $label rest',
               tag: usual == null ? null : 'Usually ${Fmt.clock(usual)}',
               onLess: () =>
-                  _set((p) => p.setRest(key, (v - 15).clamp(15, 600))),
+                  _set((p) => p.setRest(key, Prefs.restSteps.less(v))),
               onMore: () =>
-                  _set((p) => p.setRest(key, (v + 15).clamp(15, 600))),
+                  _set((p) => p.setRest(key, Prefs.restSteps.more(v))),
             ),
           ToggleRow(
             'Rest alerts',
@@ -519,20 +519,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
             less: 'Lighter bar',
             more: 'Heavier bar',
             onLess: () => setPlates(
-              Plates(bar: (plates.bar - 5).clamp(5, 100), pairs: plates.pairs),
+              Plates(
+                bar: Prefs.plateBarSteps.less(plates.bar),
+                pairs: plates.pairs,
+              ),
             ),
             onMore: () => setPlates(
-              Plates(bar: (plates.bar + 5).clamp(5, 100), pairs: plates.pairs),
+              Plates(
+                bar: Prefs.plateBarSteps.more(plates.bar),
+                pairs: plates.pairs,
+              ),
             ),
           ),
           for (final size in Plates.sizes)
             () {
               final n = plates.pairs[size] ?? 0;
               final name = '${Plates.label(size)} lb';
-              Plates withPairs(int m) => Plates(
-                bar: plates.bar,
-                pairs: {...plates.pairs, size: m.clamp(0, 20)},
-              );
+              Plates withPairs(int m) =>
+                  Plates(bar: plates.bar, pairs: {...plates.pairs, size: m});
               return StepRow(
                 '$name plates',
                 n == 1 ? '1 pair' : '$n pairs',
@@ -540,8 +544,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 valueWidth: 96,
                 less: 'One less pair of $name plates',
                 more: 'One more pair of $name plates',
-                onLess: () => setPlates(withPairs(n - 1)),
-                onMore: () => setPlates(withPairs(n + 1)),
+                onLess: () =>
+                    setPlates(withPairs(Prefs.platePairSteps.less(n))),
+                onMore: () =>
+                    setPlates(withPairs(Prefs.platePairSteps.more(n))),
               );
             }(),
         ],
@@ -806,8 +812,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final usual = WaterLog.usualCupMl(nav.model.state, _today);
     final ml = prefs.waterCupSetMl ?? usual ?? WaterLog.defaultCupMl;
     final shown = WaterLog.formatVolume(ml);
-    void step(int by) =>
-        _set((p) => p.waterCupMl = (ml + by).clamp(steps.min, steps.max));
     return StepRow(
       'Cup',
       shown,
@@ -820,8 +824,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       valueWidth: 120,
       less: 'Smaller cup',
       more: 'Larger cup',
-      onLess: () => step(-steps.step),
-      onMore: () => step(steps.step),
+      onLess: () => _set((p) => p.waterCupMl = steps.less(ml)),
+      onMore: () => _set((p) => p.waterCupMl = steps.more(ml)),
     );
   }
 
@@ -863,12 +867,8 @@ class GoalRows extends StatelessWidget {
           valueWidth: 120,
           less: 'Smaller weekly cardio goal',
           more: 'Larger weekly cardio goal',
-          onLess: () => onCardioGoal(
-            (cardioGoalMin - cardio.step).clamp(cardio.min, cardio.max),
-          ),
-          onMore: () => onCardioGoal(
-            (cardioGoalMin + cardio.step).clamp(cardio.min, cardio.max),
-          ),
+          onLess: () => onCardioGoal(cardio.less(cardioGoalMin)),
+          onMore: () => onCardioGoal(cardio.more(cardioGoalMin)),
         ),
         StepRow(
           'Water each day',
@@ -879,12 +879,8 @@ class GoalRows extends StatelessWidget {
           valueWidth: 120,
           less: 'Less water',
           more: 'More water',
-          onLess: () => onWaterGoal(
-            (waterGoalMl - water.step).clamp(water.min, water.max),
-          ),
-          onMore: () => onWaterGoal(
-            (waterGoalMl + water.step).clamp(water.min, water.max),
-          ),
+          onLess: () => onWaterGoal(water.less(waterGoalMl)),
+          onMore: () => onWaterGoal(water.more(waterGoalMl)),
         ),
       ],
     );

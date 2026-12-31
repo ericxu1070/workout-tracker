@@ -224,9 +224,6 @@ final class GalleryShelf implements PhotoShelf {
 
   String _under(String folder) => folder.isEmpty ? root : '$root/$folder';
 
-  /// The gallery item behind [photo], or null.
-  String? uriOf(File photo) => _uris[photo.path];
-
   @override
   Future<void> refresh() async {
     final all = await gallery.list(root, deep: deep);

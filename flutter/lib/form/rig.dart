@@ -239,8 +239,6 @@ V reach(V a, V t, double l1, double l2, V pole) {
   return a + u * along + side * h;
 }
 
-const _torso = [Bone.pelvis, Bone.waist, Bone.chest, Bone.neck];
-
 /// The shoulder joint's rise, in metres, under an arm straight overhead.
 const _rise = 0.035;
 
@@ -765,6 +763,3 @@ final class Poser {
     return lo;
   }
 }
-
-/// The torso's bones, for the pieces the mesh replaced.
-List<Bone> get torsoBones => _torso;
