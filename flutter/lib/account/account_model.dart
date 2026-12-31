@@ -17,6 +17,9 @@ import 'social.dart';
 import 'social_model.dart';
 import 'supabase.dart';
 
+/// Mon, Nov 30, 6:42 PM.
+String _dateTime(Stamp t) => '${Fmt.date(t.date, t.date)}, ${Fmt.time(t)}';
+
 /// Runs jobs one after another, as the Kotlin model's one `net` thread does.
 final class Serial {
   Future<void> _tail = Future.value();
@@ -339,7 +342,7 @@ final class AccountModel extends ChangeNotifier {
       busy: busy,
       backup: account.expired ? BackupState.expired : _saved,
       lastBackup: last > 0
-          ? dateTime(Stamp.ofEpochSecond(last ~/ 1000, offsetOf(last ~/ 1000)))
+          ? _dateTime(Stamp.ofEpochSecond(last ~/ 1000, offsetOf(last ~/ 1000)))
           : null,
       seq: seq > 0 ? seq : null,
       notice: notice,

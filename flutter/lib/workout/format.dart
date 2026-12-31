@@ -1,7 +1,6 @@
 import '../engine/plates.dart';
 import '../engine/program.dart';
 import '../log/app_state.dart';
-import '../log/time.dart';
 import '../log/builtins.dart';
 
 String lb(int w) => '$w lb';
@@ -20,55 +19,10 @@ String atLoad(int weight) => weight == 0 ? '' : ' at ${lb(weight)}';
 /// The heaviest weight a wheel turns to; more can be typed.
 const maxLb = 1500;
 
-String rpeText(double r) => r % 1 == 0 ? '${r.toInt()}' : '$r';
-
 /// Reps or seconds as `repsText` prints them, each number kept with its
 /// unit and side mark, so a drawn line breaks only after a comma.
 String repsDrawn(String text) =>
     text.replaceAll(' ', ' ').replaceAll(', ', ', ');
-
-String _two(int n) => n.toString().padLeft(2, '0');
-
-String clockText(int totalSec) {
-  final s = totalSec < 0 ? 0 : totalSec;
-  final h = s ~/ 3600;
-  final m = s % 3600 ~/ 60;
-  return h > 0 ? '$h:${_two(m)}:${_two(s % 60)}' : '$m:${_two(s % 60)}';
-}
-
-const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-/// Today, Yesterday, Tomorrow, or Sun, Nov 8.
-String dayText(Day d, Day today) {
-  if (d == today) return 'Today';
-  if (d == today.minusDays(1)) return 'Yesterday';
-  if (d == today.plusDays(1)) return 'Tomorrow';
-  return '${_days[d.dayOfWeek - 1]}, ${_months[d.month - 1]} ${d.day}';
-}
-
-/// 7:02 AM.
-String timeText(Stamp t) {
-  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
-  return '$h:${_two(t.minute)} ${t.hour < 12 ? 'AM' : 'PM'}';
-}
-
-/// Today, 7:02 AM; Sun, Nov 8, 7:02 AM.
-String dayTimeText(Stamp t, Day today) =>
-    '${dayText(t.toLocalDate(), today)}, ${timeText(t)}';
 
 /// "T1 · 5×3+", "Week 2 of 3 · 3×10" or "3×9 · Reps to 10, then +5 lb".
 String detail(Exercise ex) => switch (ex.plan) {

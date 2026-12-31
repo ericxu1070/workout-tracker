@@ -74,7 +74,7 @@ WorkoutBarText? workoutBarText(AppState state, Prefs prefs, Stamp now) {
   return (
     rest: rest == null || rest.remainingSec <= 0
         ? null
-        : clockText(rest.remainingSec),
+        : Fmt.clock(rest.remainingSec),
     caption: next == null ? 'Every set logged' : 'Next set',
     detail: next == null
         ? null

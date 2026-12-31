@@ -8,6 +8,7 @@ import '../account/social.dart';
 import '../account/social_model.dart';
 import '../remind/habit.dart' show OffsetOf;
 import '../ui/components.dart';
+import '../ui/format.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'social_screen.dart';
@@ -531,11 +532,11 @@ class _TrendPainter extends CustomPainter {
     final last = all.reduce(
       (a, b) => a.t.epochSecond >= b.t.epochSecond ? a : b,
     );
-    final end = _text(shortDate(last.t));
+    final end = _text(Fmt.shortDate(last.t.date, last.t.date));
     if (times.length == 1) {
       end.paint(canvas, Offset(x(times.first) - end.width / 2, bottom + 6));
     } else {
-      final start = _text(shortDate(first.t));
+      final start = _text(Fmt.shortDate(first.t.date, first.t.date));
       if (left + start.width + 4 <= left + plot - end.width) {
         start.paint(canvas, Offset(left, bottom + 6));
       }

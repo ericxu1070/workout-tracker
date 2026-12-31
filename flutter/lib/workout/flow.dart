@@ -17,6 +17,7 @@ import '../platform/alarms.dart';
 import '../platform/screen.dart';
 import '../settings/prefs.dart';
 import '../ui/components.dart';
+import '../ui/format.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
 import 'format.dart';
@@ -916,7 +917,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> with PendingUndo {
                         'Still lifting?',
                         body:
                             '${a?.sets.isNotEmpty ?? true ? 'Last set' : 'Started, no sets logged'}: '
-                            '${dayTimeText(last, _now.toLocalDate())}.',
+                            '${Fmt.weighInTime(last, _now.toLocalDate())}.',
                       ),
                       TwoUp(
                         fit: TwoUpFit.halvesOrStacked,

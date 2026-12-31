@@ -98,24 +98,7 @@ class _AccountRowsState extends State<AccountRows> {
         const SizedBox(height: Space.xxl),
         Group(
           children: [
-            GroupRow(
-              first: true,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Txt(
-                        ui.name ?? breakable(ui.email ?? 'Signed in'),
-                        TextStyles.body,
-                      ),
-                      if ((ui.name, ui.email) case (_?, final String e))
-                        Txt(breakable(e), TextStyles.footnote, color: p.fg2),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            GroupRow(first: true, children: [Expanded(child: _Who(ui))]),
           ],
         ),
         const GroupHeader('Backup'),
@@ -313,19 +296,7 @@ class AccountStepRows extends StatelessWidget {
               GroupRow(
                 first: true,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Txt(
-                          ui.name ?? breakable(ui.email ?? 'Signed in'),
-                          TextStyles.body,
-                        ),
-                        if ((ui.name, ui.email) case (_?, final String e))
-                          Txt(breakable(e), TextStyles.footnote, color: p.fg2),
-                      ],
-                    ),
-                  ),
+                  Expanded(child: _Who(ui)),
                   GlyphIcon(Glyph.check, color: p.accent, size: Sizes.icon),
                 ],
               ),
@@ -390,4 +361,25 @@ List<Widget> accountStepActions({
       enabled: idle,
     ),
   ];
+}
+
+/// The signed-in account's name, its email under it.
+class _Who extends StatelessWidget {
+  const _Who(this.ui);
+
+  final AccountUi ui;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Txt(ui.name ?? breakable(ui.email ?? 'Signed in'), TextStyles.body),
+      if ((ui.name, ui.email) case (_?, final String e))
+        Txt(
+          breakable(e),
+          TextStyles.footnote,
+          color: RepsilonTheme.of(context).fg2,
+        ),
+    ],
+  );
 }

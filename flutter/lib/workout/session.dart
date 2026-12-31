@@ -318,7 +318,7 @@ class RestBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = RepsilonTheme.of(context);
-    final left = clockText(rest.remainingSec);
+    final left = Fmt.clock(rest.remainingSec);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1077,7 +1077,7 @@ class _SetRowState extends State<SetRow> with SingleTickerProviderStateMixin {
   String _initR() => _loggedLeft?.toString() ?? '';
   String _initRr() => _logged?.right?.toString() ?? '';
   String _initE() => switch (_logged?.rpe) {
-    final r? => rpeText(r),
+    final r? => Fmt.rpe(r),
     null => '',
   };
 
