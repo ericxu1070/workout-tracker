@@ -69,15 +69,7 @@ Map<String, FoodEstimate> confirmedEstimates(Map<String, FoodEstimate> all) => {
 };
 
 /// [e] taken back: the log keeps it unconfirmed.
-FoodEstimate unconfirmed(FoodEstimate e) => FoodEstimate(
-  meal: e.meal,
-  label: e.label,
-  kcalLow: e.kcalLow,
-  kcalHigh: e.kcalHigh,
-  barcode: e.barcode,
-  brand: e.brand,
-  servings: e.servings,
-);
+FoodEstimate unconfirmed(FoodEstimate e) => e.copyWith(confirmed: false);
 
 String photoName(File f) => f.uri.pathSegments.last;
 

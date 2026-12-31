@@ -1,5 +1,4 @@
 import '../ui/format.dart';
-import '../log/time.dart';
 
 /// What the account is doing right now; its button waits meanwhile.
 enum AccountBusy {
@@ -152,34 +151,7 @@ String? sharingLine(AccountUi a) => switch (a) {
   _ => null,
 };
 
-const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-/// "Mon, Nov 30, 6:42 PM", as `Fmt.date` and `Fmt.time` print [t].
-String dateTime(Stamp t) {
-  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
-  final m = t.minute.toString().padLeft(2, '0');
-  return '${_days[t.date.dayOfWeek - 1]}, ${_months[t.date.month - 1]} '
-      '${t.date.day}, $h:$m ${t.hour < 12 ? 'AM' : 'PM'}';
-}
-
 /// [email] with a zero-width break after each `@` and `.`, so a long one
 /// wraps there rather than inside a word.
 String breakable(String email) =>
     email.replaceAllMapped(RegExp('[@.]'), (m) => '${m[0]}\u200b');
-
-/// "Nov\u00a030", as `Fmt.shortDate` prints [t].
-String shortDate(Stamp t) => '${_months[t.date.month - 1]}\u00a0${t.date.day}';

@@ -773,6 +773,17 @@ final class FoodEstimate extends Event {
   final String? brand;
   final double? servings;
 
+  FoodEstimate copyWith({String? meal, bool? confirmed}) => FoodEstimate(
+    meal: meal ?? this.meal,
+    label: label,
+    kcalLow: kcalLow,
+    kcalHigh: kcalHigh,
+    confirmed: confirmed ?? this.confirmed,
+    barcode: barcode,
+    brand: brand,
+    servings: servings,
+  );
+
   @override
   String get type => 'food_estimate';
   @override

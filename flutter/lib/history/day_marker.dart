@@ -14,17 +14,7 @@ Color kindColor(KindColors kinds, Kind kind) => switch (kind) {
   Kind.stretch => kinds.stretch,
 };
 
-const _short = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _narrow = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const _full = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
 
 class _ShortWeekdays extends InheritedWidget {
   const _ShortWeekdays({required this.short, required super.child});
@@ -46,9 +36,10 @@ class WeekdayRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final widest = _short
-          .map((d) => textWidth(context, d, TextStyles.caption))
-          .reduce((a, b) => a > b ? a : b);
+      final widest = [
+        for (var d = 1; d <= 7; d++)
+          textWidth(context, Fmt.weekday(d), TextStyles.caption),
+      ].reduce((a, b) => a > b ? a : b);
       return _ShortWeekdays(
         short: widest <= box.maxWidth / 7,
         child: Row(
@@ -73,7 +64,7 @@ class Weekday extends StatelessWidget {
         context.dependOnInheritedWidgetOfExactType<_ShortWeekdays>()?.short ??
         true;
     final text = Txt(
-      (short ? _short : _narrow)[dayOfWeek - 1],
+      short ? Fmt.weekday(dayOfWeek) : _narrow[dayOfWeek - 1],
       TextStyles.caption,
       color: RepsilonTheme.of(context).fg2,
       maxLines: 1,
@@ -84,7 +75,7 @@ class Weekday extends StatelessWidget {
       child: short
           ? text
           : Semantics(
-              label: _full[dayOfWeek - 1],
+              label: weekdayNames[dayOfWeek - 1],
               excludeSemantics: true,
               child: text,
             ),

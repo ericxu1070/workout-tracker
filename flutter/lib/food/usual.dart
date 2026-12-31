@@ -75,16 +75,8 @@ String freeScanName(AppState state, Stamp at) {
 }
 
 /// [usual] eaten again at [at] with no photo, as last time.
-FoodEstimate againAt(AppState state, Usual usual, Stamp at) => FoodEstimate(
-  meal: freeScanName(state, at),
-  label: usual.last.label,
-  kcalLow: usual.last.kcalLow,
-  kcalHigh: usual.last.kcalHigh,
-  confirmed: true,
-  barcode: usual.last.barcode,
-  brand: usual.last.brand,
-  servings: usual.last.servings,
-);
+FoodEstimate againAt(AppState state, Usual usual, Stamp at) =>
+    usual.last.copyWith(meal: freeScanName(state, at), confirmed: true);
 
 /// The usual foods at [now]'s time of day, and whether each was eaten since
 /// it began. Today's do not change which they are, so the list holds still

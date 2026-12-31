@@ -10,21 +10,6 @@ import '../ui/theme.dart';
 import 'day_marker.dart';
 import 'history_math.dart';
 
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
 /// A month of days, each day with training marked by what it held, then the
 /// month's numbers. A day opens its workout, or its cardio when that is all
 /// it held.
@@ -91,7 +76,7 @@ class _MonthGridState extends State<MonthGrid> {
                     children: [
                       Expanded(
                         child: Txt(
-                          '${_months[month - 1]} $year',
+                          '${monthNames[month - 1]} $year',
                           TextStyles.headline,
                         ),
                       ),
