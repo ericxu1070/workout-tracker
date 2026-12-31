@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 
 import '../log/app_state.dart';
@@ -25,16 +23,13 @@ import '../workout/pickers.dart' show quickLogged;
 
 /// A screen's deletes: the question sheet, the write, and for a cardio
 /// session or a weigh-in the 8 s "Deleted ..." bar whose Undo puts it back.
-mixin Deletes<T extends StatefulWidget> on State<T> {
+mixin Deletes<T extends StatefulWidget> on PendingUndo<T> {
   AppState get deleteState;
   Apply get deleteApply;
 
   Deletion? deleting;
   Deletion? _lastDeleting;
   bool _undoable = true;
-  (String, List<Event> Function(AppState))? _undo;
-  VoidCallback? _again;
-  Timer? _undoTimer;
 
   void askDelete(Deletion target, {bool undoable = true}) => setState(() {
     deleting = target;
@@ -77,16 +72,8 @@ mixin Deletes<T extends StatefulWidget> on State<T> {
   void showUndo(
     (String, List<Event> Function(AppState)) undo, {
     VoidCallback? again,
-  }) {
-    _undoTimer?.cancel();
-    setState(() {
-      _undo = undo;
-      _again = again;
-    });
-    _undoTimer = Timer(const Duration(seconds: 8), () {
-      if (mounted) setState(() => _undo = null);
-    });
-  }
+  }) =>
+      offerUndo(undo.$1, () => deleteApply(undo.$2(deleteState)), again: again);
 
   /// Writes [log]'s quick log and says it with Undo, which clears that one,
   /// and Again, which writes another like it.
@@ -103,30 +90,6 @@ mixin Deletes<T extends StatefulWidget> on State<T> {
         undo,
       ), again: () => quickLog(log, again: true));
     }
-  }
-
-  void _runUndo() {
-    final u = _undo;
-    if (u == null) return;
-    _undoTimer?.cancel();
-    deleteApply(u.$2(deleteState));
-    setState(() => _undo = null);
-  }
-
-  void _dismissUndo() {
-    _undoTimer?.cancel();
-    setState(() => _undo = null);
-  }
-
-  /// The undo bar for what was just saved or deleted, for a screen to lay in
-  /// a column above its bottom controls.
-  Widget undoBar() =>
-      UndoBar(_undo?.$1, _runUndo, onDismiss: _dismissUndo, onAgain: _again);
-
-  @override
-  void dispose() {
-    _undoTimer?.cancel();
-    super.dispose();
   }
 
   /// The question sheet and, unless the screen lays [undoBar] itself, the

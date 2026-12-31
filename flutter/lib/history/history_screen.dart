@@ -68,7 +68,7 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen>
-    with Deletes<HistoryScreen> {
+    with PendingUndo, Deletes<HistoryScreen> {
   late var _view = widget.initialView;
   late final _pages = PageController(initialPage: _view.index);
   final _scrolls = [for (final _ in HistoryView.values) ScrollController()];
@@ -927,7 +927,7 @@ class SessionScreen extends StatefulWidget {
 }
 
 class _SessionScreenState extends State<SessionScreen>
-    with Deletes<SessionScreen> {
+    with PendingUndo, Deletes<SessionScreen> {
   SessionTime? _time;
   SessionTime? _lastTime;
 

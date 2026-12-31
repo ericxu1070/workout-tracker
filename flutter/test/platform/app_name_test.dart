@@ -50,7 +50,7 @@ void main() {
         'lib/main.dart: const Repsilon({',
         'lib/main.dart: State<Repsilon> createState() => _RepsilonState();',
         'lib/main.dart: class _RepsilonState extends State<Repsilon>',
-        'lib/main.dart: with Deletes<Repsilon>, WeighIns<Repsilon> {',
+        'lib/main.dart: with PendingUndo, Deletes<Repsilon>, WeighIns<Repsilon> {',
         // The official app's photo folders.
         "lib/food/gallery.dart: const galleryRoot = 'Pictures/Repsilon';",
         "lib/food/gallery.dart: const playtestRoot = 'Pictures/Repsilon Playtest';",

@@ -342,12 +342,9 @@ class WorkoutFlow extends StatefulWidget {
   State<WorkoutFlow> createState() => _WorkoutFlowState();
 }
 
-class _WorkoutFlowState extends State<WorkoutFlow> {
+class _WorkoutFlowState extends State<WorkoutFlow> with PendingUndo {
   _Ask? _sheet;
   _Ask? _last;
-  String? _undo;
-  VoidCallback? _undoRun;
-  Timer? _undoTimer;
   Timer? _justAsked;
   Timer? _tick;
   Stamp? _endAt;
@@ -412,7 +409,6 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   @override
   void dispose() {
     _tick?.cancel();
-    _undoTimer?.cancel();
     _justAsked?.cancel();
     _keep(false);
     super.dispose();
@@ -532,17 +528,6 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     setState(() {});
   }
 
-  void _offerUndo(String label, VoidCallback run) {
-    _undoTimer?.cancel();
-    _undoTimer = Timer(const Duration(seconds: 8), () {
-      if (mounted) setState(() => _undo = _undoRun = null);
-    });
-    setState(() {
-      _undo = label;
-      _undoRun = run;
-    });
-  }
-
   Map<(String, Tier), int> get _swapWeights => {
     for (final MapEntry(key: (id, ex, tier), :value) in _startWeights.entries)
       if (id == _state.active?.id) (ex, tier): value,
@@ -613,7 +598,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     final written = await _emit(events);
     if (written.isEmpty || !mounted) return;
     if (before.active?.at(ex, i) == null) {
-      _offerUndo('Logged ${ex.name} set $i', () => _unlog(ex, i));
+      offerUndo('Logged ${ex.name} set $i', () => _unlog(ex, i));
     }
     setState(
       () => restAfterSet(
@@ -674,7 +659,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
     final saved = _state.active?.at(ex, i);
     final top = _state.active?.clock == false;
     if (!await _unlog(ex, i) || saved == null) return;
-    _offerUndo(
+    offerUndo(
       top ? 'Cleared ${ex.name}' : 'Cleared ${ex.name} set $i',
       () => _emit(Commands.restoreSet(_state, saved.event), at: saved.ts),
     );
@@ -848,19 +833,7 @@ class _WorkoutFlowState extends State<WorkoutFlow> {
   Widget? _page() {
     final s = _state;
     final plates = _prefs.plates;
-    final undo = UndoBar(
-      _undo,
-      () {
-        final run = _undoRun;
-        _undoTimer?.cancel();
-        setState(() => _undo = _undoRun = null);
-        run?.call();
-      },
-      onDismiss: () {
-        _undoTimer?.cancel();
-        setState(() => _undo = _undoRun = null);
-      },
-    );
+    final undo = undoBar();
     final a = s.active;
     if (a == null) {
       if (_starting) return const SizedBox.expand();
