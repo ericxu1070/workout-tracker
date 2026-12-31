@@ -8,6 +8,7 @@ import '../log/app_state.dart';
 import '../log/body_weight.dart';
 import '../log/cardio_kcal.dart';
 import '../log/commands.dart';
+import '../log/events.dart';
 import '../log/picks.dart';
 import '../log/time.dart';
 import '../log/week.dart';
@@ -18,7 +19,6 @@ import '../ui/format.dart';
 import '../ui/icons.dart';
 import '../ui/sheets.dart';
 import '../ui/theme.dart';
-import '../water/water_screen.dart';
 import 'cardio_math.dart';
 import 'week_bars.dart';
 

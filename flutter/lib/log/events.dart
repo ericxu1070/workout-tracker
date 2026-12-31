@@ -933,6 +933,9 @@ final class Entry {
   Entry withEvent(Event event) => Entry(seq, ts, event);
 }
 
+/// Writes [events] to the log; an empty result means the write was dropped.
+typedef Apply = Future<List<Entry>> Function(List<Event> events, {Stamp? at});
+
 final class _Fields {
   _Fields(this.json);
 

@@ -15,9 +15,6 @@ import '../ui/haptics.dart';
 import '../ui/theme.dart';
 import 'vessel.dart';
 
-/// Writes [events] to the log; an empty result means the write was dropped.
-typedef Apply = Future<List<Entry>> Function(List<Event> events, {Stamp? at});
-
 /// The water tracker for [day]: the cup size slider, the cup to tap or pour,
 /// the day's ring and its log, and Log CUP ml at the bottom.
 class WaterScreen extends StatefulWidget {

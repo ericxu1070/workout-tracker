@@ -16,6 +16,8 @@ import 'package:repsilon/food_ui/food_screen.dart';
 import 'package:repsilon/food_ui/photos.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/time.dart';
+import 'package:repsilon/log/water.dart';
+import 'package:repsilon/water/water_screen.dart';
 
 import '../water/fixtures.dart';
 import '../water/recorder.dart';
@@ -283,6 +285,18 @@ final class Kit {
     guesses: (f) async => guesses,
     pickTime: pickTime ?? (t) async => null,
     lookup: lookup,
+    water: (day, onBack) => WaterScreen(
+      state: log.state,
+      day: day,
+      today: clock.date,
+      now: () => clock,
+      apply: log.apply,
+      goalMl: WaterLog.goalMl(log.state, day, null),
+      cupMl: cupMl,
+      cupUsual: cupUsual,
+      pace: false,
+      onBack: onBack,
+    ),
     lens: camera,
     learn: (f, e) => learned.add((f.uri.pathSegments.last, e.label)),
     forget: forgotten.addAll,
@@ -294,7 +308,6 @@ final class Kit {
     scanNoticeSeen: noticeSeen,
     onScanNoticeSeen: () => this.noticeSeen++,
     cupMl: cupMl,
-    cupUsual: cupUsual,
   );
 
   /// Decodes every photo in the folder into the image cache, so they show
