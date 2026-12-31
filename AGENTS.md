@@ -8,7 +8,7 @@ Repsilon is a Flutter app (Android and iOS) for lifting, cardio, stretching, bod
 |---|---|
 | Add a training plan | `flutter/lib/engine/presets.dart` (add to `Programs.all`; every picker lists it by itself) and its row in `flutter/test/settings_ui/day_focus_test.dart` |
 | Write a plan the user imports in the app, with no code change | a JSON file in the format of `docs/plan-format.md` |
-| Add an exercise | `Catalog.added` in `flutter/lib/engine/programs.dart`, its muscles in `flutter/lib/log/muscles.dart`, its text in `flutter/lib/exercises/descriptions.dart`, its figure in `flutter/lib/form/accessories.dart` (a hold: `holds.dart`), and for a bodyweight one its load in `flutter/lib/log/load.dart` |
+| Add an exercise | `Catalog.added` in `flutter/lib/engine/programs.dart`, its muscles in `flutter/lib/log/muscles.dart`, its text in `flutter/lib/exercises/descriptions.dart`, its figure in `flutter/lib/form/accessories.dart` (a hold: `holds.dart`), and for a bodyweight one its load in `flutter/lib/log/load.dart` (on a bar, rings or wheel: `needsApparatus` in `flutter/lib/settings_ui/day_planner.dart`) |
 | Add a screen | a file in its feature's folder in `flutter/lib/`, opened from `flutter/lib/app/pages.dart` (settings pages: `flutter/lib/settings_ui/settings_nav.dart`), and a layout test like `flutter/test/home/fit_test.dart` |
 | Change a color | `Palettes` and `Tint` in `flutter/lib/ui/theme.dart` |
 | Change the app's name or ID | `flutter/app.properties`, which the Android and iOS builds and the release read (a fork: `docs/releasing.md`) |

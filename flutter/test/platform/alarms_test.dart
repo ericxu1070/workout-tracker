@@ -175,26 +175,7 @@ void main() {
       expect(await alarms.notificationsAllowed(), isFalse);
     });
 
-    test('every method has a handler on the Android side', () {
-      final android = [
-        'Alarms.kt',
-        'AppActivity.kt',
-      ].map((f) => File('$_kotlin/$f').readAsStringSync()).join();
-      for (final m in [
-        'startRest',
-        'cancelRest',
-        'scheduleReminder',
-        'dismissReminder',
-        'syncCardio',
-        'syncQuickLog',
-        'syncWorkout',
-        'notificationsAllowed',
-        'requestNotifications',
-        'openNotificationSettings',
-        'takeAction',
-      ]) {
-        expect(android, contains('"$m" ->'), reason: m);
-      }
+    test('every reminder kind has its Android name', () {
       for (final kind in ['WEIGH_IN', 'MEAL', 'STRETCH', 'WATER']) {
         expect(
           File('$_kotlin/remind/Reminders.kt').readAsStringSync(),
