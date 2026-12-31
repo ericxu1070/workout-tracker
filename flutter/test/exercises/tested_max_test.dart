@@ -5,7 +5,7 @@ import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/stats.dart';
 import 'package:repsilon/log/time.dart';
-import 'package:repsilon/strength_ui/rated.dart' as strength;
+import 'package:repsilon/strength_ui/rated.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _day = Programs.of(Programs.gzclp).days.first.id;
@@ -87,7 +87,7 @@ void main() {
     () {
       Set<NormLift> untested(List<SetLogged> sets) {
         final state = _state(sets);
-        return strength.untestedLifts(state, strength.ratedLifts(state));
+        return untestedLifts(state, ratedLifts(state));
       }
 
       expect(untested([_set(1, 1, 280)]), {NormLift.squat});

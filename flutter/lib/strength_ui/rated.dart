@@ -22,6 +22,7 @@ String describe(Peer peer, [String space = ' ']) =>
     '${peer.female ? 'women' : 'men'} at ${roundToInt(peer.bodyLb)} lb, '
     '${peer.age == null ? 'ages${space}24${space}to${space}34' : 'age$space${roundToInt(peer.age!)}'}';
 
+/// Whose lifts the curve is drawn from, and what the lifter's own number is.
 String normsSource() =>
     'Compared with the first raw, drug-tested meet of ${thousands(Norms.lifters)} lifters, ${Norms.fromYear} to ${Norms.toYear}, from OpenPowerlifting. '
     'Yours is your heaviest single at RPE 10 or marked Max attempt in the last $standingDays days, or your best estimated 1RM from more reps if that is higher; '
@@ -43,8 +44,9 @@ final class Rated {
   };
 }
 
-/// The number [log]'s standing ranks, from its last [standingDays] days, as
-/// `rated` in `ui/Exercises.kt`.
+/// The number [log]'s standing ranks, from its last [standingDays] days: the
+/// higher of its heaviest tested single and the best estimated 1RM of sets
+/// of two or more.
 Rated? rated(ExerciseLog log) {
   final done = _recent(log);
   int? most(Iterable<int> xs) =>

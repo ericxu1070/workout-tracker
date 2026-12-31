@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../engine/norms.dart';
+import '../exercises/standing.dart';
 import '../history/history_math.dart';
 import '../log/app_state.dart';
 import '../log/standing.dart';
@@ -9,62 +10,6 @@ import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
 import 'rated.dart';
-import 'standing_curve.dart';
-
-/// The Percentile view of a competition lift's page, as `LiftStanding` in
-/// `ui/Standing.kt`.
-class LiftStanding extends StatelessWidget {
-  const LiftStanding({
-    super.key,
-    required this.lift,
-    required this.rated,
-    required this.peer,
-    required this.onStrength,
-  });
-
-  final NormLift lift;
-  final Rated rated;
-  final Peer? peer;
-  final VoidCallback onStrength;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = RepsilonTheme.of(context);
-    final peer = this.peer;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: Space.lg),
-        if (peer == null)
-          const EmptyState('No body weight yet')
-        else ...[
-          StandingBlock(standing(lift, rated.lb, peer), rated.what),
-          const SizedBox(height: Space.lg),
-          Group(
-            children: [
-              GroupRow(
-                first: true,
-                onTap: onStrength,
-                children: [
-                  Expanded(child: Txt('Strength', TextStyles.headline)),
-                  Padding(
-                    padding: const EdgeInsets.only(left: Space.xs),
-                    child: GlyphIcon(
-                      Glyph.chevronRight,
-                      color: p.fg3,
-                      size: Sizes.icon,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          GroupFooter(normsSource()),
-        ],
-      ],
-    );
-  }
-}
 
 /// The total's standing, each lift's, and who the lifter is compared as,
 /// as `StrengthScreen` in `ui/Standing.kt`.
