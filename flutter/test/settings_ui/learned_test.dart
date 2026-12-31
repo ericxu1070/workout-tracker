@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:repsilon/food_ui/food_screen.dart';
 import 'package:repsilon/remind/habit.dart';
 import 'package:repsilon/settings_ui/settings_screen.dart';
 import 'package:repsilon/ui/components.dart';
@@ -104,5 +105,22 @@ void main() {
     await open(tester, host, (c, nav) => host.pages.water(c));
     final set = tester.widget<WaterScreen>(find.byType(WaterScreen).last);
     expect((set.cupMl, set.cupUsual), (300, false));
+  });
+
+  testWidgets('Food\'s Water logs on the day Food shows, takes a new goal and '
+      'goes back to Food', (tester) async {
+    final host = _host(history: false);
+    await open(tester, host, (c, nav) => host.pages.food(c));
+    await tapLabel(tester, 'Day before');
+    await tapText(tester, '0 / 2,500 ml');
+    expect(find.byType(WaterScreen), findsOneWidget);
+    await tapText(tester, 'Log 250 ml');
+    host.model.changeSettings((p) => p.waterGoalOverrideMl = 3000);
+    await settle(tester);
+    expect(find.text('250 / 3,000 ml'), findsOneWidget);
+    await tapLabel(tester, 'Back');
+    expect(find.byType(WaterScreen), findsNothing);
+    expect(find.byType(FoodScreen), findsOneWidget);
+    expect(find.text('250 / 3,000 ml'), findsOneWidget);
   });
 }

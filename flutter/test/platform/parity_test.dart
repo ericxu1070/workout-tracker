@@ -36,15 +36,19 @@ Set<String> _quoted(String source, RegExp where) => {
 void main() {
   test('both phones answer every method the app calls', () {
     final dart = <String>{};
+    final shared = <String>{};
     final unnamed = <String>[];
     final invoke = RegExp(
       r"invoke(?:Map|List)?Method(?:<[^(]*>)?\(\s*(?:'(\w+)')?",
     );
     for (final f in Directory('lib').listSync(recursive: true)) {
       if (f is! File || !f.path.endsWith('.dart')) continue;
+      final names = <String>{};
       for (final m in invoke.allMatches(f.readAsStringSync())) {
-        m[1] == null ? unnamed.add(f.path) : dart.add(m[1]!);
+        m[1] == null ? unnamed.add(f.path) : names.add(m[1]!);
       }
+      shared.addAll(names.intersection(dart));
+      dart.addAll(names);
     }
     // screen.dart passes the name in; a new such call needs its names here.
     expect(unnamed, ['lib/platform/screen.dart']);
@@ -55,17 +59,26 @@ void main() {
         m[1]!,
     ]);
 
-    // shortcut: names are matched across all channels; match per channel if
-    // two ever share a method.
-    final compared = RegExp(r'call\.method [!=]= "\w+"');
+    // shortcut: names are matched across all channels, and each iPhone handler
+    // of a name two files call is checked here; match per channel if more
+    // names are shared.
+    expect(shared, {'read'});
+    String runner(String f) => File('ios/Runner/$f.swift').readAsStringSync();
+    expect(runner('Keychain'), contains('case "read":'));
+    expect(
+      runner('Channels'),
+      matches(RegExp(r'/legacy_prefs"[^}]*if call\.method == "read"')),
+    );
+
     final kotlin = _sources('android/app/src/main/kotlin', '.kt');
     final swift = _sources('ios/Runner', '.swift');
     final android = {
-      ..._quoted(kotlin, compared),
+      ..._quoted(kotlin, RegExp(r'call\.method != "\w+"')),
       ..._quoted(kotlin, RegExp(r'("\w+",\s*)*"\w+"\s*->')),
     };
     final ios = {
-      ..._quoted(swift, compared),
+      // Not `if`, which tells apart two methods of one case.
+      ..._quoted(swift, RegExp(r'guard call\.method == "\w+"')),
       ..._quoted(swift, RegExp(r'^\s*case\b.*$', multiLine: true)),
     };
     expect(dart.difference(android), _iosOnly);
