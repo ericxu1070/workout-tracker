@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/form_ui/form_view.dart';
-import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
+import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/workout/flow.dart';
 import 'package:repsilon/workout/session.dart';

@@ -5,7 +5,7 @@ import 'package:repsilon/form_ui/form_view.dart' show FormView;
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/onboarding/onboarding_screen.dart';
-import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
+import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/ui/components.dart' show VisualTile;
 import 'package:repsilon/ui/icons.dart';

@@ -8,31 +8,12 @@ import '../engine/program.dart';
 import '../log/predict.dart';
 import '../log/water.dart';
 import '../stretch/coach_lines.dart';
+import '../ui/theme.dart';
 import 'store.dart';
-
-enum Mode {
-  light('Light'),
-  dark('Dark'),
-  system('System');
-
-  const Mode(this.id);
-  final String id;
-}
-
-enum Tint {
-  iris('Iris'),
-  graphite('Graphite'),
-  pine('Pine');
-
-  const Tint(this.id);
-  final String id;
-}
 
 /// Saved themes that are gone and became Pine; any other unknown one reads as
 /// the default.
 const _nowPine = {'Green', 'Teal', 'Orange'};
-
-typedef Theme = ({Mode mode, Tint tint});
 
 typedef Steps = ({int min, int max, int step});
 
@@ -108,6 +89,13 @@ T _get<T>(PrefStore p, String key, T fallback) => switch (p[key]) {
 
 void _set(PrefStore p, String key, Object? v) => unawaited(p.put(key, v));
 
+/// Text the user may not have chosen yet: null while it is empty, as it is
+/// saved until then.
+String? _chosen(PrefStore p, String key) => switch (_get(p, key, '')) {
+  '' => null,
+  final v => v,
+};
+
 /// Device-local settings, the Kotlin app's `Prefs` key for key. Program data
 /// never lives here; it lives in the log.
 final class Prefs {
@@ -116,7 +104,6 @@ final class Prefs {
   final PrefStore _p;
 
   static const onboarded = 'done';
-  static const defaultTheme = (mode: Mode.dark, tint: Tint.iris);
   static const restDefaults = {
     't1': 180,
     't2': 120,
@@ -143,18 +130,18 @@ final class Prefs {
   static Steps birthYears(int thisYear) =>
       (min: thisYear - 90, max: thisYear - 13, step: 1);
 
-  Theme get theme => (
-    mode: Mode.values.firstWhere(
+  Appearance get theme => Appearance(
+    Mode.values.firstWhere(
       (m) => m.id == _p['mode'],
-      orElse: () => defaultTheme.mode,
+      orElse: () => Appearance.fallback.mode,
     ),
-    tint: Tint.values.firstWhere(
+    Tint.values.firstWhere(
       (t) => t.id == _p['tint'],
       orElse: () =>
-          _nowPine.contains(_p['tint']) ? Tint.pine : defaultTheme.tint,
+          _nowPine.contains(_p['tint']) ? Tint.pine : Appearance.fallback.tint,
     ),
   );
-  set theme(Theme v) {
+  set theme(Appearance v) {
     _set(_p, 'mode', v.mode.id);
     _set(_p, 'tint', v.tint.id);
   }
@@ -309,31 +296,19 @@ final class Prefs {
   String? get bodyBuildSet => _get<String?>(_p, 'body_build', null);
 
   /// What the user trains for, a `BodyGoal` id; null until chosen.
-  String? get bodyGoal => switch (_get(_p, 'body_goal', '')) {
-    '' => null,
-    final g => g,
-  };
+  String? get bodyGoal => _chosen(_p, 'body_goal');
   set bodyGoal(String? v) => _set(_p, 'body_goal', v ?? '');
 
   /// The setup's level, a `Level` name; null until chosen.
-  String? get level => switch (_get(_p, 'level', '')) {
-    '' => null,
-    final l => l,
-  };
+  String? get level => _chosen(_p, 'level');
   set level(String? v) => _set(_p, 'level', v ?? '');
 
   /// The setup's time a week, a `WeekTime` name; null until chosen.
-  String? get weekTime => switch (_get(_p, 'week_time', '')) {
-    '' => null,
-    final t => t,
-  };
+  String? get weekTime => _chosen(_p, 'week_time');
   set weekTime(String? v) => _set(_p, 'week_time', v ?? '');
 
   /// Where the setup's user trains, a `Place` name; null until chosen.
-  String? get place => switch (_get(_p, 'place', '')) {
-    '' => null,
-    final t => t,
-  };
+  String? get place => _chosen(_p, 'place');
   set place(String? v) => _set(_p, 'place', v ?? '');
 
   /// The setup's own log lines, written to the log only once the setup
@@ -352,10 +327,7 @@ final class Prefs {
 
   /// The step the setup was left on, which Home's "Finish setup" card
   /// resumes; null when there is none to finish.
-  String? get setupLeft => switch (_get(_p, 'setup_left', '')) {
-    '' => null,
-    final t => t,
-  };
+  String? get setupLeft => _chosen(_p, 'setup_left');
   set setupLeft(String? v) => _set(_p, 'setup_left', v ?? '');
 
   /// The lifts whose form a noob's workout has opened once.
@@ -371,10 +343,7 @@ final class Prefs {
 
   /// The day the setup ended, which Home's "First 30 days" card counts
   /// from; null before it or once the card is put away.
-  String? get firstMonth => switch (_get(_p, 'first_month', '')) {
-    '' => null,
-    final d => d,
-  };
+  String? get firstMonth => _chosen(_p, 'first_month');
   set firstMonth(String? v) => _set(_p, 'first_month', v ?? '');
 
   /// Whether Your body, which left the setup, was asked.

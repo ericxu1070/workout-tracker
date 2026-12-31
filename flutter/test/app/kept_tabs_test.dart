@@ -18,6 +18,7 @@ import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/ui/celebration.dart';
 import 'package:repsilon/ui/components.dart';
+import 'package:repsilon/ui/theme.dart';
 
 import '../account/account_model_test.dart' show Server;
 import '../onboarding/harness.dart' show now, settle;
@@ -45,7 +46,7 @@ final class _App {
       clock: () => clock,
       offsetOf: (_) => now.offset,
     );
-    model.prefs.theme = (mode: Mode.system, tint: model.prefs.theme.tint);
+    model.prefs.theme = Appearance(Mode.system, model.prefs.theme.tint);
     account = AccountModel(
       prefs: MemoryStore(),
       api: Supabase('https://example.supabase.co', 'key', Server().call),
@@ -143,9 +144,9 @@ final _changes = <String, _Change>{
   },
   'the theme': _write(
     (m) async => m.changeSettings(
-      (p) => p.theme = (
-        mode: p.theme.mode,
-        tint: Tint.values.firstWhere((t) => t != p.theme.tint),
+      (p) => p.theme = Appearance(
+        p.theme.mode,
+        Tint.values.firstWhere((t) => t != p.theme.tint),
       ),
     ),
   ),

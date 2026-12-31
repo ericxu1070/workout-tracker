@@ -8,7 +8,7 @@ import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/events.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/platform/fake_alarms.dart';
-import 'package:repsilon/settings/prefs.dart' hide Tint;
+import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/ui/celebration.dart';
 import 'package:repsilon/ui/theme.dart';

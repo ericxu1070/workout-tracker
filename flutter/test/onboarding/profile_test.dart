@@ -9,7 +9,7 @@ import 'package:repsilon/home/home_screen.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/onboarding/profile.dart';
 import 'package:repsilon/settings_ui/rows.dart' show CheckRow;
-import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
+import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/ui/components.dart' show PillButton, StepSlider;
 import 'package:repsilon/ui/icons.dart' show GlyphIcon;

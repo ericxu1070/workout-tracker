@@ -5,7 +5,7 @@ import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/store.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
-import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
+import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
 
 import '../onboarding/harness.dart';

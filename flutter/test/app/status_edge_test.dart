@@ -8,7 +8,6 @@ import 'package:repsilon/exercises/exercises_screen.dart';
 import 'package:repsilon/history/history_screen.dart';
 import 'package:repsilon/home/home_screen.dart';
 import 'package:repsilon/main.dart';
-import 'package:repsilon/settings/prefs.dart' as prefs;
 import 'package:repsilon/ui/components.dart';
 import 'package:repsilon/ui/theme.dart';
 
@@ -90,20 +89,20 @@ void main() {
       return SystemChrome.latestStyle?.statusBarIconBrightness;
     }
 
-    Future<void> theme(prefs.Mode mode) async {
+    Future<void> theme(Mode mode) async {
       rig.model.changeSettings(
-        (p) => p.theme = (mode: mode, tint: darkTheme.tint),
+        (p) => p.theme = Appearance(mode, darkTheme.tint),
       );
       await settle(tester);
     }
 
     Future<void> each() async {
-      await theme(prefs.Mode.dark);
+      await theme(Mode.dark);
       expect(icons(), Brightness.light);
-      await theme(prefs.Mode.light);
+      await theme(Mode.light);
       expect(icons(), Brightness.dark);
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
-      await theme(prefs.Mode.system);
+      await theme(Mode.system);
       expect(icons(), Brightness.light);
       tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
       await tester.pump();

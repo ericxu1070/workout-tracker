@@ -15,7 +15,7 @@ import 'package:repsilon/log/kotlin.dart';
 import 'package:repsilon/log/store.dart';
 import 'package:repsilon/onboarding/onboarding.dart';
 import 'package:repsilon/onboarding/onboarding_screen.dart';
-import 'package:repsilon/settings/prefs.dart' hide Mode, Tint, Theme;
+import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/settings_ui/day_planner.dart';

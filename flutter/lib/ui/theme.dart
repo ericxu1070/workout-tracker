@@ -185,19 +185,23 @@ typedef YearShades = ({
 /// Marks for lifting, the theme's accent, and for cardio and stretching.
 typedef KindColors = ({Color lift, Color cardio, Color stretch});
 
-/// Light, Dark, or following the phone.
+/// Light, Dark, or following the phone. Settings saves [id], so it never
+/// changes; the label may.
 enum Mode {
   light('Light'),
   dark('Dark'),
   system('System');
 
-  const Mode(this.label);
-  final String label;
+  const Mode(this.id);
+  final String id;
+
+  String get label => id;
 }
 
 /// A theme's color: pages tinted toward [hue] (Oklch degrees), with its own
 /// accent. Azure, once called Graphite and still saved under that name, has
-/// neither: its palettes are fixed.
+/// neither: its palettes are fixed. Settings saves [id], so it never changes;
+/// the label may.
 enum Tint {
   iris(
     'Iris',
@@ -206,7 +210,7 @@ enum Tint {
     dark: (0.76, 0.14, 292),
     light: (0.5, 0.18, 290),
   ),
-  graphite('Azure', null),
+  graphite('Graphite', null, label: 'Azure'),
   pine(
     'Pine',
     70,
@@ -215,7 +219,15 @@ enum Tint {
     light: (0.48, 0.085, 180),
   );
 
-  const Tint(this.label, this.hue, {this.tone = 1, this.dark, this.light});
+  const Tint(
+    this.id,
+    this.hue, {
+    String? label,
+    this.tone = 1,
+    this.dark,
+    this.light,
+  }) : label = label ?? id;
+  final String id;
   final String label;
   final double? hue;
 
