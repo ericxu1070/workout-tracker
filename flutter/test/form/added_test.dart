@@ -5,6 +5,7 @@ import 'package:repsilon/form/elbows.dart';
 import 'package:repsilon/form/figure.dart';
 import 'package:repsilon/form/motions.dart';
 import 'package:repsilon/form/rig.dart';
+import 'package:repsilon/log/load.dart';
 import 'package:repsilon/log/muscles.dart';
 
 import 'cases.dart';
@@ -19,6 +20,13 @@ void main() {
       expect(Motions.known(m.id), isTrue, reason: m.id);
       expect(Motions.of(m.id).side != 0, m.oneSided, reason: m.id);
     }
+  });
+
+  test('each move without equipment has its load declared', () {
+    expect([
+      for (final m in Catalog.all)
+        if (m.equipment == null && defaultBodyweightFactor(m.id) == null) m.id,
+    ], isEmpty);
   });
 
   for (final body in Figure.bodies) {
