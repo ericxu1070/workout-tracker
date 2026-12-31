@@ -163,6 +163,20 @@ const _other = 'other_move';
 const _at = '2026-12-30T08:00:00-08:00';
 const _stamp = Stamp(Day(2026, 12, 30), 8 * 3600, -8 * 3600);
 
+/// Every sample and the parts saved inside it, by class.
+final _saved = <(Type, List<(String, Object?)>)>[
+  for (final e in _samples) ...[
+    (e.runtimeType, e.fields),
+    if (e is ProgramDefine)
+      for (final d in e.days) ...[
+        (SplitDay, d.fields),
+        for (final s in d.exercises) (SplitSlot, s.fields),
+      ],
+    if (e is StretchRoutineDefine)
+      for (final m in e.moves) (StretchRoutineMove, m.fields),
+  ],
+];
+
 String _line(Event e) => LogCodec.encode(Entry(1, _stamp, e));
 
 /// [e]'s line after a later remap, or null when the remap dropped it.
@@ -191,31 +205,49 @@ Iterable<String> _nulls(List<(String, Object?)> fields) sync* {
 }
 
 void main() {
-  test('there is a sample of every event', () {
-    final source = File('lib/log/events.dart').readAsStringSync();
-    expect(
-      {for (final e in _samples) '${e.runtimeType}'},
-      {
-        for (final m in RegExp(
-          r'class (\w+) extends Event\b',
-        ).allMatches(source))
-          m[1]!,
-      },
-    );
+  // Every class in events.dart that writes fields, with its body.
+  final classes = {
+    for (final m in RegExp(
+      r'^final class (\w+)(?: extends Event)? \{(.*?)\n\}',
+      multiLine: true,
+      dotAll: true,
+    ).allMatches(File('lib/log/events.dart').readAsStringSync()))
+      if (m[2]!.contains(' get fields ')) m[1]!: m[2]!,
+  };
+
+  test('there is a sample of every event and part', () {
+    expect({for (final (type, _) in _saved) '$type'}, classes.keys.toSet());
   });
 
-  test('every field of an event is written', () {
-    final source = File('lib/log/events.dart').readAsStringSync();
-    for (final e in _samples) {
-      final body = RegExp(
-        'class ${e.runtimeType} extends Event \\{(.*?)\n\\}',
-        dotAll: true,
-      ).firstMatch(source)![1]!;
+  test('every field of an event and part is written', () {
+    for (final (type, fields) in _saved) {
       expect(
-        e.fields.length,
-        RegExp(r'^  final [^=(;]+;$', multiLine: true).allMatches(body).length,
-        reason: '${e.runtimeType}',
+        fields.length,
+        RegExp(
+          r'^  final [^=(;]+;$',
+          multiLine: true,
+        ).allMatches(classes['$type']!).length,
+        reason: '$type',
       );
+    }
+  });
+
+  test('no sample leaves a field at its default', () {
+    for (final (type, fields) in _saved) {
+      final values = {for (final (k, v) in fields) k: '$v'};
+      for (final m in RegExp(
+        r"this\.(\w+) = (?:const )?'?(.*?)'?[,}]",
+      ).allMatches(classes['$type']!)) {
+        final key = m[1]!.replaceAllMapped(
+          RegExp('[A-Z]'),
+          (c) => '_${c[0]!.toLowerCase()}',
+        );
+        expect(
+          values[key],
+          isNot(anyOf(isNull, 'null', m[2])),
+          reason: '$type needs a sample with another $key',
+        );
+      }
     }
   });
 
