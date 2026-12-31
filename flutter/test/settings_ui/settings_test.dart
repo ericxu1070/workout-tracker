@@ -607,7 +607,7 @@ void main() {
       final p = host.model.prefs;
       await page(tester, host, SettingsPage.appearance);
       await tapText(tester, 'Light');
-      expect(p.theme.mode, prefs.Mode.light);
+      expect(p.theme.mode, Mode.light);
       await tapLabel(tester, 'Azure');
       expect(p.theme, lightTheme);
       final azure = tester.getSemantics(find.bySemanticsLabel('Azure'));
@@ -639,7 +639,7 @@ void main() {
       await tapLabel(tester, 'Pine');
       await tapLabel(tester, 'Pine');
       expect(asked, ['pine', 'pine']);
-      expect(p.theme.tint, prefs.Tint.pine);
+      expect(p.theme.tint, Tint.pine);
       expect(tester.takeException(), isNull);
     });
 

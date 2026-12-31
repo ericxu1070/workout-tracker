@@ -10,7 +10,7 @@ import 'package:repsilon/log/kotlin.dart';
 import 'package:repsilon/log/store.dart';
 import 'package:repsilon/log/time.dart';
 import 'package:repsilon/platform/fake_alarms.dart';
-import 'package:repsilon/settings/prefs.dart' hide Tint;
+import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
 import 'package:repsilon/settings_ui/settings_nav.dart';
 import 'package:repsilon/ui/theme.dart';

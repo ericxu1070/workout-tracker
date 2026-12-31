@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/settings/carryover.dart';
 import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
+import 'package:repsilon/ui/theme.dart';
 
 typedef Files = Map<String, Map<String, List<Object?>>?>;
 
@@ -85,7 +86,7 @@ void main() {
       'celebrations',
     ]);
     final p = Prefs(s.gzclp);
-    expect(p.theme, (mode: Mode.light, tint: Tint.pine));
+    expect(p.theme, Appearance(Mode.light, Tint.pine));
     expect(p.rest('t1'), 240);
     expect(p.rest('t2'), 120);
     expect(p.lastSyncMillis, 1900000000123);

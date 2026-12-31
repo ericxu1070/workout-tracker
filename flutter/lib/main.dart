@@ -52,7 +52,6 @@ import 'platform/home_widgets.dart';
 import 'platform/screen.dart';
 import 'settings/prefs.dart';
 import 'settings/store.dart';
-import 'settings_ui/appearance.dart';
 import 'ui/celebration.dart';
 import 'ui/components.dart';
 import 'ui/icons.dart';
@@ -1016,7 +1015,7 @@ class _RepsilonState extends State<Repsilon>
           navigatorKey: _nav,
           builder: (context, child) => RepsilonTheme(
             palette: Palettes.resolve(
-              appearanceOf(model.prefs),
+              model.prefs.theme,
               systemDark:
                   MediaQuery.platformBrightnessOf(context) == Brightness.dark,
             ),

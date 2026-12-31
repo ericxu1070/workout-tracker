@@ -4,15 +4,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/history/history_screen.dart';
 import 'package:repsilon/demo/demo_log.dart';
-import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/ui/components.dart';
-import 'package:repsilon/ui/theme.dart' show Space;
+import 'package:repsilon/ui/theme.dart' show Appearance, Space;
 import 'package:repsilon/ui/thumb.dart';
 
 import '../looks.dart';
 import '../onboarding/harness.dart';
 
-Rig demoRig(Theme theme) =>
+Rig demoRig(Appearance theme) =>
     Rig(log: utf8.encode('${demoLog(now).join('\n')}\n'))..prefs.theme = theme;
 
 Future<void> open(WidgetTester tester, String page) async {

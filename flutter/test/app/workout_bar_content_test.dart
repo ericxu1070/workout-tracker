@@ -8,9 +8,8 @@ import 'package:repsilon/demo/demo_log.dart';
 import 'package:repsilon/log/app_state.dart' show Exercise;
 import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/log/store.dart';
-import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/ui/components.dart';
-import 'package:repsilon/ui/theme.dart' show Glass, Sizes, Space;
+import 'package:repsilon/ui/theme.dart' show Appearance, Glass, Sizes, Space;
 import 'package:repsilon/workout/flow.dart';
 import 'package:repsilon/ui/format.dart';
 import 'package:repsilon/workout/format.dart';
@@ -22,7 +21,7 @@ import '../workout/harness.dart' as w;
 
 /// The demo log with a program workout started 25 minutes before [now] and
 /// its first set logged 30 s ago, resting for [restLeft] seconds of 120.
-Rig lifting(Theme theme, {int? restLeft = 83}) {
+Rig lifting(Appearance theme, {int? restLeft = 83}) {
   final start = now.plusSeconds(-1500);
   final set = now.plusSeconds(-30);
   final s = Store(utf8.encode('${demoLog(now).join('\n')}\n'));

@@ -67,7 +67,7 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
       final again = Host(prefStore: store);
-      expect(again.model.prefs.theme.mode, prefs.Mode.light);
+      expect(again.model.prefs.theme.mode, Mode.light);
       await launch(tester, again);
       expect(paletteAt(tester, HomeScreen), light);
     });

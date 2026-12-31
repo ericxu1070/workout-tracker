@@ -19,8 +19,7 @@ import 'package:repsilon/platform/alarms.dart';
 import 'package:repsilon/platform/fake_alarms.dart';
 import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
-import 'package:repsilon/ui/theme.dart' show Palettes;
-import 'package:repsilon/ui/theme.dart' as look show Tint;
+import 'package:repsilon/ui/theme.dart' show Appearance, Palettes, Tint;
 import 'package:repsilon/workout/flow.dart';
 import 'package:repsilon/workout/format.dart';
 
@@ -88,22 +87,22 @@ void main() {
       'and changes nothing else on it', () async {
     final a = alarms();
     void pick(Tint tint) =>
-        model.changeSettings((p) => p.theme = (mode: p.theme.mode, tint: tint));
+        model.changeSettings((p) => p.theme = Appearance(p.theme.mode, tint));
     await model.noticeTap(a.log!.tap);
-    expect(a.workoutColors, Palettes.of(true, look.Tint.iris));
+    expect(a.workoutColors, Palettes.of(true, Tint.iris));
     final before = (a.workout, a.next, a.log, a.undo, a.rest);
     pick(Tint.pine);
-    expect(a.workoutColors, Palettes.of(true, look.Tint.pine));
+    expect(a.workoutColors, Palettes.of(true, Tint.pine));
     expect((a.workout, a.next, a.log, a.undo, a.rest), before);
     expect(a.cardioColors, isNull);
     await model.apply(Commands.end(model.state, clock.now, null));
     await model.apply(
       Commands.startCardio(model.state, Activities.all.first, clock.now),
     );
-    expect(a.cardioColors, Palettes.of(true, look.Tint.pine));
+    expect(a.cardioColors, Palettes.of(true, Tint.pine));
     final run = a.cardio;
     pick(Tint.graphite);
-    expect(a.cardioColors, Palettes.of(true, look.Tint.graphite));
+    expect(a.cardioColors, Palettes.of(true, Tint.graphite));
     expect(a.cardio, run);
   });
 

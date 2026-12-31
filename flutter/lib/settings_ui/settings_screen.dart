@@ -16,7 +16,7 @@ import '../platform/app_icon.dart';
 import '../platform/app_name.dart';
 import '../platform/features.dart';
 import '../remind/habit.dart';
-import '../settings/prefs.dart' hide Mode, Tint, Theme;
+import '../settings/prefs.dart';
 import '../stretch/coach_lines.dart';
 import '../stretch/stretch_routine.dart';
 import '../stretch_ui/parts.dart' show RoutineFigure;
@@ -24,7 +24,6 @@ import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
-import 'appearance.dart';
 import 'body_goal.dart';
 import 'pick_plan.dart';
 import 'program_screens.dart';
@@ -248,7 +247,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             () => open(SettingsPage.appearance),
             glyph: Glyph.contrast,
             first: false,
-            value: appearanceOf(prefs).label,
+            value: prefs.theme.label,
           ),
           ToggleRow(
             'Haptics',
@@ -636,15 +635,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   List<Widget> _appearance() {
-    final theme = appearanceOf(prefs);
+    final theme = prefs.theme;
     return [
       const GroupHeader('Theme'),
       ThemeControls(
         theme: theme,
-        onMode: (mode) =>
-            _set((p) => saveAppearance(p, Appearance(mode, theme.tint))),
+        onMode: (mode) => _set((p) => p.theme = Appearance(mode, theme.tint)),
         onTint: (tint) {
-          _set((p) => saveAppearance(p, Appearance(theme.mode, tint)));
+          _set((p) => p.theme = Appearance(theme.mode, tint));
           showAppIcon(tint);
         },
       ),

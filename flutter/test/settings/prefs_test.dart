@@ -8,6 +8,7 @@ import 'package:repsilon/engine/program.dart';
 import 'package:repsilon/settings/carryover.dart';
 import 'package:repsilon/settings/prefs.dart';
 import 'package:repsilon/settings/store.dart';
+import 'package:repsilon/ui/theme.dart';
 
 typedef Json = Map<String, Object?>;
 
@@ -78,9 +79,9 @@ Json values(Prefs p) => {
 List<int> _steps(Steps s) => [s.min, s.max, s.step];
 
 final _setters = <String, void Function(Prefs, Json)>{
-  'theme': (p, o) => p.theme = (
-    mode: Mode.values.firstWhere((m) => m.id == (o['theme'] as Json)['mode']),
-    tint: Tint.values.firstWhere((t) {
+  'theme': (p, o) => p.theme = Appearance(
+    Mode.values.firstWhere((m) => m.id == (o['theme'] as Json)['mode']),
+    Tint.values.firstWhere((t) {
       final kotlin = (o['theme'] as Json)['tint'] as String;
       return t.id == (_now[kotlin] ?? kotlin);
     }),

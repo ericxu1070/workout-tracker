@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
+import '../ui/theme.dart';
 import 'prefs.dart';
 import 'store.dart';
 
@@ -126,45 +127,45 @@ Map<String, Object> _current(Map<String, Object> v) {
   return out;
 }
 
-const _saved = <String, Theme>{
-  'light': (mode: Mode.light, tint: Tint.graphite),
-  'dark': (mode: Mode.dark, tint: Tint.graphite),
-  'system': (mode: Mode.system, tint: Tint.graphite),
-  'tokyo': (mode: Mode.dark, tint: Tint.iris),
-  'midnight': (mode: Mode.dark, tint: Tint.iris),
-  'jade': (mode: Mode.dark, tint: Tint.pine),
-  'catppuccin-latte': (mode: Mode.light, tint: Tint.iris),
-  'catppuccin': (mode: Mode.dark, tint: Tint.iris),
-  'city-783': (mode: Mode.dark, tint: Tint.iris),
-  'deep-ocean': (mode: Mode.dark, tint: Tint.pine),
-  'desert-dusk': (mode: Mode.dark, tint: Tint.pine),
-  'ethereal': (mode: Mode.dark, tint: Tint.iris),
-  'everforest': (mode: Mode.dark, tint: Tint.pine),
-  'flexoki-light': (mode: Mode.light, tint: Tint.iris),
-  'gruvbox': (mode: Mode.dark, tint: Tint.pine),
-  'hackerman': (mode: Mode.dark, tint: Tint.pine),
-  'kanagawa': (mode: Mode.dark, tint: Tint.graphite),
-  'last-horizon': (mode: Mode.dark, tint: Tint.graphite),
-  'lumon': (mode: Mode.dark, tint: Tint.iris),
-  'lupine': (mode: Mode.light, tint: Tint.iris),
-  'matte-black': (mode: Mode.dark, tint: Tint.pine),
-  'miasma': (mode: Mode.dark, tint: Tint.pine),
-  'nord': (mode: Mode.dark, tint: Tint.iris),
-  'retro-82': (mode: Mode.dark, tint: Tint.pine),
-  'ristretto': (mode: Mode.dark, tint: Tint.pine),
-  'rose-pine': (mode: Mode.light, tint: Tint.pine),
-  'solitude': (mode: Mode.dark, tint: Tint.graphite),
-  'starship': (mode: Mode.dark, tint: Tint.pine),
-  'vantablack': (mode: Mode.dark, tint: Tint.graphite),
-  'white': (mode: Mode.light, tint: Tint.graphite),
+const _saved = <String, Appearance>{
+  'light': Appearance(Mode.light, Tint.graphite),
+  'dark': Appearance(Mode.dark, Tint.graphite),
+  'system': Appearance(Mode.system, Tint.graphite),
+  'tokyo': Appearance(Mode.dark, Tint.iris),
+  'midnight': Appearance(Mode.dark, Tint.iris),
+  'jade': Appearance(Mode.dark, Tint.pine),
+  'catppuccin-latte': Appearance(Mode.light, Tint.iris),
+  'catppuccin': Appearance(Mode.dark, Tint.iris),
+  'city-783': Appearance(Mode.dark, Tint.iris),
+  'deep-ocean': Appearance(Mode.dark, Tint.pine),
+  'desert-dusk': Appearance(Mode.dark, Tint.pine),
+  'ethereal': Appearance(Mode.dark, Tint.iris),
+  'everforest': Appearance(Mode.dark, Tint.pine),
+  'flexoki-light': Appearance(Mode.light, Tint.iris),
+  'gruvbox': Appearance(Mode.dark, Tint.pine),
+  'hackerman': Appearance(Mode.dark, Tint.pine),
+  'kanagawa': Appearance(Mode.dark, Tint.graphite),
+  'last-horizon': Appearance(Mode.dark, Tint.graphite),
+  'lumon': Appearance(Mode.dark, Tint.iris),
+  'lupine': Appearance(Mode.light, Tint.iris),
+  'matte-black': Appearance(Mode.dark, Tint.pine),
+  'miasma': Appearance(Mode.dark, Tint.pine),
+  'nord': Appearance(Mode.dark, Tint.iris),
+  'retro-82': Appearance(Mode.dark, Tint.pine),
+  'ristretto': Appearance(Mode.dark, Tint.pine),
+  'rose-pine': Appearance(Mode.light, Tint.pine),
+  'solitude': Appearance(Mode.dark, Tint.graphite),
+  'starship': Appearance(Mode.dark, Tint.pine),
+  'vantablack': Appearance(Mode.dark, Tint.graphite),
+  'white': Appearance(Mode.light, Tint.graphite),
 };
 
 /// A theme id saved before themes were a mode and a tint (Kotlin
 /// `Palettes.migrate`). The Laptop theme reads its cached omarchy-theme.toml
 /// for its mode and accent; anything unknown becomes the default.
-Theme migrateTheme(String id, String? laptop) {
+Appearance migrateTheme(String id, String? laptop) {
   if (_saved[id] case final theme?) return theme;
-  if (id != 'laptop' || laptop == null) return Prefs.defaultTheme;
+  if (id != 'laptop' || laptop == null) return Appearance.fallback;
   final kv = {
     for (final m in RegExp(
       r'^\s*(\w+)\s*=\s*"([^"]*)"',
@@ -173,11 +174,11 @@ Theme migrateTheme(String id, String? laptop) {
       m[1]!: m[2]!,
   };
   final accent = kv['accent'];
-  return (
-    mode: kv['mode'] == 'light' ? Mode.light : Mode.dark,
-    tint: accent != null && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(accent)
+  return Appearance(
+    kv['mode'] == 'light' ? Mode.light : Mode.dark,
+    accent != null && RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(accent)
         ? nearestTint(int.parse(accent.substring(1), radix: 16))
-        : Prefs.defaultTheme.tint,
+        : Appearance.fallback.tint,
   );
 }
 
