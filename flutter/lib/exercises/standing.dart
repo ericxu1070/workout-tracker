@@ -7,10 +7,10 @@ import '../history/charts.dart';
 import '../history/history_math.dart';
 import '../log/kotlin.dart';
 import '../log/standing.dart';
+import '../strength_ui/rated.dart';
 import '../ui/components.dart';
 import '../ui/icons.dart';
 import '../ui/theme.dart';
-import 'lift_math.dart';
 
 /// How [standing]'s peers spread over the lift, with the share under the
 /// lifter filled in. Hold and drag, or tap, to read any whole percentile:
@@ -52,8 +52,8 @@ class StandingCurve extends StatelessWidget {
     ReadoutText readout(int i) => ReadoutText('${ordinal(i + 1)} percentile', [
       ('${stops[i].round()} lb', p.fg),
     ], '${read[i]} body weight');
-    final describe =
-        '${standing.lift.label} among ${describePeer(peer)}: median '
+    final summary =
+        '${standing.lift.label} among ${describe(peer)}: median '
         '${stops[49].round()} lb, you ${standing.lb} lb, '
         '${ordinal(standing.rank)} percentile';
     return LayoutBuilder(
@@ -62,8 +62,9 @@ class StandingCurve extends StatelessWidget {
           for (var i = 0; i < stops.length; i++) readout(i),
         ]);
         return ChartPick(
+          key: ValueKey((standing.lift, peer)),
           count: stops.length,
-          describe: describe,
+          describe: summary,
           read: (i) =>
               '${ordinal(i + 1)} percentile, ${stops[i].round()} lb, '
               '${read[i]} body weight',
@@ -283,7 +284,7 @@ class StandingBlock extends StatelessWidget {
         FitTxt('${ordinal(standing.rank)} percentile', TextStyles.title1),
         Txt(
           '$what, more than ${standing.rank}% of '
-          '${describePeer(standing.peer, ' ')}',
+          '${describe(standing.peer, ' ')}',
           TextStyles.subhead,
           color: p.fg2,
         ),

@@ -11,6 +11,7 @@ import '../history/fixtures.dart';
 import '../home/harness.dart' as home;
 import '../settings_ui/fit_test.dart' show screens;
 import '../settings_ui/harness.dart' as settings;
+import '../strength_ui/strength_screen_test.dart' show marked, strength;
 import '../stretch_ui/harness.dart' as plain;
 import '../workout/harness.dart' as workout;
 
@@ -124,6 +125,11 @@ void main() {
           plain.app(liftOf(recorder(), 'squat'), width: w, scale: scale),
           [RegExp(r'^\d+\w\w percentile$')],
           tap: 'Percentile',
+        );
+        await show(
+          'Strength',
+          plain.app(strength(marked), width: w, scale: scale),
+          [RegExp(r'^\d+\w\w percentile$')],
         );
         await show(
           'the cardio sheet',

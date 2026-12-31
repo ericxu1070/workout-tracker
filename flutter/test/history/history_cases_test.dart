@@ -1,4 +1,5 @@
 import 'package:repsilon/exercises/lift_math.dart';
+import 'package:repsilon/strength_ui/rated.dart';
 import 'package:repsilon/history/history_math.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/body_weight.dart';

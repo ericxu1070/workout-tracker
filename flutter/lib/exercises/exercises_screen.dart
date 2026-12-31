@@ -8,6 +8,7 @@ import '../log/muscles.dart';
 import '../log/standing.dart';
 import '../log/stats.dart';
 import '../log/time.dart';
+import '../strength_ui/rated.dart';
 import '../ui/components.dart';
 import '../ui/format.dart';
 import '../ui/icons.dart';

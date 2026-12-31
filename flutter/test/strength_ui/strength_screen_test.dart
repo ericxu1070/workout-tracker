@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/engine/norms.dart';
+import 'package:repsilon/exercises/standing.dart';
 import 'package:repsilon/history/history_math.dart';
 import 'package:repsilon/log/app_state.dart';
 import 'package:repsilon/log/standing.dart';
@@ -182,10 +183,12 @@ void main() {
       tester.getSemantics(curve).label,
       '${lift.label} among ${describe(peer)}: median $median lb, you ${s.lb} lb, ${ordinal(s.rank)} percentile',
     );
-    await tester.tapAt(tester.getRect(curve).centerLeft + const Offset(1, 0));
+    await tester.tapAt(tester.getRect(curve).centerLeft + const Offset(24, 0));
     await tester.pumpAndSettle();
     expect(tester.getSemantics(curve).value, startsWith('1st percentile, '));
     expect(tester.getSemantics(curve).value, endsWith('× body weight'));
+    await tester.pumpWidget(app(view(marked.peer(false, 1990, day))));
+    expect(tester.getSemantics(curve).value, isEmpty);
     await tap(tester, find.text('Strength'));
     expect(calls, ['strength']);
 

@@ -1,7 +1,6 @@
 import 'package:repsilon/cardio/cardio_math.dart';
 import 'package:repsilon/engine/activities.dart';
 import 'package:repsilon/engine/strength.dart';
-import 'package:repsilon/exercises/lift_math.dart';
 import 'package:repsilon/food/open_food_facts.dart';
 import 'package:repsilon/history/history_math.dart';
 import 'package:repsilon/log/app_state.dart';
@@ -200,7 +199,6 @@ void main() {
     test('an 84.5 lb average is men at 85 lb', () {
       final peer = _weighIns([845]).peer(false, null, _day)!;
       expect(describe(peer), 'men at 85 lb, ages 24 to 34');
-      expect(describePeer(peer), 'men at 85 lb, ages 24 to 34');
     });
 
     test('180.1 and 180.2 compare at 180.2 lb to a tenth', () {
