@@ -10,9 +10,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
 
-<p align="center">
-  <a href="https://cdn.jsdelivr.net/gh/ericxu1070/workout-tracker@main/docs/film.mp4"><img src="docs/images/film.webp" width="95%" alt="Play the Repsilon film, 70 seconds with sound"></a>
-</p>
+https://github.com/user-attachments/assets/49e98a10-ed7f-4faa-9c5e-4966e5cb9f33
 
 <!-- hero: start -->
 <p align="center">
