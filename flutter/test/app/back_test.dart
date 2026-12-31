@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:repsilon/cardio/cardio_screen.dart';
+import 'package:repsilon/engine/activities.dart';
 import 'package:repsilon/home/home_screen.dart';
+import 'package:repsilon/log/commands.dart';
 import 'package:repsilon/stretch_ui/stretch_screen.dart';
 import 'package:repsilon/workout/flow.dart';
 import 'package:repsilon/workout/session.dart';
@@ -46,6 +48,43 @@ void main() {
     expect(find.byType(CardioRunScreen), findsOneWidget);
     expect(find.text('Cardio'), findsOneWidget);
     await backFrom(tester, CardioScreen);
+  });
+
+  testWidgets('a session deleted on the cardio page can be undone from Home '
+      'once the page closes', (tester) async {
+    final rig = weighed();
+    await launch(tester, rig);
+    await rig.model.apply(
+      Commands.logCardio(
+        rig.model.state,
+        null,
+        const Activity('rowing', 'Rowing'),
+        now.plusSeconds(-3600),
+        1800,
+        5000,
+        7.5,
+        'Easy',
+        now,
+      ),
+    );
+    await settle(tester);
+    final was = rig.model.state.cardio.values.single;
+    await tapText(tester, 'Cardio');
+    await tapText(tester, 'Rowing');
+    await tapLabel(tester, 'Delete cardio');
+    await tapText(tester, 'Delete session');
+    expect(rig.model.state.cardio, isEmpty);
+    await backFrom(tester, CardioScreen);
+    expect(find.text('Deleted session'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await settle(tester);
+    final back = rig.model.state.cardio.values.single;
+    expect(
+      (back.id, back.startedAt.format(), back.durationSec, back.distanceM),
+      (was.id, was.startedAt.format(), was.durationSec, was.distanceM),
+    );
+    expect((back.rpe, back.notes), (7.5, 'Easy'));
+    expect(find.text('Undo'), findsNothing);
   });
 
   testWidgets('R3: the live workout has its own Back, to Home', (tester) async {

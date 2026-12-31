@@ -343,6 +343,7 @@ class _RepsilonState extends State<Repsilon>
     model,
     widget.coachOf,
     account: account,
+    showUndo: showUndo,
     foods: widget.foods,
     kept: widget.kept,
   );

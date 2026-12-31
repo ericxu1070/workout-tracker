@@ -30,11 +30,19 @@ mixin Deletes<T extends StatefulWidget> on PendingUndo<T> {
   Deletion? deleting;
   Deletion? _lastDeleting;
   bool _undoable = true;
+  bool _afterCircle = false;
 
-  void askDelete(Deletion target, {bool undoable = true}) => setState(() {
+  /// Asks to delete [target]; [afterCircle] is [CancelOr]'s, for a question
+  /// that opens under the round button just tapped.
+  void askDelete(
+    Deletion target, {
+    bool undoable = true,
+    bool afterCircle = false,
+  }) => setState(() {
     deleting = target;
     _lastDeleting = target;
     _undoable = undoable;
+    _afterCircle = afterCircle;
   });
 
   /// Called after a delete is written, before its sheet closes.
@@ -118,6 +126,7 @@ mixin Deletes<T extends StatefulWidget> on PendingUndo<T> {
                 () => setState(() => deleting = null),
                 _confirm,
                 destructive: true,
+                afterCircle: _afterCircle,
               ),
             ],
           ],

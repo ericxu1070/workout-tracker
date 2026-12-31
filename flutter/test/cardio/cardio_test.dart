@@ -499,6 +499,78 @@ void main() {
     expect(find.text('Thu, Mar 14, 6:45 AM'), findsNothing);
   });
 
+  /// Deletes the session that started at 7:10 AM, the one with every field.
+  Future<void> deleteFull(WidgetTester tester) async {
+    await tester.tap(find.textContaining('7:10 AM'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.bySemanticsLabel('Delete cardio'));
+    await tester.tap(find.bySemanticsLabel('Delete cardio'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Delete session'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('cardio delete: Undo puts the session back, every field as it '
+      'was, and a session started meanwhile runs on', (tester) async {
+    (String, String, String, String, int, int?, double?, String?) fields(
+      Recorder log,
+    ) {
+      final c = log.state.cardio['c4']!;
+      return (
+        c.id,
+        c.activity,
+        c.name,
+        c.startedAt.format(),
+        c.durationSec,
+        c.distanceM,
+        c.rpe,
+        c.notes,
+      );
+    }
+
+    final log = await open(tester);
+    final was = fields(log);
+    await deleteFull(tester);
+    expect(log.state.cardio.containsKey('c4'), isFalse);
+    expect(find.text('Deleted session'), findsOneWidget);
+    await tester.tap(find.text('Trail ride').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Stop cardio').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(fields(log), was);
+    expect(log.state.cardioActive?.activity, 'trail_ride');
+    expect(find.text('Undo'), findsNothing);
+  });
+
+  testWidgets('cardio delete: Undo goes away after 8 seconds', (tester) async {
+    final log = await open(tester);
+    await deleteFull(tester);
+    await tester.pump(const Duration(seconds: 6));
+    expect(find.text('Undo').hitTestable(), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsNothing);
+    expect(log.state.cardio.containsKey('c4'), isFalse);
+  });
+
+  testWidgets('cardio delete: a double tap on Delete cardio only asks', (
+    tester,
+  ) async {
+    final log = await open(tester);
+    await tester.tap(find.textContaining('7:10 AM'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.bySemanticsLabel('Delete cardio'));
+    await tester.tap(find.bySemanticsLabel('Delete cardio'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Delete session'));
+    await tester.pumpAndSettle();
+    expect(log.calls, isEmpty);
+    expect(find.text('Delete this session?'), findsOneWidget);
+  });
+
   testWidgets('cardio edit: an unchanged Save writes nothing new', (
     tester,
   ) async {

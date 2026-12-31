@@ -5,6 +5,8 @@ mixin PendingUndo<T extends StatefulWidget> on State<T> {
   ({String label, VoidCallback run, VoidCallback? again})? _pending;
   Timer? _expiry;
 
+  bool get undoOffered => _pending != null;
+
   /// Shows "[label] · Undo" in place of any undo still offered.
   void offerUndo(String label, VoidCallback run, {VoidCallback? again}) {
     _expiry?.cancel();
